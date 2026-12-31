@@ -1,3 +1,4 @@
+import { alpineComparison, riderPose, poseName } from "../src/rider-poses";
 import { afterEach, expect, it, vi } from "vitest";
 import { bibLabel, defaultKit, isRiderKit, rivalKits, palette } from "../src/rider-kit";
 import { saveKit, loadKit, savePins, loadPins } from "../src/services/kit-storage";
@@ -71,13 +72,35 @@ it("stores only known poses and keeps the pre-gallery kit format valid", () => {
     setItem: (key: string, value: string) => data.set(key, value),
   });
   expect(isRiderKit(defaultKit)).toBe(true);
-  for (const pose of [0, 1.5, "5", 51, null])
+  for (const pose of [0, 1.5, "5", 52, null])
     expect(isRiderKit({ ...defaultKit, pose })).toBe(false);
-  expect(saveKit({ ...defaultKit, pose: 50 })).toBe(true);
-  expect(savePins(new Set([3, 19, 51]))).toBe(true);
-  expect([...loadPins()]).toEqual([3, 19]);
-  expect(loadKit()).toEqual({ ...defaultKit, pose: 50 });
+  expect(saveKit({ ...defaultKit, pose: 51 })).toBe(true);
+  expect(savePins(new Set([3, 19, 51, 52]))).toBe(true);
+  expect([...loadPins()]).toEqual([3, 19, 51]);
+  expect(loadKit()).toEqual({ ...defaultKit, pose: 51 });
   vi.stubGlobal("localStorage", undefined);
   expect(loadPins().size).toBe(0);
   expect(savePins(new Set())).toBe(false);
+});
+
+it("retains the original six picks alongside the Climber and Tour blend", () => {
+  expect([1, 11, 15, 21, 25, 31].map((id) => poseName(riderPose(id)))).toEqual([
+    "01 · Pursuit Anime",
+    "11 · Climber Anime",
+    "15 · Climber Neon",
+    "21 · Tour Anime",
+    "25 · Tour Neon",
+    "31 · Rouleur Anime",
+  ]);
+  expect(alpineComparison.map((p) => p.id)).toEqual([11, 51, 21, 15]);
+  const base = riderPose(11);
+  const tour = riderPose(21);
+  expect(riderPose(51)).toMatchObject({
+    ...base,
+    id: 51,
+    width: tour.width,
+    spread: (tour.spread + base.spread) / 2,
+    rimLight: true,
+  });
+  expect(poseName(riderPose(51))).toBe("51 · Alpine Glow");
 });

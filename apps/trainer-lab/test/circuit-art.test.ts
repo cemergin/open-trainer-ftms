@@ -235,9 +235,9 @@ it("only draws speed strokes during a moving boost", () => {
   expect(hasStreaks({ speedKph: 0 })).toBe(false);
 });
 
-it("renders 50 distinct silhouettes and kits inside the rider editor at every crank quarter", () => {
+it("renders 51 distinct silhouettes and kits inside the rider editor at eight crank angles", () => {
   const prints = new Set<string>();
-  for (let pose = 1; pose <= 50; pose++) {
+  for (let pose = 1; pose <= 51; pose++) {
     for (let i = 0; i < 8; i++) {
       const angle = (i * Math.PI) / 4;
       let top = Infinity,
@@ -268,5 +268,5 @@ it("renders 50 distinct silhouettes and kits inside the rider editor at every cr
       if (!i) prints.add(marks.join(";"));
     }
   }
-  expect(prints.size).toBe(50);
+  expect(prints.size).toBe(51);
 });

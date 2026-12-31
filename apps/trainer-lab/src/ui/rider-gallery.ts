@@ -1,5 +1,13 @@
 import type { RiderKit } from "../rider-kit";
-import { riderStyles, poses, poseName, riderPose, type RiderPose } from "../rider-poses";
+import {
+  alpine,
+  alpineComparison,
+  riderStyles,
+  poses,
+  poseName,
+  riderPose,
+  type RiderPose,
+} from "../rider-poses";
 import { loadPins, savePins } from "../services";
 import { cyclist } from "./cyclist";
 import { startAngle } from "./rider-geometry";
@@ -55,12 +63,16 @@ function swatch(pose: RiderPose, kit: RiderKit): HTMLElement {
   return card;
 }
 
-export function openGallery(kit: RiderKit, apply: (id: number) => void): void {
+export function openGallery(
+  kit: RiderKit,
+  apply: (id: number) => void,
+  previewAlpine = false,
+): void {
   const dialog = document.createElement("dialog");
   dialog.className = "pose-gallery";
   dialog.setAttribute("aria-labelledby", "pose-heading");
   dialog.innerHTML = `<div class="pose-tools">
-  <div class="pose-top"><div><small>OPEN TRAINER / 50 RIDERS</small><h2 id="pose-heading">Rider studies</h2></div>
+  <div class="pose-top"><div><small>OPEN TRAINER / ${poses.length} RIDERS</small><h2 id="pose-heading">Rider studies</h2></div>
   <button type="button" class="icon-button" aria-label="Close rider studies">×</button></div>
   <div class="pose-controls"><select aria-label="Art style" class="button subtle"><option value="">All styles</option></select><button type="button" class="button subtle" data-pins></button>
   <button type="button" class="button subtle" data-play>Play</button>
@@ -75,8 +87,10 @@ export function openGallery(kit: RiderKit, apply: (id: number) => void): void {
   const dial = find(dialog, "input", HTMLInputElement);
   const styles = find(dialog, "select", HTMLSelectElement);
   for (const name of riderStyles) styles.add(new Option(name, name));
+  styles.add(new Option("Compare #51", "alpine"));
+  if (previewAlpine) styles.value = "alpine";
   const pins = loadPins();
-  let selected = riderPose(kit.pose).id;
+  let selected = previewAlpine ? alpine.id : riderPose(kit.pose).id;
   let comparing = false;
   const cards = poses.map((pose) => {
     const el = swatch(pose, kit);
@@ -107,17 +121,29 @@ export function openGallery(kit: RiderKit, apply: (id: number) => void): void {
     };
   });
 
+  let showingAlpine = false;
   function update(): void {
-    grid.classList.toggle("comparing", comparing);
+    const showcase = styles.value === "alpine";
+    if (showingAlpine !== showcase) {
+      // Match keyboard focus order to the four visible comparison cards.
+      for (const pose of showcase ? alpineComparison : poses) {
+        const card = cards[pose.id - 1];
+        if (card) grid.append(card.el);
+      }
+      showingAlpine = showcase;
+    }
+    grid.classList.toggle("comparing", comparing || showcase);
     filter.disabled = !pins.size;
-    filter.textContent = comparing ? "All 50" : `Favorites · ${pins.size}`;
-    const visible = new Set(
-      cards
-        .filter((card) =>
-          comparing ? pins.has(card.id) : !styles.value || card.profile === styles.value,
-        )
-        .map((card) => card.id),
-    );
+    filter.textContent = comparing ? `All ${poses.length}` : `Favorites · ${pins.size}`;
+    const visible = showcase
+      ? new Set(alpineComparison.map((p) => p.id))
+      : new Set(
+          cards
+            .filter((card) =>
+              comparing ? pins.has(card.id) : !styles.value || card.profile === styles.value,
+            )
+            .map((card) => card.id),
+        );
     if (!visible.has(selected)) selected = [...visible][0] ?? selected;
     use.textContent = "Use " + String(selected).padStart(2, "0");
 
@@ -172,6 +198,7 @@ export function openGallery(kit: RiderKit, apply: (id: number) => void): void {
   };
   styles.onchange = () => {
     comparing = false;
+    if (styles.value === "alpine") selected = alpine.id;
     update();
     dialog.scrollTop = 0;
     redraw();
@@ -200,5 +227,6 @@ export function openGallery(kit: RiderKit, apply: (id: number) => void): void {
   document.body.append(dialog);
   dialog.showModal();
 
-  if (selected !== 1) cards[selected - 1]?.el.scrollIntoView({ block: "center" });
+  if (previewAlpine) dialog.scrollTop = 0;
+  else if (selected !== 1) cards[selected - 1]?.el.scrollIntoView({ block: "center" });
 }

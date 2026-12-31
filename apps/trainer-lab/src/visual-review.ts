@@ -1,4 +1,4 @@
-import { poseName, riderPose } from "./rider-poses";
+import { poses as riderOptions, poseName, riderPose } from "./rider-poses";
 import { openGallery } from "./ui/rider-gallery";
 import { loadKit, saveKit, downloadText } from "./services";
 import { createScene, type Frame } from "./ui/circuit-art";
@@ -16,6 +16,7 @@ const city = byId("location", HTMLSelectElement);
 const moment = byId("moment", HTMLSelectElement);
 const play = byId("play", HTMLButtonElement);
 const gallery = byId("gallery", HTMLButtonElement);
+gallery.textContent = `Browse ${riderOptions.length} riders`;
 const meters = [0, 39, 112, 989, 8, 64, 6.35, 20.8];
 const rubric = {
   Definition: "Read both digits on the moving rider at normal size. Check stair steps and edges.",
@@ -227,15 +228,21 @@ function showPose(saved: boolean): void {
     (saved ? "" : " · Preview only. Browser storage is unavailable.");
 }
 showPose(true);
-gallery.onclick = () =>
-  openGallery(kit, (pose) => {
-    kit = { ...loadKit(), pose };
-    showPose(saveKit(kit));
-    form.reset();
-    byId("next").textContent = "";
-    poses();
-    inspect();
-    contactSheet();
-  });
-
-if (location.hash === "#riders") gallery.click();
+function browse(previewAlpine = false): void {
+  openGallery(
+    kit,
+    (pose) => {
+      kit = { ...loadKit(), pose };
+      showPose(saveKit(kit));
+      form.reset();
+      byId("next").textContent = "";
+      poses();
+      inspect();
+      contactSheet();
+    },
+    previewAlpine,
+  );
+}
+gallery.onclick = () => browse();
+if (location.hash === "#alpine") browse(true);
+else if (location.hash === "#riders") browse();

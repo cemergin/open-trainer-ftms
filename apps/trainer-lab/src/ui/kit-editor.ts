@@ -1,3 +1,4 @@
+import { poses } from "../rider-poses";
 import { openGallery } from "./rider-gallery";
 import { bibLabel, defaultKit, isKitField, kitFields, palette, type RiderKit } from "../rider-kit";
 import { saveKit } from "../services";
@@ -67,7 +68,7 @@ export function mountKitEditor(initial: RiderKit, apply: (kit: RiderKit) => void
       input.checked = isKitField(input.name) && draft[input.name] === input.value;
     });
     byId("kit-poses").textContent =
-      "Pose " + String(draft.pose ?? 1).padStart(2, "0") + " · Browse 50";
+      "Pose " + String(draft.pose ?? 1).padStart(2, "0") + ` · Browse ${poses.length}`;
     preview(draft);
   }
   byId("kit-poses").onclick = () => openGallery(draft, (pose) => show({ ...draft, pose }));

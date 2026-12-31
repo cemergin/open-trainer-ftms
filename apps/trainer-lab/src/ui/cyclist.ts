@@ -1,7 +1,7 @@
 import { styleRider } from "./rider-style";
 import { riderPose, type RiderPose } from "../rider-poses";
 import { helmet } from "./rider-head";
-import { material, studioLight, type RiderLight } from "./rider-material";
+import { material, studioLight, withNeonRim, type RiderLight } from "./rider-material";
 import { bike, mmPerUnit, legPose, projectRider as project, type Point } from "./rider-geometry";
 import type { RiderKit } from "../rider-kit";
 type Paint = (x: number, y: number, w: number, h: number, color: string) => void;
@@ -92,6 +92,11 @@ function section(
       const shine = 0.16 * arc * r;
       p(x + side * r * (0.92 - 0.21 * arc) - shine / 2, y, shine, 0.55, tones.glint);
       p(side > 0 ? x - r : x + 0.86 * r, y, r * 0.14, 0.55, tones.bounce);
+      if (light.rim) {
+        const key = Math.min(0.59, r * 0.23) * arc;
+        p(side > 0 ? x + r - key : x - r, y, key, 0.55, light.rim.key);
+        if (t > 0.32) p(side > 0 ? x - r : x + r - key * 0.8, y, key * 0.8, 0.55, light.rim.fill);
+      }
     }
   }
 }
@@ -458,6 +463,13 @@ function back(p: Paint, light: RiderLight, kit: RiderKit, sway: number, pose: Ri
     );
   }
   jerseyTrim(p, kit, high, sway, pose.profile);
+  if (light.rim) {
+    for (const d of [-1, 1]) {
+      const edge = d === light.side ? light.rim.key : light.rim.fill;
+      stroke(p, [6.3 + sway + d * 2.7, 10.91], [6.3 + sway + d * 5.81, 12.43], 0.62, edge);
+      stroke(p, [6.3 + sway + d * 5.81, 12.43], [6.26 + sway + d * 6.24, 13.32], 0.44, edge);
+    }
+  }
   // Keep spot shadows clear of the printed number.
   for (let row = 0; row < 16; row++) {
     const t = 0.25 + row * 0.031;
@@ -666,9 +678,9 @@ function chase(
   phase: number,
   reach: number,
   wheelAngle: number,
+  pose: RiderPose,
 ): void {
   // The upper body follows the downstroke with a small phase lag.
-  const pose = riderPose(kit.pose);
   const sway = (phase * 0.72 - reach * 0.26) * pose.roll + pose.reach;
   const compression = 0.28 * reach * reach + pose.drop;
   // Foreshorten the back from collar to hip. Leave the pocket hem
@@ -769,12 +781,14 @@ export function cyclist(
     return;
   }
   const angle = Math.atan2(phase, pedalReach);
+  const pose = riderPose(kit.pose);
   chase(
-    styleRider(pixel, riderPose(kit.pose).profile, kit, light.cool),
-    light,
+    styleRider(pixel, pose.profile, kit, light.cool),
+    pose.rimLight ? withNeonRim(light) : light,
     kit,
     Math.sin(angle),
     Math.cos(angle),
     wheelAngle,
+    pose,
   );
 }

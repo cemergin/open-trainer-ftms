@@ -3,8 +3,18 @@
 export interface RiderLight {
   side: -1 | 1;
   cool: boolean;
+  rim?: { key: string; fill: string };
 }
 export const studioLight: RiderLight = { side: -1, cool: false };
+
+// Keep the skin, bib and fabric colours intact. The light is a pair of
+// narrow reflections, more saturated under the night sky.
+export function withNeonRim(light: RiderLight): RiderLight {
+  return {
+    ...light,
+    rim: light.cool ? { key: "#3deffc", fill: "#ff51c8" } : { key: "#64f4ff", fill: "#ff83ce" },
+  };
+}
 
 function blend(base: number, target: number, amount: number): string {
   const channel = (shift: number): number => {

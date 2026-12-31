@@ -120,3 +120,33 @@ it("keeps skin tones and a dark kit distinct while highlights follow the light",
     }
   }
 });
+
+it("swaps Alpine Glow helmet reflections with the sun while preserving the chosen kit", () => {
+  for (const cool of [false, true]) {
+    const cyan = cool ? "#3deffc" : "#64f4ff";
+    const pink = cool ? "#ff51c8" : "#ff83ce";
+    for (const side of [-1, 1] as const) {
+      const kit = { ...defaultKit, skin: "#41241e", jersey: "#4967fa", pose: 51 };
+      const pigments = new Set<string>();
+      const helmetX = new Map<string, number>();
+      cyclist(
+        (x, y, _w, _h, c) => {
+          pigments.add(c);
+          if (y < 60) helmetX.set(c, x);
+        },
+        136,
+        396,
+        12,
+        kit,
+        0,
+        1,
+        0,
+        { cool, side },
+      );
+      expect(helmetX.has(cyan) && helmetX.has(pink)).toBe(true);
+      expect(Math.sign((helmetX.get(cyan) ?? 0) - (helmetX.get(pink) ?? 0))).toBe(side);
+      for (const color of [kit.jersey, kit.skin, kit.helmet, kit.bike, kit.shorts])
+        expect(pigments.has(color)).toBe(true);
+    }
+  }
+});

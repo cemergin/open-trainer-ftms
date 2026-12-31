@@ -105,7 +105,7 @@ Clearing browser data removes local records. Download backups to keep them or mo
 
 ## Arcade visual review
 
-[Browse 50 riders](https://cemergin.github.io/open-trainer-ftms/visual-review.html#riders) to try ten riding stances in Anime, Arcade, Cartoon, Manga and Neon. Star a few, open **Favorites** and press **Play** to compare them at the same cadence. Drag **Pedal** to inspect a single frame. **Use** saves the selection in this browser. In the Arcade kit editor, confirm changes with **Save rider**.
+[Browse 51 riders](https://cemergin.github.io/open-trainer-ftms/visual-review.html#riders) to try ten riding stances in Anime, Arcade, Cartoon, Manga and Neon, plus [Alpine Glow](https://cemergin.github.io/open-trainer-ftms/visual-review.html#alpine). Select **Compare #51** in the style menu to see its Climber stance, wider Tour shoulders and neon highlights alongside the original riders. Star a few, open **Favorites** and press **Play** to compare them at the same cadence. Drag **Pedal** to inspect a single frame. **Use** saves the selection in this browser. In the Arcade kit editor, confirm changes with **Save rider**.
 
 [Open the visual evaluator](https://cemergin.github.io/open-trainer-ftms/visual-review.html) to replay eight moments in any of the 18 cities, compare pedal positions and measure drawing time. Rate the six criteria and export a review before switching scenes. See [the comparison procedure](./DESIGN.md#visual-review-loop). The evaluator uses your local rider and scripted motion. It never connects to a trainer.
 

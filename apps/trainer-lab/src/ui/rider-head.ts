@@ -43,6 +43,7 @@ function shellRows(): { x: number; y: number; width: number; symbol: string }[] 
   return runs;
 }
 const runs = shellRows();
+const rimRows = shell.map((row) => [row.indexOf("#") + 1, row.lastIndexOf("#") - 1] as const);
 
 export function helmet(p: Paint, light: RiderLight, color: string, skin: string): void {
   const flesh = material(skin, light.cool);
@@ -116,6 +117,21 @@ function shellAndStraps(p: Paint, light: RiderLight, color: string, skin: string
   for (const { x, y, width, symbol } of runs) {
     const c = colors[symbol];
     if (c) p(-4.25 + x * 0.306, 2.333 + y * 0.317, width * 0.306, 0.34, c);
+  }
+  if (light.rim) {
+    for (const [row, [left, right]] of rimRows.entries()) {
+      if (row < 3 || row > 15) continue;
+      const y = 2.333 + row * 0.317;
+      const width = row < 6 || row > 13 ? 0.31 : 0.47;
+      p(-4.25 + left * 0.306, y, width, 0.34, light.side === -1 ? light.rim.key : light.rim.fill);
+      p(
+        -4.25 + (right + 1) * 0.306 - width,
+        y,
+        width,
+        0.34,
+        light.side === 1 ? light.rim.key : light.rim.fill,
+      );
+    }
   }
   p(-2.22, 8.16, 2.12, 0.46, ink);
   p(-1.94, 8.23, 1.51, 0.24, "#ff5965");
