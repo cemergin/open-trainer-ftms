@@ -1,4 +1,10 @@
-import type { Trainer, TrainerTelemetry, Unsubscribe, SensorSourceSnapshot } from "./services";
+import type {
+  MachineStatus,
+  Trainer,
+  TrainerTelemetry,
+  Unsubscribe,
+  SensorSourceSnapshot,
+} from "./services";
 import {
   supportsMode,
   resistanceTarget,
@@ -104,7 +110,26 @@ export class Ride {
         if (state === "revoked" && this.active)
           this.#interrupt("Trainer control was lost. Close other trainer apps and reconnect.");
       }),
+      trainer.machineStatusEvents.subscribe((event) => this.#handleMachineStatus(event)),
     ];
+  }
+
+  #handleMachineStatus(event: MachineStatus): void {
+    if (!this.active) return;
+    if (event.kind === "reset") {
+      this.#interrupt("Trainer reset. Disconnect and reconnect before riding again.");
+    } else if (event.kind === "stopped-by-safety-key") {
+      this.#interrupt("Trainer safety stop. Check the trainer before reconnecting.");
+    } else if (event.kind === "stopped-or-paused-by-user" && this.status !== "stopping") {
+      if (event.decodedParameters?.control !== "pause") {
+        this.#interrupt("Trainer stopped. Disconnect and reconnect before riding again.");
+      } else if (this.status !== "paused") {
+        // Invalidate pending Start or target acknowledgements without echoing Pause.
+        ++this.#epoch;
+        this.status = "paused";
+        this.error = "Paused at the trainer. Choose Resume ride when ready.";
+      }
+    }
   }
 
   get busy(): boolean {
@@ -136,12 +161,15 @@ export class Ride {
       throw new Error("Only a new ride can restore a checkpoint.");
     const measuredSeconds = checkpointMeasuredSeconds(workout, record, this.simulator, adjustment);
     const intensity = record.intensity ?? 100;
-    const target = workoutTarget(
-      currentStep(workout, record.workoutElapsed ?? record.seconds).step.watts,
-      intensity,
-      adjustment,
-      this.trainer.capabilities.current?.powerRange,
-    );
+    const target =
+      (record.controlMode ?? "erg") === "erg"
+        ? workoutTarget(
+            currentStep(workout, record.workoutElapsed ?? record.seconds).step.watts,
+            intensity,
+            adjustment,
+            this.trainer.capabilities.current?.powerRange,
+          )
+        : 0;
     this.workout = workout;
     this.startedAt = record.startedAt;
     this.elapsed = record.seconds;
@@ -152,8 +180,8 @@ export class Ride {
     this.distanceKm = record.distanceKm;
     this.workKj = record.workKj;
     this.#measuredSeconds = measuredSeconds;
-    this.samples.push(...record.samples.map((sample) => ({ ...sample })));
-    this.#sourceChanges.push(...(record.sourceChanges ?? []));
+    for (const sample of record.samples) this.samples.push({ ...sample });
+    for (const change of record.sourceChanges ?? []) this.#sourceChanges.push(change);
     this.#sourceKey = JSON.stringify(this.#sourceChanges.at(-1)?.sources ?? null);
     this.#lastSample = Math.floor(this.samples.at(-1)?.seconds ?? -1);
     this.adjustment = adjustment;
@@ -446,6 +474,7 @@ export class Ride {
       } catch (error) {
         if (epoch !== this.#epoch) return;
         let reason = message(error);
+        this.status = "stopping";
         try {
           await this.#stopHardware();
         } catch {
@@ -532,6 +561,21 @@ function checkpointMeasuredSeconds(
     (record.averagePower !== null && !nonnegative(record.averagePower))
   )
     throw new Error("This ride checkpoint is invalid or belongs to a different ride.");
+  assertCheckpointWorkout(workout, record.workoutElapsed ?? record.seconds);
+  assertCheckpointSamples(record.samples, record.seconds);
+  const legacyDuration =
+    record.averagePower === null
+      ? 0
+      : record.averagePower > 0
+        ? (record.workKj * 1000) / record.averagePower
+        : record.seconds;
+  const measured = record.measuredSeconds ?? Math.min(record.seconds, legacyDuration);
+  if (!nonnegative(measured) || measured > record.seconds || (record.workKj > 0 && measured === 0))
+    throw new Error("This ride checkpoint contains invalid measurements.");
+  return measured;
+}
+
+function assertCheckpointWorkout(workout: Workout, elapsed: number): void {
   if (workout.steps.length === 0 || workout.steps.length > WORKOUT_LIMITS.steps)
     throw new Error("This workout has an invalid number of intervals.");
   const validSteps = workout.steps.every(
@@ -550,17 +594,20 @@ function checkpointMeasuredSeconds(
       (!nonnegative(workout.seconds) ||
         workout.seconds > WORKOUT_LIMITS.seconds ||
         expandedSeconds > WORKOUT_LIMITS.seconds ||
-        (record.workoutElapsed ?? record.seconds) >= workout.seconds ||
+        elapsed >= workout.seconds ||
         Math.abs(expandedSeconds - workout.seconds) > 0.001))
   ) {
     throw new Error("This workout is already complete or has invalid steps or duration.");
   }
+}
+
+function assertCheckpointSamples(samples: RideSample[], seconds: number): void {
   let previous = -1;
-  for (const sample of record.samples) {
+  for (const sample of samples) {
     if (
       !nonnegative(sample.seconds) ||
       sample.seconds < previous ||
-      sample.seconds > record.seconds ||
+      sample.seconds > seconds ||
       !nonnegative(sample.target) ||
       ![sample.watts, sample.cadence, sample.speed].every(
         (value) => value === null || Number.isFinite(value),
@@ -570,16 +617,6 @@ function checkpointMeasuredSeconds(
     }
     previous = sample.seconds;
   }
-  const legacyDuration =
-    record.averagePower === null
-      ? 0
-      : record.averagePower > 0
-        ? (record.workKj * 1000) / record.averagePower
-        : record.seconds;
-  const measured = record.measuredSeconds ?? Math.min(record.seconds, legacyDuration);
-  if (!nonnegative(measured) || measured > record.seconds || (record.workKj > 0 && measured === 0))
-    throw new Error("This ride checkpoint contains invalid measurements.");
-  return measured;
 }
 
 function nonnegative(value: number): boolean {

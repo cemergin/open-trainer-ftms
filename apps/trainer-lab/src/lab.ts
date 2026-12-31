@@ -36,7 +36,8 @@ interface PacketEntry {
 const button = (id: string): HTMLButtonElement => byId(id, HTMLButtonElement);
 const input = (id: string): HTMLInputElement => byId(id, HTMLInputElement);
 const text = (id: string, value: string): void => {
-  byId(id).textContent = value;
+  const element = byId(id);
+  if (element.textContent !== value) element.textContent = value;
 };
 const telemetryIds = [
   "power",
@@ -52,6 +53,7 @@ const logs: LogEntry[] = [];
 const packets: PacketEntry[] = [];
 const observedErrors = new WeakSet();
 const samples: { power: number | undefined; cadence: number | undefined }[] = [];
+let heldSamples: typeof samples | undefined;
 let trainer: Trainer | undefined;
 let controls: LabControls | undefined;
 let subscriptions: Unsubscribe[] = [];
@@ -117,6 +119,7 @@ function recordPacket(source: string, bytes: Uint8Array, description: string): v
 function clearTelemetry(): void {
   lastTelemetryAt = undefined;
   samples.splice(0);
+  heldSamples = undefined;
   for (const id of telemetryIds) text(id, "—");
   renderExtraTelemetry(null);
   renderFreshness();
@@ -129,6 +132,7 @@ function bind(next: Trainer): void {
   trainer = next;
   controls = new LabControls(next, simulator && !replaying);
   commandEvents.splice(0);
+  text("latest-command", "No commands yet.");
   decodedStatuses.splice(0);
   byId("command-events").replaceChildren();
   text("decoded-status", "No machine status received.");
@@ -209,6 +213,7 @@ function bind(next: Trainer): void {
       if (commandEvents.length > 100) commandEvents.shift();
       const item = document.createElement("li");
       item.textContent = `#${event.id} · 0x${event.opcode.toString(16).padStart(2, "0")} · ${event.phase} · ${event.elapsedMs.toFixed(1)} ms elapsed${event.latencyMs === undefined ? "" : ` · ${event.latencyMs.toFixed(1)} ms since dispatch`}${event.errorCode ? ` · ${event.errorCode}` : ""}`;
+      text("latest-command", item.textContent);
       byId("command-events").prepend(item);
       while (byId("command-events").children.length > 40)
         byId("command-events").lastElementChild?.remove();
@@ -227,11 +232,13 @@ function bind(next: Trainer): void {
       log(
         `Parsed machine status: ${status.kind}${status.decodedParameters ? ` · ${JSON.stringify(status.decodedParameters)}` : ""}`,
       );
-      if (status.kind === "spin-down-status")
+      if (status.kind === "spin-down-status") {
+        byId("calibration", HTMLDetailsElement).open = true;
         text(
           "spindown-status",
           `Trainer reports: ${status.decodedParameters?.status ?? "unknown"}.`,
         );
+      }
     }),
     next.errors.subscribe((error) => {
       if (!replay?.isStopped) showError(error);
@@ -381,7 +388,9 @@ function renderState(): void {
         : controls?.pending
           ? `${pendingLabel} pending… Stop remains available.`
           : owned
-            ? "Control owned. Set a low target before starting."
+            ? activity === "running"
+              ? "Trainer running. Adjust a target, pause or stop."
+              : "Control owned. Set a low target before starting."
             : ready
               ? "Connected. Take control before sending targets."
               : "Connect a trainer, then take control.",
@@ -426,7 +435,7 @@ function renderTelemetry(value: TrainerTelemetry): void {
   if (samples.length > 60) samples.shift();
   renderExtraTelemetry(value);
   renderFreshness();
-  drawChart();
+  if (!heldSamples) drawChart();
 }
 
 function renderDataList(id: string, entries: [string, string][]): void {
@@ -550,7 +559,27 @@ function renderSnapshot(): void {
   text("snapshot", JSON.stringify(snapshot(), null, 2));
 }
 
+button("hold-chart").addEventListener("click", () => {
+  heldSamples = heldSamples ? undefined : samples.slice();
+  drawChart();
+});
+
 function drawChart(): void {
+  const visible = heldSamples ?? samples;
+  const hold = button("hold-chart");
+  hold.disabled = !visible.length;
+  text("hold-chart", heldSamples ? "Resume chart" : "Freeze chart");
+  const status = byId("chart-status");
+  status.hidden = !heldSamples && visible.length > 0;
+  status.classList.toggle("held", Boolean(heldSamples));
+  text(
+    "chart-status",
+    heldSamples ? "Chart frozen · telemetry continues" : "Waiting for telemetry",
+  );
+  const watts = Math.ceil(Math.max(200, ...visible.map((sample) => sample.power ?? 0)) / 100) * 100;
+  const rpm = Math.ceil(Math.max(120, ...visible.map((sample) => sample.cadence ?? 0)) / 20) * 20;
+  text("power-key", `━ Power 0–${watts} W`);
+  text("cadence-key", `┄ Cadence 0–${rpm} rpm`);
   const canvas = byId("chart", HTMLCanvasElement);
   const rect = canvas.getBoundingClientRect();
   const ratio = window.devicePixelRatio || 1;
@@ -575,23 +604,28 @@ function drawChart(): void {
     context.strokeStyle = css.getPropertyValue(token).trim();
     context.lineWidth = 2 * ratio;
     let previous = false;
-    samples.forEach((sample, index) => {
+    context.setLineDash(key === "cadence" ? [6 * ratio, 3 * ratio] : []);
+    visible.forEach((sample, index) => {
       const value = sample[key];
       if (value === undefined) {
         previous = false;
         return;
       }
-      const x = (index / 59) * width;
+      const x = 5 * ratio + ((60 - visible.length + index) / 59) * (width - 10 * ratio);
       const y =
         height - Math.max(0, Math.min(value / maximum, 1)) * (height - 12 * ratio) - 6 * ratio;
       if (previous) context.lineTo(x, y);
       else context.moveTo(x, y);
+      if (index === visible.length - 1 || visible[index + 1]?.[key] === undefined) {
+        context.fillStyle = context.strokeStyle;
+        context.fillRect(x - 2 * ratio, y - 2 * ratio, 4 * ratio, 4 * ratio);
+      }
       previous = true;
     });
     context.stroke();
   };
-  plot("power", 500, "--color-accent");
-  plot("cadence", 130, "--color-warning");
+  plot("power", watts, "--color-accent");
+  plot("cadence", rpm, "--color-cyan");
 }
 
 function download(name: string, value: object): void {

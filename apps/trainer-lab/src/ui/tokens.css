@@ -4,27 +4,29 @@
   --font-body: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  --color-background: #111414;
-  --color-surface: #1a201e;
-  --color-surface-inset: #181d1b;
-  --color-surface-raised: #242c26;
-  --color-surface-hover: #283126;
-  --color-text: #f0f2ec;
-  --color-text-secondary: #c1cea8;
-  --color-text-muted: #929d9a;
-  --color-text-on-accent: #172018;
-  --color-border: #303735;
-  --color-border-strong: #475141;
-  --color-border-selected: #8d9c62;
-  --color-accent: #d3f477;
-  --color-spice-mild: #d3f477;
+  --color-cyan: #70e9ff;
+  --color-lilac: #b2a5ff;
+  --color-background: #0d0e17;
+  --color-surface: #191b2b;
+  --color-surface-inset: #131522;
+  --color-surface-raised: #24273d;
+  --color-surface-hover: #303451;
+  --color-text: #f6f6ff;
+  --color-text-secondary: #d2d2ee;
+  --color-text-muted: #a3a6c4;
+  --color-text-on-accent: #171c14;
+  --color-border: #30334b;
+  --color-border-strong: #474c70;
+  --color-border-selected: #b6ea6c;
+  --color-accent: #c2fc72;
+  --color-spice-mild: #c2fc72;
   --color-spice-spicy: #f7b880;
   --color-spice-hot: #f49c89;
   --color-chart-power: var(--color-accent);
   --color-chart-heart-rate: #f4a3b4;
-  --color-accent-subtle: #d3f47709;
-  --color-accent-halo: #d3f47710;
-  --color-status-idle: #727d76;
+  --color-accent-subtle: #c2fc7209;
+  --color-accent-halo: #c2fc7210;
+  --color-status-idle: #8489ab;
   --color-status-halo: #ffffff06;
   --color-warning: #f7b880;
   --color-warning-text: #f1cd9f;
@@ -34,18 +36,18 @@
   --color-danger-surface: #32231f;
   --color-danger-border: #765046;
   --color-danger-action: #422d26;
-  --color-success-surface: #20291e;
-  --color-success-border: #72845b;
-  --color-ride-glow: #29322290;
-  --color-profile-steady: #819f543d;
-  --color-profile-steady-border: #a1c96a55;
-  --color-profile-easy: #79957440;
-  --color-profile-easy-border: #8aa57b50;
-  --color-profile-hard: #ba936050;
-  --color-profile-hard-border: #edb27670;
-  --color-profile-current: #bce77d85;
+  --color-success-surface: #202e27;
+  --color-success-border: #628545;
+  --color-ride-glow: #39326566;
+  --color-profile-steady: #9484f7;
+  --color-profile-steady-border: #afa7ff;
+  --color-profile-easy: #4caac4;
+  --color-profile-easy-border: #68cede;
+  --color-profile-hard: #ff809d;
+  --color-profile-hard-border: #ffa8b9;
+  --color-profile-current: #c2fc72;
   --color-profile-marker: #e1ebd6;
-  --color-shimmer: #f0f2ec18;
+  --color-shimmer: #f6f6ff18;
 
   --text-tiny: 8px;
   --text-micro: 9px;
@@ -92,7 +94,7 @@
 
 :root {
   --color-power-below: #81b9dc;
-  --color-power-pocket: #d3f477;
+  --color-power-pocket: #c2fc72;
   --color-power-above: #f7b880;
-  --color-guidance-background: #101713;
+  --color-guidance-background: #111423;
 }

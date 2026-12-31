@@ -18,6 +18,17 @@ No account, subscription, or installation is needed for the hosted app. Try the 
 
 For a physical trainer, use HTTPS or localhost and a device that advertises Bluetooth FTMS and the selected control mode. Start with a low target and confirm telemetry, pause, and stop behavior with your hardware. If pairing fails, check firmware, Bluetooth permissions, and whether Wahoo, Zwift, or another app still holds the connection. End your ride before using Trainer Lab.
 
+## Sunset Circuit
+
+**Arcade** opens a pixel bike race. **Dashboard** shows the workout without the game. Switch views during a ride without pausing or changing the trainer target. Try **City sprints** with Spice on for short pushes and recovery bends. A 30-minute ride has 6 Mild, 10 Spicy or 15 Hot pushes.
+
+- You wear lime. Pedal to follow the racing line and collect diamonds hands-free. World tour changes scenery each kilometre between Miami, Tokyo, Istanbul and New York. Pick a single skyline to keep it through the ride. The map shows your lime dot and five rivals. Choose **Chase** or **Overhead** to swap cameras.
+- Race five virtual riders around 1 km laps. Earn one point per metre and 50 per gold diamond collected while pedaling. In ERG, every 10 consecutive seconds in the power pocket earns 100 more. After 10 seconds, hold the target for a 20% virtual speed boost. Resistance and Terrain give 1% per 10 W up to 20%.
+- If speed is missing, the game can estimate movement from power. A tilde marks this on the lap counter. Game estimates and bonuses never change the workout distance or trainer commands.
+- Active time drives the race. Pausing freezes it. Checkpoints preserve the samples used to rebuild the score. The finish screen shows the result.
+
+See the [upgrade plan and hardware ride checklist](./UPGRADE.md).
+
 ## Build a ride that suits today
 
 Choose **15, 20, 30, 40, 45, or 60 minutes**, or take an open-ended **Free ride**.
@@ -30,6 +41,7 @@ Choose **15, 20, 30, 40, 45, or 60 minutes**, or take an open-ended **Free ride*
 | Tempo cruise   | Sustained tempo with changes in effort                |
 | Rolling hills  | Alternating climbs and recoveries                     |
 | Mountain climb | A longer building effort                              |
+| City sprints   | Short accelerations and longer recoveries             |
 | Free ride      | Ride until you choose to finish                       |
 
 ### Intensity first
@@ -90,7 +102,7 @@ Clearing browser data removes local records. Download backups to keep them or mo
 
 ## Trainer Lab
 
-[Open Trainer Lab](https://cemergin.github.io/open-trainer-ftms/lab.html) for diagnostics and development:
+[Open Trainer Lab](https://cemergin.github.io/open-trainer-ftms/lab.html) for diagnostics and development. Use the section shortcuts and sticky Stop control during a test. Freeze the chart to inspect a trace while packet collection continues. The command panel separates queue time from transport latency.
 
 - Inspect capabilities, supported ranges, decoded telemetry, recent charts, machine-status packets, and command timing.
 - Exercise individual trainer controls and download snapshots or session logs.

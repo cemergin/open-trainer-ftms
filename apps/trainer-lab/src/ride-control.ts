@@ -6,13 +6,19 @@ export interface RideOptions {
   routeId?: string;
   resistance?: number;
 }
+export function usablePowerRange(range?: ValueRange): boolean {
+  if (!range) return true;
+  const step = Math.max(1, range.increment);
+  const first = range.minimum + Math.ceil(Math.max(0, -range.minimum) / step) * step;
+  return first <= Math.min(range.maximum, 600);
+}
 export function supportsMode(
   capabilities: TrainerCapabilities | null | undefined,
   mode: RideControlMode,
 ): boolean {
   if (!capabilities) return false;
   return mode === "erg"
-    ? capabilities.supportsPowerTarget
+    ? capabilities.supportsPowerTarget && usablePowerRange(capabilities.powerRange)
     : mode === "resistance"
       ? capabilities.supportsResistanceTarget
       : capabilities.supportsSimulation;

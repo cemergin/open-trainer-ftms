@@ -44,6 +44,13 @@ export const WORKOUT_OPTIONS = [
     suggestedWatts: 90,
   },
   {
+    id: "city",
+    name: "City sprints",
+    description: "Sprint on the straights, spin easy through the bends.",
+    icon: "city",
+    suggestedWatts: 90,
+  },
+  {
     id: "free",
     name: "Free ride",
     description: "Choose your power and ride for as long as you like.",
@@ -70,7 +77,7 @@ export interface Workout {
 }
 
 type ProfileStep = readonly [name: string, factor: number, effort: WorkoutStep["effort"]];
-const PROFILES: Record<Exclude<WorkoutMode, "free">, readonly ProfileStep[]> = {
+const PROFILES: Record<Exclude<WorkoutMode, "free" | "city">, readonly ProfileStep[]> = {
   endurance: [["Find your rhythm", 1, "steady"]],
   intervals: Array.from({ length: 5 }, (_, index): ProfileStep[] => [
     [`Effort ${index + 1} of 5`, 1.25, "hard"],
@@ -124,7 +131,7 @@ export function createWorkout(mode: WorkoutMode, minutes: number, watts: number)
     seconds: number,
     factor: number,
     effort: WorkoutStep["effort"],
-  ): WorkoutStep => ({ name, seconds, watts: Math.round(watts * factor), effort });
+  ): WorkoutStep => ({ name, seconds, watts: trainerWatts(watts * factor), effort });
   if (mode === "free")
     return {
       name: "Free ride",
@@ -136,13 +143,55 @@ export function createWorkout(mode: WorkoutMode, minutes: number, watts: number)
   const bookend = Math.min(300, seconds / 6);
   const middle = seconds - bookend * 2;
   const steps = [step("Warm up", bookend, 0.6, "easy")];
-  const profile = PROFILES[mode];
-  for (const [name, factor, effort] of profile)
-    steps.push(step(name, middle / profile.length, factor, effort));
+  if (mode === "city") {
+    steps.push(...citySprints(middle, trainerWatts(watts * 1.25)));
+  } else {
+    const profile = PROFILES[mode];
+    for (const [name, factor, effort] of profile)
+      steps.push(step(name, middle / profile.length, factor, effort));
+  }
   steps.push(step("Cool down", bookend, 0.5, "easy"));
   const option = WORKOUT_OPTIONS.find((option) => option.id === mode);
   if (!option) throw new Error("Choose an available workout.");
   return { name: option.name, steps, seconds, referenceWatts: watts };
+}
+
+/** Longer sessions add more streets instead of stretching each sprint. */
+export function citySprints(
+  seconds: number,
+  peak: number,
+  level: SpiceLevel = "spicy",
+  random?: (low: number, high: number) => number,
+): WorkoutStep[] {
+  const { spacing, push, spin, maxSeconds } = {
+    mild: { spacing: 200, push: 0.88, spin: 0.57, maxSeconds: 25 },
+    spicy: { spacing: 120, push: 0.95, spin: 0.51, maxSeconds: 30 },
+    hot: { spacing: 80, push: 1, spin: 0.45, maxSeconds: 24 },
+  }[level];
+  const count = Math.floor(seconds / spacing);
+  const steps: WorkoutStep[] = [];
+  let start = 0;
+  for (let i = 1; i <= count; i++) {
+    const end = i === count ? seconds : Math.round((seconds * i) / count);
+    const sprint = random ? Math.round(random(20, maxSeconds)) : 20 + ((i - 1) % 3) * 5;
+    const number = `${i} of ${count}`;
+    steps.push(
+      {
+        name: `Straight ${number}`,
+        seconds: sprint,
+        watts: Math.round(peak * (random ? random(push - 0.04, push) : 1 - (i % 3) * 0.04)),
+        effort: "hard",
+      },
+      {
+        name: `Bend ${number}`,
+        seconds: end - start - sprint,
+        watts: Math.round(peak * (random ? random(spin - 0.03, spin + 0.03) : spin)),
+        effort: "easy",
+      },
+    );
+    start = end;
+  }
+  return steps;
 }
 
 export function currentStep(

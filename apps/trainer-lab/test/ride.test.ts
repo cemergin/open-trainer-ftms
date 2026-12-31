@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createMockTrainer, MockFtmsTransport } from "@open-trainer/ftms/testing";
+import { FTMS_UUIDS } from "@open-trainer/ftms/raw";
 import { createTrainer } from "@open-trainer/ftms/transport";
 import type { Trainer, TrainerTelemetry } from "@open-trainer/ftms";
 import { Ride, type RideRecord } from "../src/ride";
@@ -105,7 +106,7 @@ describe("workout plans", () => {
           .join(","),
       );
     }
-    expect(profiles.size).toBe(6);
+    expect(profiles.size).toBe(7);
     const mountain = createWorkout("mountain", 30, 100).steps;
     expect(mountain.find((step) => step.name === "The summit")?.watts).toBe(
       Math.max(...mountain.map((step) => step.watts)),
@@ -528,6 +529,71 @@ describe("workout-wide ride intensity", () => {
 });
 
 describe("ride lifecycle against the FTMS simulator", () => {
+  it("freezes on a trainer pause and waits for explicit resume even after a hardware start", async () => {
+    const { ride, transport, tick } = await setup();
+    await ride.start(shortWorkout);
+    await tick(1);
+    transport.emitNotification(FTMS_UUIDS.machineStatus, Uint8Array.of(0x02, 0x02));
+    expect(ride.status).toBe("paused");
+    transport.emitNotification(FTMS_UUIDS.machineStatus, Uint8Array.of(0x04));
+    await tick(2);
+    expect(ride.elapsed).toBe(1);
+    expect(ride.samples).toHaveLength(1);
+    expect(transport.commandHistory).toEqual([0x00, 0x05, 0x07]);
+    await ride.resume();
+    await tick(1);
+    expect(ride.elapsed).toBe(2);
+    expect(ride.target).toBe(120);
+  });
+
+  it.each([
+    ["stop", [0x02, 0x01]],
+    ["unknown stop code", [0x02, 0xff]],
+    ["safety stop", [0x03]],
+    ["reset", [0x01]],
+  ] as const)(
+    "interrupts on trainer %s and stops recording and sending targets",
+    async (_, bytes) => {
+      const { ride, transport, tick } = await setup();
+      await ride.start(shortWorkout);
+      await tick(1);
+      transport.emitNotification(FTMS_UUIDS.machineStatus, Uint8Array.from(bytes));
+      expect(ride.status).toBe("interrupted");
+      await ride.resume();
+      await ride.adjustIntensity(5);
+      await tick(1);
+      expect(ride.elapsed).toBe(1);
+      expect(ride.samples).toHaveLength(1);
+      expect(ride.record().completed).toBe(false);
+      expect(transport.commandHistory).toEqual([0x00, 0x05, 0x07]);
+    },
+  );
+
+  it("does not send Start when a safety stop arrives during a target write", async () => {
+    const { ride, transport } = await setup(25);
+    const start = ride.start(shortWorkout);
+    await vi.advanceTimersByTimeAsync(25);
+    transport.emitNotification(FTMS_UUIDS.machineStatus, Uint8Array.of(0x03));
+    await vi.advanceTimersByTimeAsync(100);
+    await start;
+    expect(ride.status).toBe("interrupted");
+    expect(ride.error).toMatch(/safety/i);
+    expect(transport.commandHistory).toEqual([0x00, 0x05]);
+  });
+
+  it("ignores a late Start acknowledgement after a trainer pause", async () => {
+    const { ride, transport, tick } = await setup(25);
+    const start = ride.start(shortWorkout);
+    await vi.advanceTimersByTimeAsync(50);
+    transport.emitNotification(FTMS_UUIDS.machineStatus, Uint8Array.of(0x02, 0x02));
+    await vi.advanceTimersByTimeAsync(25);
+    await start;
+    await tick(1);
+    expect(ride.status).toBe("paused");
+    expect(ride.elapsed).toBe(0);
+    expect(transport.commandHistory).toEqual([0x00, 0x05, 0x07]);
+  });
+
   it("acquires control, sets warm-up power, starts, changes intervals, and stops at the finish", async () => {
     const { ride, trainer, transport, tick } = await setup();
     await ride.start(shortWorkout);
@@ -855,3 +921,16 @@ describe("ride lifecycle against the FTMS simulator", () => {
     expect(ride.error).toContain("does not support ERG");
   });
 });
+
+it.each(["resistance", "terrain"] as const)(
+  "restores %s even without a usable ERG grid",
+  async (controlMode) => {
+    const { ride, trainer } = await setup();
+    Object.assign(trainer.capabilities.current ?? {}, {
+      powerRange: { minimum: 601, maximum: 900, increment: 1 },
+    });
+    ride.restore(shortWorkout, checkpoint({ controlMode }));
+    expect(ride.status).toBe("paused");
+    expect(ride.target).toBe(0);
+  },
+);

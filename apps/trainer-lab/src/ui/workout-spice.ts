@@ -67,15 +67,14 @@ export function mountWorkoutSpice(
       byId("spice-index").textContent = workout.spice
         ? `${SPICE_LEVEL_LABELS[workout.spice.level ?? "spicy"]} mix ${workout.spice.variation}`
         : "Classic";
-      byId("spice-help").textContent = custom
-        ? "Use a preset to add Spice. Custom workouts stay exactly as you built them."
-        : mode === "free"
-          ? "Choose a timed workout to mix its hills and efforts."
-          : control !== "erg"
-            ? "Choose ERG to remix the workout’s power profile."
-            : workout.spice
-              ? `${effectiveLevel === "mild" ? "A little seasoning, with smoother changes." : effectiveLevel === "hot" ? "Extra seasoning, with deeper valleys and sharper changes." : "A balanced kick, with varied peaks and recoveries."} Same ride length and peak limit; warm-up and cool-down kept.${locked ? " This mix is fixed for your ride." : " Shuffle for a fresh mix, or Edit workout to save a favourite."}`
-              : "Choose your seasoning: Mild, Spicy, or Hot. Turn Spice on to preview a mix with the same ride length.";
+      const pushes = workout.steps.filter((step) => step.effort === "hard").length;
+      byId("spice-help").textContent = !available
+        ? "Choose a timed ERG preset to use Spice."
+        : mode === "city"
+          ? `${pushes} sprints with recovery bends. Spice changes the count.`
+          : workout.spice
+            ? `${workout.steps.length} intervals · ${effectiveLevel === "mild" ? "Smooth changes" : effectiveLevel === "hot" ? "Sharp peaks and valleys" : "Rolling efforts"}`
+            : "Remix the hills and recoveries. Same duration.";
     },
   };
 }

@@ -5,6 +5,7 @@ import { spiceWorkout } from "../src/workout-spice";
 import {
   clearCheckpoint,
   exportAllData,
+  importRideBackup,
   listRides,
   loadCheckpoint,
   loadRide,
@@ -176,6 +177,74 @@ describe("saved ride history", () => {
 });
 
 describe("ride recovery checkpoints", () => {
+  it("finishes in one write even when the quota cannot fit the new record alongside its checkpoint", () => {
+    expect(saveCheckpoint(checkpoint)).toBe(true);
+    const limit = stored.get(KEY)?.length ?? 0;
+    setItem.mockClear().mockImplementation((key: string, value: string) => {
+      if (value.length > limit) throw new Error("Quota exceeded");
+      stored.set(key, value);
+    });
+    const end = {
+      ...record,
+      seconds: 2,
+      samples: [...record.samples, { seconds: 2, watts: 102, cadence: 82, speed: 36, target: 100 }],
+    };
+    expect(saveRide(end, checkpoint.savedAt)).toBe(true);
+    expect(setItem).toHaveBeenCalledTimes(1);
+    expect(loadRide()).toEqual(end);
+    expect(loadCheckpoint()).toBeNull();
+    expect(saveCheckpoint(checkpoint)).toBe(false);
+  });
+
+  it("keeps another tab's checkpoint when an older ride is saved or tries to autosave", () => {
+    const other = { ...record, startedAt: "2026-09-26T12:00:00.000Z" };
+    expect(saveCheckpoint(checkpoint)).toBe(true);
+    expect(saveCheckpoint({ ...checkpoint, record: other })).toBe(false);
+    expect(saveRide(other)).toBe(true);
+    expect(loadCheckpoint()).toEqual(checkpoint);
+    expect(listRides()).toEqual([record, other]);
+  });
+
+  it("records a pending stop and upgrades it on acknowledgement without reopening recovery", () => {
+    expect(saveCheckpoint(checkpoint)).toBe(true);
+    const pending = { ...record, seconds: 1800 };
+    expect(saveRide(pending, checkpoint.savedAt)).toBe(true);
+    const finished = { ...pending, completed: true };
+    expect(saveRide(finished)).toBe(true);
+    expect(saveRide(pending)).toBe(false);
+    expect(saveCheckpoint(checkpoint)).toBe(false);
+    expect(loadCheckpoint()).toBeNull();
+    expect(listRides()).toEqual([finished]);
+  });
+
+  it("rejects stale edits and finishes even when both tabs paused at the same time", () => {
+    expect(saveCheckpoint(checkpoint)).toBe(true);
+    const edited = { ...checkpoint, adjustment: 10, savedAt: "2026-09-27T12:00:03.000Z" };
+    expect(saveCheckpoint(edited, checkpoint.savedAt)).toBe(true);
+    expect(saveCheckpoint(checkpoint, checkpoint.savedAt)).toBe(false);
+    expect(saveRide(record, checkpoint.savedAt)).toBe(false);
+    expect(loadCheckpoint()).toEqual(edited);
+    expect(saveRide(record, edited.savedAt)).toBe(true);
+    expect(saveCheckpoint(edited, edited.savedAt)).toBe(false);
+    expect(loadCheckpoint()).toBeNull();
+  });
+
+  it("reserves a history slot for an older recovery through a full backup import and finish", () => {
+    expect(saveCheckpoint(checkpoint)).toBe(true);
+    const rides = Array.from({ length: RIDE_HISTORY_LIMIT }, (_, i) => ({
+      ...record,
+      startedAt: new Date(Date.parse(record.startedAt) + (i + 1) * 1000).toISOString(),
+    }));
+    const result = importRideBackup(JSON.stringify({ version: 2, rides }));
+    expect(result.imported).toBe(RIDE_HISTORY_LIMIT - 1);
+    expect(loadCheckpoint()).toEqual(checkpoint);
+    const end = { ...record, seconds: 1800, completed: true };
+    expect(saveRide(end, checkpoint.savedAt)).toBe(true);
+    expect(listRides()).toHaveLength(RIDE_HISTORY_LIMIT);
+    expect(listRides().at(-1)).toEqual(end);
+    expect(loadCheckpoint()).toBeNull();
+  });
+
   it("keeps the exact Spice mix and ramps in recovery and backups", () => {
     const workout = spiceWorkout(createWorkout("hills", 20, 120), "hills", 42);
     const spiced = { ...checkpoint, workout, record: { ...record, name: workout.name } };
@@ -361,4 +430,8 @@ describe("ride data exports", () => {
     });
     expect(() => exportAllData()).toThrow("Storage blocked");
   });
+});
+
+it("rejects distances too large to represent in metres", () => {
+  expect(saveRide({ ...record, distanceKm: Number.MAX_VALUE })).toBe(false);
 });

@@ -4,7 +4,7 @@ import { profileFromWorkout, workoutFromProfile } from "../src/workout-profile";
 import { SPICE_LEVEL_LABELS, spiceWorkout } from "../src/workout-spice";
 import { mountWorkoutSpice } from "../src/ui/workout-spice";
 
-const modes: Exclude<WorkoutMode, "free">[] = [
+const modes: Exclude<WorkoutMode, "free" | "city">[] = [
   "recovery",
   "endurance",
   "intervals",
@@ -17,6 +17,43 @@ const variations = [1, 2, 3, 17, 42, 100, 999, 5000, 9999];
 const levels: SpiceLevel[] = ["mild", "spicy", "hot"];
 
 describe("preset workout variations", () => {
+  it.each(durations)("keeps short city straights and longer bends over %i minutes", (minutes) => {
+    const base = createWorkout("city", minutes, 100);
+    const mixes = levels.map((level) => spiceWorkout(base, "city", 42, level));
+    for (const workout of [base, ...mixes]) {
+      expect(workoutFromProfile(profileFromWorkout(workout)).seconds).toBe(minutes * 60);
+      expect(workout.steps[0]).toEqual(base.steps[0]);
+      expect(workout.steps.at(-1)).toEqual(base.steps.at(-1));
+      const main = workout.steps.slice(1, -1);
+      expect(main.length % 2).toBe(0);
+      for (let i = 0; i < main.length; i += 2) {
+        const straight = main[i];
+        const bend = main[i + 1];
+        if (!straight || !bend) throw new Error("Expected a straight followed by a bend.");
+        expect(straight.effort).toBe("hard");
+        expect(straight.seconds).toBeGreaterThanOrEqual(20);
+        expect(straight.seconds).toBeLessThanOrEqual(30);
+        expect(straight.watts).toBeLessThanOrEqual(125);
+        expect(bend.effort).toBe("easy");
+        expect(bend.seconds).toBeGreaterThan(straight.seconds);
+        expect(bend.watts).toBeLessThan(straight.watts);
+      }
+    }
+    const peaks = mixes.map((w) => Math.max(...w.steps.map((s) => s.watts)));
+    const counts = mixes.map((w) => w.steps.length);
+    for (const values of [peaks, counts])
+      expect(values).toEqual([...new Set(values)].sort((a, b) => a - b));
+  });
+
+  it.each(levels)("reproduces each %s city mix and shuffles its actual targets", (level) => {
+    const base = createWorkout("city", 20, 600);
+    const mix = spiceWorkout(base, "city", 1, level);
+    expect(mix.spice).toEqual({ mode: "city", variation: 1, level });
+    expect(mix).toEqual(spiceWorkout(base, "city", 1, level));
+    expect(mix.steps).not.toEqual(spiceWorkout(base, "city", 2, level).steps);
+    expect(workoutFromProfile(profileFromWorkout(mix)).steps).toEqual(mix.steps);
+  });
+
   it.each(modes.flatMap((mode) => levels.map((level) => [mode, level] as const)))(
     "preserves %s %s duration and bookends across supported settings",
     (mode, level) => {

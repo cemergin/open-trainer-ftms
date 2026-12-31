@@ -1,0 +1,155 @@
+import { Circuit, boostSeconds, circuitMeters, position, type Race } from "../arcade";
+import type { Ride } from "../ride";
+import { formatTime } from "../workout";
+import { createScene, type Frame } from "./circuit-art";
+import { cityForLap, createMap } from "./circuit-map";
+import { byId } from "./dom";
+
+function bonus(previous: Race, current: Race): string {
+  if (current.lap > previous.lap) return `LAP ${current.lap}`;
+  if (current.pickups > previous.pickups) return "DIAMOND +50";
+  if (Math.floor(current.streak / boostSeconds) > Math.floor(previous.streak / boostSeconds))
+    return "SLIPSTREAM +100";
+  return "";
+}
+
+export function mountArcade(refresh: () => void): (ride: Ride | undefined) => void {
+  const draw = createScene(byId("street", HTMLCanvasElement));
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  const event = byId("race-event");
+  const city = byId("city", HTMLSelectElement);
+  const drawMap = createMap(byId("map", HTMLCanvasElement));
+  city.onchange = refresh;
+  const camera = byId("camera");
+  const dashboard = byId("dashboard-view");
+  const arcade = byId("arcade-view");
+  let view = true;
+  let top = false;
+  let current: Ride | undefined;
+  let circuit = new Circuit();
+  let race = circuit.update([], 0);
+  let until = 0;
+  let previousTime = 0;
+  let animation = 0;
+  let painted = false;
+  let phase = 0;
+  const display: Frame = {
+    meters: 0,
+    city: "Miami",
+    still: reduced.matches,
+    phase: 0,
+    elapsed: 0,
+    top,
+    boost: false,
+  };
+
+  function tick(time: number): void {
+    animation = 0;
+    const running = current?.status === "riding" && !reduced.matches;
+    const dt = Math.min(0.08, (time - previousTime) / 1000);
+    previousTime = time;
+    const weight = running ? 1 - Math.exp(-dt * 11) : 1;
+    const rpm = current?.telemetry?.instantaneousCadenceRpm ?? 0;
+    if (running) phase += (dt * rpm * Math.PI) / 30;
+    display.meters += (race.meters - display.meters) * weight;
+    display.elapsed += ((current?.elapsed ?? 0) - display.elapsed) * weight;
+    display.still = reduced.matches;
+    display.city = cityForLap(city.value, race.lap);
+    display.top = top;
+    display.phase = reduced.matches ? 0 : Math.sin(phase);
+    display.boost = race.boostPercent > 0;
+    draw(display);
+    painted = true;
+    if (running && view) animation = requestAnimationFrame(tick);
+  }
+
+  camera.onclick = () => {
+    top = !top;
+    refresh();
+  };
+  dashboard.onclick = () => {
+    view = false;
+    refresh();
+  };
+  arcade.onclick = () => {
+    view = true;
+    refresh();
+  };
+
+  return (ride) => {
+    const changed = ride !== current;
+    current = ride;
+    document.body.classList.toggle("arcade", view);
+    dashboard.setAttribute("aria-pressed", String(!view));
+    arcade.setAttribute("aria-pressed", String(view));
+    camera.textContent = top ? "⇅ Overhead" : "⇅ Chase";
+    if (changed) {
+      circuit = new Circuit();
+      event.textContent = "";
+      until = 0;
+      phase = 0;
+    }
+    if (
+      !ride &&
+      !changed &&
+      painted &&
+      display.top === top &&
+      display.city === cityForLap(city.value, 1)
+    )
+      return;
+    const elapsed = ride?.elapsed ?? 0;
+    const next = circuit.update(ride?.samples ?? [], ride?.distanceKm ?? 0);
+    const notice = changed ? "" : bonus(race, next);
+    race = next;
+    if (view) drawMap(elapsed, race.meters);
+    const cityName = cityForLap(city.value, race.lap);
+    byId("city-name").textContent = cityName;
+    const paused = ride?.status === "paused";
+    const active = ride?.status === "riding";
+    if (notice) {
+      event.textContent = notice;
+      until = elapsed + 1.5;
+    }
+    if (paused || !active || elapsed >= until || event.textContent === "PAUSED")
+      event.textContent = paused ? "PAUSED" : "";
+    byId("race-position").textContent = `P${position(elapsed, race.meters)} / 6`;
+    byId("race-lap").textContent =
+      `LAP ${race.lap} · ${race.estimated ? "~" : ""}${Math.floor(race.meters % circuitMeters)} M`;
+    byId("race-score").textContent = `${String(race.points).padStart(5, "0")} PTS`;
+    byId("lap-progress").style.width = `${(race.meters % circuitMeters) / 10}%`;
+    byId("circuit-tip").textContent = ride?.active
+      ? `◆ ${race.pickups} · Pedal to collect`
+      : "Pedal for diamonds · +50 each";
+    const bonusLabel = byId("boost");
+    bonusLabel.hidden = !ride?.active;
+    bonusLabel.textContent =
+      race.boostPercent > 0
+        ? `⚡ +${race.boostPercent}% SPEED`
+        : ride?.controlMode === "erg"
+          ? `BOOST  ${Math.min(race.streak, boostSeconds)}/${boostSeconds}s`
+          : "POWER BOOST";
+    bonusLabel.classList.toggle("charged", race.boostPercent > 0);
+    const streak = byId("streak");
+    streak.hidden = ride?.controlMode !== "erg" || !ride.active;
+    streak.textContent = `${race.streak}s streak · best ${race.best}s`;
+    byId("race-result").textContent =
+      ride?.status === "finished" && elapsed > 0
+        ? `${race.points} pts · ${race.pickups} diamonds · ${Math.floor(race.meters / circuitMeters)} laps${ride.controlMode === "erg" ? ` · ${formatTime(race.best)} best streak` : ""}`
+        : "";
+    if (!view || !active || changed) {
+      cancelAnimationFrame(animation);
+      animation = 0;
+    }
+    if (
+      view &&
+      !animation &&
+      (!painted ||
+        active ||
+        changed ||
+        display.top !== top ||
+        display.meters !== race.meters ||
+        display.city !== cityName)
+    )
+      tick(performance.now());
+  };
+}

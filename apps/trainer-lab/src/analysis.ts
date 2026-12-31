@@ -1,3 +1,4 @@
+import { inPocket } from "./arcade";
 import type { RideRecord } from "./ride";
 export interface RideAnalysis {
   measuredSeconds: number;
@@ -42,8 +43,7 @@ export function analyzeRide(record: RideRecord, ftp = 200): RideAnalysis {
       if ((record.controlMode ?? "erg") === "erg" && sample.target > 0) {
         result.targetSeconds += delta;
         errorSum += Math.abs(watts - sample.target) * delta;
-        if (Math.abs(watts - sample.target) <= Math.max(5, sample.target * 0.05))
-          result.onTargetSeconds += delta;
+        if (inPocket(watts, sample.target)) result.onTargetSeconds += delta;
       }
     }
     if (sample.cadence !== null && sample.cadence >= 0) {

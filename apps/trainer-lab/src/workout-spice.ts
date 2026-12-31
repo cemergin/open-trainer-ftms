@@ -1,4 +1,10 @@
-import type { SpiceLevel, Workout, WorkoutMode, WorkoutStep } from "./workout";
+import {
+  citySprints,
+  type SpiceLevel,
+  type Workout,
+  type WorkoutMode,
+  type WorkoutStep,
+} from "./workout";
 
 export const SPICE_LEVEL_LABELS: Record<SpiceLevel, string> = {
   mild: "Mild",
@@ -27,6 +33,31 @@ export function spiceWorkout(
     600,
     Math.max(...original.flatMap((step) => [step.watts, step.endWatts ?? step.watts])),
   );
+  const seconds = workout.seconds - warmup.seconds - cooldown.seconds;
+  let state = variation;
+  const random = (low: number, high: number): number => {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+    return low + (high - low) * (state / 4294967296);
+  };
+  const middle =
+    mode === "city"
+      ? citySprints(seconds, peak, level, random)
+      : spiceProfile(mode, seconds, peak, level, random);
+  return {
+    ...workout,
+    name: `${workout.name} · ${SPICE_LEVEL_LABELS[level]} mix ${variation}`,
+    steps: [{ ...warmup }, ...middle, { ...cooldown }],
+    spice: { mode, variation, level },
+  };
+}
+
+function spiceProfile(
+  mode: Exclude<WorkoutMode, "free" | "city">,
+  middleSeconds: number,
+  peak: number,
+  level: SpiceLevel,
+  random: (low: number, high: number) => number,
+): WorkoutStep[] {
   const ceiling = mode === "recovery" ? Math.max(0, peak - 1) : peak;
   const shape = {
     recovery: { center: 0.94, mild: 0.5, hot: 1.2 },
@@ -37,11 +68,6 @@ export function spiceWorkout(
     tempo: { center: 0.9, mild: 0.55, hot: 1.3 },
   }[mode];
   const timingSwing = level === "mild" ? 0.12 : level === "hot" ? 0.6 : 0.3;
-  let state = variation;
-  const random = (low: number, high: number): number => {
-    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
-    return low + (high - low) * (state / 4294967296);
-  };
   const power = (factor: number): number => {
     const shaped =
       level === "spicy" ? factor : shape.center + (factor - shape.center) * shape[level];
@@ -143,12 +169,11 @@ export function spiceWorkout(
     }
   }
 
-  const middleSeconds = workout.seconds - warmup.seconds - cooldown.seconds;
   const extraSeconds = middleSeconds - plans.length * 20;
   if (extraSeconds < 0) throw new Error("Choose a preset lasting at least ten minutes.");
   const weightSum = plans.reduce((sum, plan) => sum + plan.weight, 0);
   let usedSeconds = 0;
-  const middle = plans.map(({ step, weight }, index) => {
+  return plans.map(({ step, weight }, index) => {
     const seconds =
       index === plans.length - 1
         ? middleSeconds - usedSeconds
@@ -156,10 +181,4 @@ export function spiceWorkout(
     usedSeconds += seconds;
     return { ...step, seconds };
   });
-  return {
-    ...workout,
-    name: `${workout.name} · ${SPICE_LEVEL_LABELS[level]} mix ${variation}`,
-    steps: [{ ...warmup }, ...middle, { ...cooldown }],
-    spice: { mode, variation, level },
-  };
 }

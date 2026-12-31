@@ -19,7 +19,6 @@ export {
   listRides,
   loadCheckpoint,
   saveCheckpoint,
-  clearCheckpoint,
   exportAllData,
   RIDE_HISTORY_LIMIT,
   importRideBackup,

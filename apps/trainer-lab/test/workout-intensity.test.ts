@@ -1,3 +1,5 @@
+import { createWorkout, WORKOUT_OPTIONS } from "../src/workout";
+import { profileFromWorkout } from "../src/workout-profile";
 import { describe, expect, it } from "vitest";
 import { validWorkoutIntensity, workoutTarget } from "../src/workout-intensity";
 
@@ -32,4 +34,15 @@ describe("workout intensity targets", () => {
     expect(workoutTarget(30, 50, 0, range)).toBe(25);
     expect(workoutTarget(500, 150)).toBe(600);
   });
+});
+
+it("keeps high-reference presets editable within the same limits used by recovery", () => {
+  for (const mode of WORKOUT_OPTIONS) {
+    if (mode.id === "free") continue;
+    for (const reference of [485, 550, 600]) {
+      const workout = createWorkout(mode.id, 30, reference);
+      expect(profileFromWorkout(workout).blocks[0]?.steps).toEqual(workout.steps);
+    }
+  }
+  expect(createWorkout("intervals", 30, 485).steps[1]?.watts).toBe(600);
 });

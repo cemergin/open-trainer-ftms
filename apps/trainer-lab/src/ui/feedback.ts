@@ -1,3 +1,4 @@
+import { pocketTolerance } from "../arcade";
 import { byId } from "./dom";
 
 export type PowerBand = "waiting" | "below" | "pocket" | "above";
@@ -24,7 +25,7 @@ export function powerFeedback(
     };
   }
   const delta = power - target;
-  const tolerance = Math.max(5, target * 0.05);
+  const tolerance = pocketTolerance(target);
   const position = Math.max(0, Math.min(100, 50 + (delta / tolerance) * 5));
   if (Math.abs(delta) <= tolerance)
     return {
@@ -58,15 +59,13 @@ export function renderFeedback(
   const panel = byId("ride-feedback");
   panel.dataset.band = feedback.band;
   panel.style.setProperty("--power-position", `${feedback.position}%`);
-  panel.style.setProperty("--road-duration", `${Math.max(0.6, 4 - (speed ?? 0) / 12)}s`);
   byId("feedback-label").textContent = feedback.label;
   byId("feedback-guidance").textContent = feedback.guidance;
   byId("live-speed").textContent =
     speed === undefined || !Number.isFinite(speed) ? "—" : speed.toFixed(1);
   byId("pocket-range").textContent =
     target > 0
-      ? `${Math.max(0, Math.round(target - Math.max(5, target * 0.05)))}–${Math.round(target + Math.max(5, target * 0.05))} W`
+      ? `${Math.max(0, Math.round(target - pocketTolerance(target)))}–${Math.round(target + pocketTolerance(target))} W`
       : "—";
-  panel.classList.toggle("moving", riding && speed !== undefined && speed > 1);
   document.body.classList.toggle("in-pocket", feedback.band === "pocket");
 }

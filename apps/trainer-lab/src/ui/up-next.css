@@ -36,25 +36,6 @@
 .up-next[data-soon="true"] #up-next-countdown {
   color: var(--color-accent);
 }
-@media (min-width: 900px) {
-  body.riding .up-next {
-    grid-column: 1 / -1;
-    grid-row: 5;
-    margin-block: var(--space-3);
-  }
-  body.riding .live-chart-panel {
-    grid-row: 6 / 9;
-  }
-  body.riding .profile-heading {
-    grid-row: 6;
-  }
-  body.riding .workout-profile {
-    grid-row: 7;
-  }
-  body.riding .profile-axis {
-    grid-row: 8;
-  }
-}
 @media (max-width: 480px) {
   .up-next {
     flex-wrap: wrap;

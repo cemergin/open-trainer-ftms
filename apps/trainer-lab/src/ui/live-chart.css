@@ -114,34 +114,3 @@
 #live-chart-heart-help {
   display: block;
 }
-
-@media (min-width: 900px) {
-  body.riding .live-chart-panel {
-    grid-column: 2;
-    grid-row: 5 / 8;
-    margin: var(--space-3) 0;
-    padding: var(--space-3);
-  }
-  body.riding .live-chart-panel svg {
-    height: 100px;
-  }
-  body.riding .live-chart-heading,
-  body.riding .live-chart-keys {
-    margin-bottom: var(--space-2);
-  }
-  body.riding .profile-heading {
-    grid-column: 1;
-    grid-row: 5;
-    align-self: end;
-  }
-  body.riding .workout-profile {
-    grid-column: 1;
-    grid-row: 6;
-    align-self: center;
-  }
-  body.riding .profile-axis {
-    grid-column: 1;
-    grid-row: 7;
-    align-self: start;
-  }
-}

@@ -1,5 +1,5 @@
 import { mountTrainingTools } from "./training-tools";
-import { supportsMode } from "./ride-control";
+import { supportsMode, usablePowerRange } from "./ride-control";
 import { Ride, type RideStatus, type RideRecord } from "./ride";
 import {
   createWorkout,
@@ -21,10 +21,11 @@ import {
   listRides,
   loadCheckpoint,
   saveCheckpoint,
-  clearCheckpoint,
   exportAllData,
   downloadText,
   type Trainer,
+  type RideCheckpoint,
+  type ValueRange,
 } from "./services";
 import { renderFeedback } from "./ui/feedback";
 import { mountWorkoutPicker } from "./ui/workout-picker";
@@ -38,6 +39,8 @@ import "./style.css";
 import "./training.css";
 import "./ui/live-chart.css";
 import "./ui/up-next.css";
+import { mountArcade } from "./ui/arcade";
+import "./ui/ride-screen.css";
 
 const ui = {
   connect: byId("connect-real", HTMLButtonElement),
@@ -72,6 +75,7 @@ let profileKey = "";
 const supportsBluetooth = bluetoothSupported();
 byId("browser-help").hidden = supportsBluetooth;
 const spice = mountWorkoutSpice(mode, render);
+const updateArcade = mountArcade(render);
 const training = mountTrainingTools({
   run: act,
   runRide: (operation) =>
@@ -134,6 +138,11 @@ function selectedWorkout(): Workout {
     training.options.controlMode ?? "erg",
   );
 }
+function previewPowerRange(): ValueRange | undefined {
+  const range = trainer?.capabilities.current?.powerRange;
+  return usablePowerRange(range) ? range : undefined;
+}
+
 function previewWorkout(): Workout {
   try {
     return selectedWorkout();
@@ -164,7 +173,22 @@ function showRecoveredWorkout(): void {
   window.scrollTo(0, 0);
 }
 
-async function connect(simulator: boolean, recover = false): Promise<void> {
+function restoreCurrent(current: Ride, expected: RideCheckpoint): void {
+  const fresh = loadCheckpoint();
+  if (fresh?.savedAt !== expected.savedAt || fresh.record.startedAt !== expected.record.startedAt) {
+    recovery = fresh;
+    historyRecords = listRides();
+    throw new Error(
+      "Your saved ride changed in another tab. Review the latest ride before continuing.",
+    );
+  }
+  current.restore(fresh.workout, fresh.record, fresh.adjustment);
+  savedAt = current.elapsed;
+  savedStatus = "paused";
+  showRecoveredWorkout();
+}
+
+async function connect(simulator: boolean, recover?: RideCheckpoint): Promise<void> {
   if (connecting || trainer?.connection.current === "ready") return;
   connecting = true;
   appError = "";
@@ -180,13 +204,7 @@ async function connect(simulator: boolean, recover = false): Promise<void> {
     const pending = next.connect();
     render();
     const capabilities = await pending;
-    if (recover && recovery) {
-      ride.restore(recovery.workout, recovery.record, recovery.adjustment);
-      savedAt = ride.elapsed;
-      savedStatus = "paused";
-      appError = "Ride recovered and paused. Start pedaling, then press Resume ride.";
-      showRecoveredWorkout();
-    }
+    if (recover) restoreCurrent(ride, recover);
     if (!supportsMode(capabilities, training.options.controlMode ?? "erg"))
       appError = "Connected. Select a ride mode supported by this trainer before starting.";
   } catch (error) {
@@ -242,10 +260,11 @@ function render(): void {
   const controlMode = ride?.workout ? ride.controlMode : (training.options.controlMode ?? "erg");
   const intensity = ride?.intensity ?? 100;
   const telemetry = connected ? ride?.telemetry : null;
-  const target = ride?.workout
-    ? ride.target
-    : trainerWatts(stage.step.watts, trainer?.capabilities.current?.powerRange);
+  const target = ride?.workout ? ride.target : trainerWatts(stage.step.watts, previewPowerRange());
   document.body.classList.toggle("riding", active);
+  if (ended !== document.body.classList.contains("ended")) window.scrollTo(0, 0);
+  document.body.classList.toggle("ended", ended);
+  updateArcade(ride);
   ui.connect.hidden = connected;
   ui.demo.hidden = connected;
   ui.connect.disabled = connecting || !supportsBluetooth;
@@ -260,17 +279,17 @@ function render(): void {
       ? "Finding your trainer…"
       : connected
         ? (trainer?.deviceName ?? "FTMS trainer")
-        : "Let’s find your trainer",
+        : "Trainer offline",
   );
   text(
     "connection-detail",
     connected
       ? ride?.simulator
-        ? "Demo data · your physical trainer is not connected"
+        ? "Simulated speed, power and cadence"
         : trainer?.capabilities.current?.supportsPowerTarget
           ? "Bluetooth connected · ERG power control"
           : "Bluetooth connected · ERG unavailable"
-      : "Bluetooth FTMS · Chrome or Edge on your computer",
+      : "Bluetooth FTMS · Chrome or Edge",
   );
   text(
     "ride-state",
@@ -287,7 +306,13 @@ function render(): void {
   byId("ride-state").classList.toggle("live", status === "riding");
   text(
     "ride-label",
-    active ? workout.name.toUpperCase() : ended ? "TIME WELL SPENT" : "READY WHEN YOU ARE",
+    active
+      ? workout.name.toUpperCase()
+      : ended
+        ? "FINISH LINE"
+        : document.body.classList.contains("arcade")
+          ? "SUNSET CIRCUIT"
+          : "WORKOUT PREVIEW",
   );
   text(
     "step-name",
@@ -297,7 +322,7 @@ function render(): void {
         : "That’s your ride."
       : active
         ? stage.step.name
-        : "Find your rhythm.",
+        : workout.name,
   );
   text(
     "step-count",
@@ -305,7 +330,11 @@ function render(): void {
       ? workout.seconds === null
         ? "NO FINISH LINE"
         : `INTERVAL ${stage.index + 1} / ${workout.steps.length}`
-      : "A little progress, every day.",
+      : ended
+        ? workout.name
+        : workout.seconds === null
+          ? "Open ride"
+          : `${workout.steps.length} intervals · ${Math.round(workout.seconds / 60)} min`,
   );
   text(
     "power",
@@ -400,7 +429,7 @@ function render(): void {
     controlMode,
     intensity,
     ride?.adjustment ?? 0,
-    trainer?.capabilities.current?.powerRange,
+    previewPowerRange(),
   );
   ui.start.hidden = (active && status !== "paused") || ended;
   ui.start.disabled =
@@ -457,17 +486,10 @@ function render(): void {
   text(
     "target-help",
     ui.watts.value.trim() === ""
-      ? `Auto suggests a ${automaticTarget()} W reference. Efforts build around it; workout intensity scales all targets. This is a starting point, not a fitness test.`
-      : "Your reference is the workout’s midpoint. Efforts and recoveries use multipliers; change intensity during the ride to scale them together.",
+      ? `Auto · ${automaticTarget()} W at 100% intensity. Adjust as you ride.`
+      : "Your reference sets power at 100% intensity.",
   );
-  text(
-    "setup-footer",
-    controlMode !== "erg"
-      ? "Power is set by your effort. The selected workout provides timing and cadence cues."
-      : mode() === "free"
-        ? "Use + and − to adjust intensity around your reference power."
-        : `Your warm-up starts gently at ${trainerWatts(currentStep(workout, 0).step.watts, trainer?.capabilities.current?.powerRange)} W.`,
-  );
+  byId("clear-custom").hidden = byId("custom-workout").hidden = !training.customWorkout;
   renderProfile(workout, stage.index, workoutElapsed, active);
   renderLiveChart(ride?.samples ?? [], elapsed, controlMode, status);
   text("distance", `${(ride?.distanceKm ?? 0).toFixed(2)} km`);
@@ -477,11 +499,16 @@ function render(): void {
     [
       appError,
       ride?.error,
+      connected &&
+      controlMode === "erg" &&
+      !usablePowerRange(trainer?.capabilities.current?.powerRange)
+        ? "Trainer power range is outside the supported 0–600 W. Choose another ride control."
+        : "",
       training.sensors.hasMixedSources(ride?.simulator ?? false)
         ? "Selected sensors and trainer must both use demo data or both use real Bluetooth data. Change the sensor source before riding."
         : "",
       !savedToDevice
-        ? "Browser storage is unavailable. Keep this tab open, then end your ride and download its CSV to keep your data."
+        ? "Ride not saved. Check other ride tabs and available storage. Download the CSV when you finish."
         : "",
     ].find((value) => value) ?? "";
   byId("message").hidden = !error;
@@ -502,34 +529,23 @@ function renderProfile(
     (ride?.workout ? ride.controlMode : (training.options.controlMode ?? "erg")) === "erg";
   const adjustment = erg ? (ride?.adjustment ?? 0) : 0;
   const intensity = erg ? (ride?.intensity ?? 100) : 100;
-  const key = JSON.stringify([
-    workout,
-    adjustment,
-    intensity,
-    erg,
-    trainer?.capabilities.current?.powerRange,
-  ]);
+  const key = JSON.stringify([workout, adjustment, intensity, erg, previewPowerRange()]);
   if (key !== profileKey) {
     profileKey = key;
     ui.profile.replaceChildren();
     const powers = workout.steps.map((step) => ({
-      start: workoutTarget(
-        step.watts,
-        intensity,
-        adjustment,
-        trainer?.capabilities.current?.powerRange,
-      ),
-      end: workoutTarget(
-        step.endWatts ?? step.watts,
-        intensity,
-        adjustment,
-        trainer?.capabilities.current?.powerRange,
-      ),
+      start: workoutTarget(step.watts, intensity, adjustment, previewPowerRange()),
+      end: workoutTarget(step.endWatts ?? step.watts, intensity, adjustment, previewPowerRange()),
     }));
     const labels = powers.map(({ start, end }) =>
       start === end ? `${start} W` : `${start} → ${end} W`,
     );
-    const max = Math.max(100, ...powers.flatMap(({ start, end }) => [start, end]));
+    const peakPower = Math.max(...powers.flatMap(({ start, end }) => [start, end]));
+    const max = Math.max(100, peakPower);
+    text(
+      "preview-stats",
+      erg ? `${powers[0]?.start} W start · ${peakPower} W peak` : "Follow the cadence cues",
+    );
     workout.steps.forEach((step, i) => {
       const bar = document.createElement("div");
       bar.className = `profile-block ${step.effort}`;
@@ -569,6 +585,7 @@ function persistRide(force = false): void {
     hasUnresolvedRecovery() ||
     !ride.workout ||
     ride.elapsed <= 0 ||
+    (savedToDevice && savedStatus === "finished" && ride.status === "finished") ||
     (!force && ride.elapsed - savedAt < 5 && savedStatus === ride.status)
   )
     return;
@@ -577,23 +594,20 @@ function persistRide(force = false): void {
   savedStatus = ride.status;
   const reachedEnd = ride.workout.seconds !== null && ride.workoutElapsed >= ride.workout.seconds;
   if (ride.status === "finished" || reachedEnd || ride.startedAt === archivedRideId) {
-    savedToDevice = saveRide(previousRecord);
-    if (savedToDevice) {
-      const cleared = clearCheckpoint();
-      if (cleared) recovery = null;
-      else
-        appError =
-          "Ride saved, but recovery data could not be cleared. Export a backup of your rides.";
-    }
+    savedToDevice = saveRide(previousRecord, recovery?.savedAt);
+    if (savedToDevice) recovery = loadCheckpoint();
   } else {
-    recovery = {
-      version: 1,
+    const checkpoint = {
+      version: 1 as const,
       workout: ride.workout,
       record: previousRecord,
       adjustment: ride.adjustment,
-      savedAt: new Date().toISOString(),
+      savedAt: new Date(
+        Math.max(Date.now(), recovery ? Date.parse(recovery.savedAt) + 1 : 0),
+      ).toISOString(),
     };
-    savedToDevice = saveCheckpoint(recovery);
+    savedToDevice = saveCheckpoint(checkpoint, recovery?.savedAt);
+    if (savedToDevice) recovery = checkpoint;
   }
   historyRecords = listRides();
 }
@@ -625,6 +639,10 @@ function renderSavedRides(active: boolean): void {
   }
 }
 function renderSummary(ended: boolean): void {
+  if (ended && ui.summary.nextElementSibling !== document.querySelector(".ride-grid"))
+    document.querySelector(".ride-grid")?.before(ui.summary);
+  if (!ended && ui.summary.nextElementSibling === document.querySelector(".ride-grid"))
+    document.querySelector(".history-panel")?.before(ui.summary);
   ui.summary.hidden = (!previousRecord && ride?.status !== "finished") || Boolean(ride?.active);
   ui.newRide.hidden = ride?.status !== "finished";
   byId("download").hidden = !previousRecord;
@@ -675,6 +693,18 @@ ui.start.addEventListener("click", () => {
   )
     return;
   const beginning = currentRide.status === "ready";
+  if (!beginning && recovery) {
+    const fresh = loadCheckpoint();
+    if (
+      fresh?.savedAt !== recovery.savedAt ||
+      fresh.record.startedAt !== recovery.record.startedAt
+    ) {
+      appError =
+        "This ride changed in another tab. End this session and reload to see the latest version.";
+      render();
+      return;
+    }
+  }
   void act(() =>
     currentRide.status === "paused"
       ? currentRide.resume()
@@ -755,7 +785,7 @@ byId("restore-ride").addEventListener("click", () => {
   const checkpoint = recovery;
   if (!checkpoint) return;
   if (trainer?.connection.current !== "ready") {
-    void connect(checkpoint.record.simulator, true);
+    void connect(checkpoint.record.simulator, checkpoint);
     return;
   }
   const currentRide = ride;
@@ -765,15 +795,14 @@ byId("restore-ride").addEventListener("click", () => {
     return;
   }
   void act(() => {
-    currentRide.restore(checkpoint.workout, checkpoint.record, checkpoint.adjustment);
-    showRecoveredWorkout();
+    restoreCurrent(currentRide, checkpoint);
   });
 });
 byId("archive-recovery").addEventListener("click", () => {
   if (!recovery || ride?.active) return;
-  if (saveRide(recovery.record) && clearCheckpoint()) {
+  if (saveRide(recovery.record, recovery.savedAt)) {
     archivedRideId = recovery.record.startedAt;
-    recovery = null;
+    recovery = loadCheckpoint();
     historyRecords = listRides();
   } else appError = "Could not update browser storage. Export a backup to keep your data.";
   render();
@@ -795,7 +824,12 @@ byId("lab-link").addEventListener("click", (event) => {
 });
 document.addEventListener("keydown", (event) => {
   const currentRide = ride;
-  if (event.key === "Escape" && currentRide?.active) {
+  if (
+    event.key === "Escape" &&
+    currentRide?.active &&
+    !document.fullscreenElement &&
+    !event.repeat
+  ) {
     event.preventDefault();
     void act(() => currentRide.finish());
   }

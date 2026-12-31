@@ -132,62 +132,11 @@ footer,
   color: var(--color-text-muted);
 }
 
-.intro {
-  padding: var(--space-6) 0;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  overflow: hidden;
-}
-
 .eyebrow {
   color: var(--color-text-muted);
   display: flex;
   align-items: center;
   gap: var(--space-3);
-}
-
-.tiny-line {
-  width: 22px;
-  height: 2px;
-  background: var(--color-accent);
-}
-
-h1 {
-  font-size: clamp(36px, 4vw, 48px);
-  letter-spacing: -2px;
-  font-weight: var(--weight-medium);
-  line-height: 1.05;
-  margin: var(--space-3) 0;
-}
-
-h1 span {
-  color: var(--color-accent);
-}
-
-.intro-copy {
-  font-size: var(--text-body);
-  color: var(--color-text-muted);
-}
-
-.intro-side {
-  display: flex;
-  align-items: center;
-  gap: var(--space-12);
-}
-
-.intro-side p {
-  font-size: var(--text-small);
-  line-height: 1.8;
-  color: var(--color-text-muted);
-}
-
-.large-outline {
-  font-size: 112px;
-  line-height: 1;
-  color: transparent;
-  -webkit-text-stroke: 1px var(--color-border-strong);
-  transform: rotate(-7deg);
 }
 
 .connection-bar {
@@ -860,55 +809,6 @@ body.riding .connection-bar {
   font-size: var(--text-caption);
   line-height: 1.6;
 }
-.ride-road {
-  position: relative;
-  width: 95px;
-  min-width: 70px;
-  height: 29px;
-  overflow: hidden;
-  border-bottom: 1px solid var(--color-border);
-}
-.rider {
-  position: absolute;
-  z-index: 1;
-  left: 35%;
-  top: 0;
-  font-size: 23px;
-  color: var(--feedback-color);
-  transition: color var(--motion-standard);
-}
-.road-dashes {
-  position: absolute;
-  bottom: 1px;
-  left: -20px;
-  right: -20px;
-  height: 2px;
-  background: repeating-linear-gradient(
-    90deg,
-    var(--color-border-strong) 0 12px,
-    transparent 12px 24px
-  );
-}
-.moving .road-dashes {
-  animation: road-flow var(--road-duration, 2s) linear infinite;
-}
-.in-pocket .rider {
-  animation: rider-bob 1.8s ease-in-out infinite;
-}
-@keyframes road-flow {
-  to {
-    transform: translateX(-24px);
-  }
-}
-@keyframes rider-bob {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-2px);
-  }
-}
 .recovery-card {
   display: flex;
   justify-content: space-between;
@@ -982,84 +882,6 @@ body.riding .connection-bar {
   margin-top: var(--space-1);
   font-size: var(--text-tiny);
   color: var(--color-text-muted);
-}
-#workout-options {
-  max-height: 420px;
-  overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: var(--color-border-strong) transparent;
-  padding: 2px;
-}
-body.riding .main-metrics {
-  padding: var(--space-4) 0 var(--space-6);
-}
-body.riding .power-metric strong {
-  font-size: 108px;
-}
-body.riding .ride-heading {
-  margin-top: var(--space-3);
-  margin-bottom: 0;
-}
-@media (min-width: 900px) {
-  body.riding .masthead {
-    height: 52px;
-  }
-  body.riding .connection-bar {
-    margin-top: var(--space-3);
-    margin-bottom: var(--space-3);
-    padding-block: var(--space-3);
-  }
-  body.riding .setup-panel {
-    display: none;
-  }
-  body.riding .ride-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  body.riding .ride-panel {
-    display: grid;
-    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-    column-gap: var(--space-7);
-    padding: var(--space-5) var(--space-7);
-  }
-  body.riding .panel-top,
-  body.riding .ride-heading,
-  body.riding .profile-heading,
-  body.riding .workout-profile,
-  body.riding .profile-axis,
-  body.riding .ride-actions {
-    grid-column: 1 / -1;
-  }
-  body.riding .main-metrics {
-    grid-column: 1;
-    grid-row: 3;
-    padding-block: var(--space-3);
-  }
-  body.riding .ride-feedback {
-    grid-column: 2;
-    grid-row: 3 / 5;
-    align-self: center;
-    width: 100%;
-    margin: 0;
-    padding: var(--space-6);
-  }
-  body.riding .secondary-metrics {
-    grid-column: 1;
-    grid-row: 4;
-    padding-block: var(--space-3);
-  }
-  body.riding .profile-heading {
-    margin-top: var(--space-4);
-  }
-  body.riding .workout-profile {
-    height: 48px;
-  }
-  body.riding .ride-actions {
-    margin-top: var(--space-4);
-  }
-  body.riding .square-button {
-    width: 48px;
-    height: 48px;
-  }
 }
 @media (max-width: 760px) {
   .recovery-card {
