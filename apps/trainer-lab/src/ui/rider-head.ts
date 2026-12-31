@@ -1,101 +1,97 @@
 import type { Paint } from "./road";
 import { material, type RiderLight } from "./rider-material";
 
-const ink = "#14142e";
+const ink = "#10102a";
+
+// Rear view with a sliver of the right temple. The vents follow the
+// crown down to the exhausts, either side of the central spine.
 const shell = [
-  "        ##########",
-  "     ###+++***++++###",
-  "   ##++********+++++=##",
-  "  #++**+++=====+++====+#",
-  " #+*++=====++++=====----#",
-  " #++===++++======--====-#",
-  "#+===+++====----====---##",
-  "#==++====----====--####",
-  "#=====----====--###",
-  "#==---====---###",
-  "##----===--##",
-  "  ###---###",
-  "     ###",
+  "           ############",
+  "        ###+++++****+++###",
+  "      ##++****+++++++***++##",
+  "     #++**+++======++++**+++#",
+  "    #+**++==-==+++=--=+++*+++#",
+  "   #+*++==-#-=+++=-#-=+++-=++#",
+  "  #+*++=-##-=+++=-##-=++-#-=++#",
+  "  #+++=-##-=+++=-###-=+-##-==+#",
+  " #+++=-##-=+++=-###-=+-###-=+=#",
+  " #++=-##-=+++=-###-=++-##-=+=-#",
+  " #+=-##-=+++=-###-=++=-#-=+==-#",
+  "#+=-##-=++==-###-=++==--=+==--#",
+  "#+=-#-=++==-###-=++=====+=---##",
+  "#+=--=++==--##-=++==--===-####",
+  "#====++==---#-=++=--=--#####",
+  "#-==++==--====++==--#######",
+  "##-====---=======-####--##",
+  " #-======-----#####----##",
+  " ##-------#######----###",
+  "  ###-####--=======##",
+  "    ##--========###",
+  "      ##########",
 ];
-
-// Rear three-quarter road helmet. The narrow neck widens into the
-// trapezius below the retention dial. Only the near ear and temple show.
-export function helmet(p: Paint, light: RiderLight, color: string, skin: string): void {
-  const flesh = material(skin, light.cool);
-  for (let i = 0; i < 16; i++) {
-    const t = i / 15;
-    const x = 7.89 - 1.55 * t;
-    const w = 2.52 - 0.43 * Math.sin(Math.PI * t) + 0.47 * t ** 4;
-    const y = 5.32 + i * 0.375;
-    p(x - w - 0.33, y, w * 2 + 0.66, 0.41, ink);
-    p(x - w, y, w * 2, 0.41, i < 7 ? flesh.shadow : flesh.half);
-    p(x - w + 0.23, y, w * 1.07, 0.41, i < 8 ? flesh.half : skin);
-    p(x - w + 0.28, y, 0.34, 0.41, i < 7 ? flesh.half : flesh.light);
-  }
-  // Cropped hair, shaded nape and Y-strap behind the ear.
-  for (let i = 0; i < 8; i++) {
-    const end = 7.3 - 0.078 * i + 0.2 * Math.sin(i * 3.7);
-    p(5.13 + i * 0.55, 4.31, 0.58, end - 4.31, ink);
-  }
-  for (let i = 0; i < 11; i++) {
-    p(8.04 + i * 0.18, 5.57 + i * 0.276, 0.53, 0.34, ink);
-    p(10.44 - i * 0.054, 5.61 + i * 0.248, 0.42, 0.33, ink);
-  }
-  // Jaw turns just beyond the near ear, beneath the lens.
-  for (let j = 0; j < 9; j++) {
-    const width = 1.83 - 0.14 * j;
-    p(10, 5.1 + j * 0.34, width, 0.39, ink);
-    p(10.05, 5.11 + j * 0.34, width - 0.37, 0.36, j < 4 ? flesh.shadow : flesh.half);
-  }
-  p(9.3, 5.52, 1.51, 1.68, ink);
-  p(9.6, 5.67, 0.98, 1.74, skin);
-  p(9.48, 5.82, 0.74, 0.37, flesh.light);
-  p(9.83, 6.16, 0.49, 0.77, flesh.shadow);
-  p(10.18, 4.42, 1.61, 1.29, ink);
-  p(10.45, 4.73, 1.48, 0.67, "#5acbdd");
-  p(11.16, 4.76, 0.43, 0.22, "#ffffff");
-  // Curved collar rolls over the base of the neck.
-  for (let i = 0; i < 19; i++) {
-    const t = i / 18,
-      y = 10.35 + Math.sin(Math.PI * t) * 0.68;
-    p(3.24 + i * 0.33, y, 0.4, 0.86, ink);
-    p(3.24 + i * 0.33, y + 0.61, 0.4, 0.41, "#eee8da");
-  }
-  dome((x, y, w, h, c) => p(1.055 * x - 0.43, y * 1.13, w * 1.055, h * 1.13, c), light, color);
-}
-
-function dome(p: Paint, light: RiderLight, color: string): void {
-  const tone = material(color, light.cool);
-  const pigments: Record<string, string> = {
-    "#": ink,
-    "*": tone.glint,
-    "+": tone.light,
-    "=": color,
-    "-": tone.half,
-  };
-  // Cluster the pixel runs along the curved shell, with recessed channels
-  // bending towards the foreshortened nose on the right.
-  for (const [j, line] of shell.entries()) {
+function shellRows(): { x: number; y: number; width: number; symbol: string }[] {
+  const runs = [];
+  for (const [y, line] of shell.entries()) {
     for (let i = 0; i < line.length;) {
-      const start = i,
+      const x = i,
         symbol = line.charAt(i++);
       while (line.charAt(i) === symbol) i++;
-      const c = pigments[symbol];
-      if (c) p(2.05 + start * 0.401, 0.52 + j * 0.48, (i - start) * 0.401, 0.5, c);
+      if (symbol !== " ") runs.push({ x, y, width: i - x, symbol });
     }
   }
-  for (let j = 0; j < 3; j++) {
-    for (let i = 0; i < 13; i++) {
-      const t = i / 12;
-      const x = 2.98 + j * 2.49 + t * (1.88 + 0.19 * j);
-      const y = 4.09 - j * 0.27 - 2.24 * t + 0.73 * t * t;
-      const width = (0.45 + 0.78 * Math.sin(Math.PI * t)) * (1 - 0.12 * j);
-      p(x, y + 0.67, width, 0.32, tone.glint);
-      p(x, y, width, 0.72, i < 10 ? ink : tone.shadow);
-    }
+  return runs;
+}
+const runs = shellRows();
+
+export function helmet(p: Paint, light: RiderLight, color: string, skin: string): void {
+  const flesh = material(skin, light.cool);
+  // The base of the skull sits down inside the shoulder line. Wrap a
+  // short band of exposed nape around the axis of the jersey collar.
+  for (let row = 0; row < 10; row++) {
+    const t = row / 9,
+      y = 8.34 + t * 3.08;
+    const x = 0.42 - 0.42 * t;
+    const r = 2.61 - 0.48 * Math.sin(Math.PI * t) + 0.31 * t * t;
+    p(x - r - 0.36, y, r * 2 + 0.72, 0.4, ink);
+    p(x - r, y, r * 2, 0.4, t < 0.55 ? flesh.shadow : flesh.half);
+    p(x - r + 0.29, y, r * 1.24, 0.4, t < 0.62 ? flesh.half : skin);
+    p(x + 0.57 * r, y, 0.39, 0.4, flesh.shadow);
   }
-  p(3.66, 5.22, 2.18, 0.55, ink);
-  p(3.96, 5.37, 1.34, 0.25, "#ff545d");
-  p(5.34, 6.26, 1.62, 0.8, ink);
-  p(5.73, 6.42, 0.76, 0.29, "#737996");
+  for (const side of [-1, 1]) {
+    const x = side === 1 ? 3.18 : -3.17;
+    p(x - 0.54, 7.34, 1.17, 2.44, ink);
+    p(x - 0.37, 7.63, 0.81, 1.78, flesh.half);
+    p(x - 0.25, 8.13, 0.56, 0.93, skin);
+    p(x - 0.12, 8.23, 0.34, 0.54, flesh.shadow);
+    for (let i = 0; i < 7; i++) p(x - side * i * 0.12 - 0.26, 8.77 + i * 0.26, 0.44, 0.32, ink);
+  }
+  p(3.59, 7.38, 1.27, 1.03, ink);
+  p(3.86, 7.57, 0.87, 0.42, "#80e6f7");
+  // Cropped hair, lower shell cradle and rear fit dial.
+  p(-2.78, 8.52, 5.87, 1.23, ink);
+  p(-2.2, 9.46, 4.41, 0.55, ink);
+  p(-1.43, 9.78, 2.46, 0.42, "#272039");
+  for (let i = 0; i < 21; i++) {
+    const t = i / 20,
+      y = 10.82 + 0.76 * Math.sin(Math.PI * t);
+    p(-3.08 + 0.29 * i, y, 0.34, 0.77, ink);
+    p(-3.08 + 0.29 * i, y + 0.54, 0.34, 0.33, "#fff4d8");
+  }
+  const tones = material(color, light.cool);
+  const colors: Record<string, string> = {
+    "#": ink,
+    "*": tones.glint,
+    "+": tones.light,
+    "=": color,
+    "-": tones.half,
+  };
+  for (const { x, y, width, symbol } of runs) {
+    const c = colors[symbol];
+    if (c) p(-4.25 + x * 0.306, 2.65 + y * 0.317, width * 0.306, 0.34, c);
+  }
+  p(-2.22, 8.16, 2.12, 0.46, ink);
+  p(-1.94, 8.23, 1.51, 0.24, "#ff5965");
+  p(-1.31, 9.23, 2.6, 0.61, ink);
+  p(-0.92, 9.49, 1.63, 0.47, "#606181");
+  p(-0.51, 9.49, 0.81, 0.25, "#adb5d2");
 }

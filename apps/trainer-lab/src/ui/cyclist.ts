@@ -589,7 +589,7 @@ function chase(
   arm(p, light, kit, 1, sway);
   back(torso, light, kit, sway);
   helmet(
-    (x, y, w, h, c) => p(0.3 + x + sway * 0.78, 1.49 + y * 0.88 + compression, w, h, c),
+    (x, y, w, h, c) => p(6.3 + x + sway * 0.91, y + compression, w, h, c),
     light,
     kit.helmet,
     kit.skin,

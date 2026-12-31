@@ -150,7 +150,7 @@ it("keeps the close-up helmet narrower than the shoulders and joins the neck to 
     const neck = new Set<number>();
     cyclist(
       (x, y, w, h) => {
-        if (y < 54) {
+        if (y < 66) {
           left = Math.min(x, left);
           right = Math.max(x + w, right);
         }
@@ -165,8 +165,12 @@ it("keeps the close-up helmet narrower than the shoulders and joins the neck to 
       Math.sin(angle),
       Math.cos(angle),
     );
-    expect(right - left).toBeLessThan(72);
-    expect(right - left).toBeGreaterThan(52);
+    // The rear of the shell follows the centre of the swaying collar.
+    const sway = 0.72 * Math.sin(angle) - 0.26 * Math.cos(angle);
+    const shoulderCentre = 136 + 6 * (6.3 + sway);
+    expect(Math.abs((left + right) / 2 - shoulderCentre)).toBeLessThan(5);
+    expect(right - left).toBeLessThan(60);
+    expect(right - left).toBeGreaterThan(55);
     for (let j = 53; j <= 84; j++) expect(neck.has(j)).toBe(true);
   }
 });
