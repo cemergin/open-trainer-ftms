@@ -6,9 +6,10 @@ const ink = "#10102a";
 // Rear view with a sliver of the right temple. The vents follow the
 // crown down to the exhausts, either side of the central spine.
 const shell = [
-  "           ############",
-  "        ###+++++****+++###",
-  "      ##++****+++++++***++##",
+  "             #######",
+  "          ###++***++###",
+  "        ##+++*******+++##",
+  "      ##++***+++++++***++##",
   "     #++**+++======++++**+++#",
   "    #+**++==-==+++=--=+++*+++#",
   "   #+*++==-#-=+++=-#-=+++-=++#",
@@ -47,14 +48,14 @@ export function helmet(p: Paint, light: RiderLight, color: string, skin: string)
   const flesh = material(skin, light.cool);
   // The base of the skull sits down inside the shoulder line. Wrap a
   // short band of exposed nape around the axis of the jersey collar.
-  for (let row = 0; row < 10; row++) {
-    const t = row / 9,
-      y = 8.11 + t * 3.31;
-    const x = 0.42 - 0.42 * t;
-    const r = 2.61 - 0.48 * Math.sin(Math.PI * t) + 0.31 * t * t;
+  for (let row = 0; row < 13; row++) {
+    const t = row / 12,
+      y = 7.2 + t * 4.22;
+    const x = 0.53 * (1 - t);
+    const r = 2.56 - 0.53 * Math.sin(Math.PI * t) + 0.42 * t * t;
     p(x - r - 0.36, y, r * 2 + 0.72, 0.4, ink);
-    p(x - r, y, r * 2, 0.4, t < 0.55 ? flesh.shadow : flesh.half);
-    p(x - r + 0.29, y, r * 1.24, 0.4, t < 0.62 ? flesh.half : skin);
+    p(x - r, y, r * 2, 0.4, t < 0.39 ? flesh.shadow : flesh.half);
+    p(x - r + 0.29, y, r * 1.24, 0.4, t < 0.47 ? flesh.half : skin);
     p(x + 0.57 * r, y, 0.39, 0.4, flesh.shadow);
   }
   for (let i = 0; i < 21; i++) {
@@ -67,7 +68,7 @@ export function helmet(p: Paint, light: RiderLight, color: string, skin: string)
   // skull, ears and helmet together about the nape, leaving the collar fixed.
   const size = 1.14;
   const nape = 10.15;
-  const lift = 0.95;
+  const lift = 1.66;
   const head: Paint = (x, y, w, h, c) =>
     p(x * size, nape - lift + (y - nape) * size, w * size, h * size, c);
   shellAndStraps(head, light, color, skin);
@@ -79,13 +80,8 @@ function shellAndStraps(p: Paint, light: RiderLight, color: string, skin: string
   // The back of the helmet hides most of the far ear.
   p(-3.42, 8.24, 0.99, 1.49, ink);
   p(-3.18, 8.56, 0.52, 0.9, flesh.half);
-  for (let row = 0; row < 9; row++) {
-    const t = row / 8;
-    const w = 1.94 - 0.87 * t * t;
-    const y = 7.32 + row * 0.32;
-    p(2.52, y, w, 0.36, ink);
-    p(2.72, y, w - 0.48, 0.35, t < 0.45 ? flesh.shadow : flesh.half);
-  }
+  cheek(p, skin, light);
+  // Sunglasses and the Y-strap overlap the cheek below the temple.
   p(3.48, 7.08, 1.43, 1.15, ink);
   p(3.86, 7.42, 1.03, 0.47, "#80e6f7");
   p(4.44, 7.42, 0.37, 0.26, "#fff9de");
@@ -95,8 +91,9 @@ function shellAndStraps(p: Paint, light: RiderLight, color: string, skin: string
   p(3.06, 8.37, 0.36, 0.58, flesh.shadow);
   for (let i = 0; i < 9; i++) {
     p(1.81 + 0.17 * i, 8.01 + 0.236 * i, 0.39, 0.31, ink);
-    p(3.9 - 0.07 * i, 8.23 + 0.203 * i, 0.32, 0.28, ink);
+    p(3.92 - 0.065 * i, 8.23 + 0.21 * i, 0.32, 0.29, ink);
   }
+  p(3.1, 9.96, 0.7, 0.39, ink);
   // Cropped hair, lower shell cradle and rear fit dial.
   p(-2.78, 8.43, 5.87, 1.1, ink);
   // Taper the cropped hair into a shallow arc above the exposed nape.
@@ -118,11 +115,28 @@ function shellAndStraps(p: Paint, light: RiderLight, color: string, skin: string
   };
   for (const { x, y, width, symbol } of runs) {
     const c = colors[symbol];
-    if (c) p(-4.25 + x * 0.306, 2.65 + y * 0.317, width * 0.306, 0.34, c);
+    if (c) p(-4.25 + x * 0.306, 2.333 + y * 0.317, width * 0.306, 0.34, c);
   }
   p(-2.22, 8.16, 2.12, 0.46, ink);
   p(-1.94, 8.23, 1.51, 0.24, "#ff5965");
   p(-1.86, 9.23, 2.6, 0.61, ink);
   p(-1.47, 9.49, 1.63, 0.47, "#606181");
   p(-1.06, 9.49, 0.81, 0.25, "#adb5d2");
+}
+
+// Taper the cheek into a short, lit chin beyond the near strap.
+function cheek(p: Paint, skin: string, light: RiderLight): void {
+  const flesh = material(skin, light.cool);
+  for (let row = 0; row < 13; row++) {
+    const t = row / 12;
+    const y = 7.5 + row * 0.25;
+    const jaw = Math.max(0, (t - 0.57) / 0.43);
+    const right = 4.77 + 0.19 * Math.sin(Math.PI * t) - 0.45 * jaw * jaw;
+    const left = 2.05 + 0.69 * jaw;
+    p(left, y, right - left, 0.29, ink);
+    if (row === 12) continue;
+    p(left + 0.18, y, right - left - 0.45, 0.28, row > 10 ? flesh.shadow : flesh.half);
+    if (row >= 3 && row <= 10) p(right - 0.82, y, 0.55, 0.28, skin);
+    if (row === 4 || row === 5 || row === 10) p(right - 0.6, y, 0.32, 0.28, flesh.light);
+  }
 }
