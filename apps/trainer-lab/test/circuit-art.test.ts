@@ -174,3 +174,36 @@ it("keeps the close-up helmet narrower than the shoulders and joins the neck to 
     for (let j = 53; j <= 84; j++) expect(neck.has(j)).toBe(true);
   }
 });
+
+it("wraps the jersey hem continuously around both hips through all eight poses", () => {
+  const slopes: number[] = [];
+  for (let i = 0; i < 8; i++) {
+    const angle = (i * Math.PI) / 4;
+    // Sample the bottom of the jersey between its side seams at 6x.
+    const hem = new Map<number, number>();
+    cyclist(
+      (x, y, w, h, c) => {
+        if (y < 150 || y > 166 || y + h < 163 || c !== "#100e29") return;
+        for (let u = Math.round(x); u < Math.round(x + w); u++) {
+          hem.set(u, y);
+        }
+      },
+      136,
+      396,
+      12,
+      defaultKit,
+      Math.sin(angle),
+      Math.cos(angle),
+    );
+    const height = (x: number): number => {
+      const y = hem.get(x);
+      if (y === undefined) throw new Error(`Gap at ${x} in pose ${i}`);
+      return y;
+    };
+    for (let x = 119; x <= 185; x++) expect(Math.abs(height(x) - height(x - 1))).toBeLessThan(3);
+    expect(height(152)).toBeGreaterThan(Math.max(height(118), height(185)) + 3);
+    slopes.push(height(185) - height(118));
+  }
+  expect(Math.min(...slopes)).toBeLessThan(0);
+  expect(Math.max(...slopes)).toBeGreaterThan(0);
+});
