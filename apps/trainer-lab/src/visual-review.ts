@@ -211,6 +211,12 @@ function reviews(): void {
   };
 }
 for (const name of cities) city.add(new Option(name, name));
+const preview = new URLSearchParams(location.search);
+const locationName = preview.get("city");
+if (locationName && cities.some((name) => name === locationName)) city.value = locationName;
+const momentName = preview.get("moment");
+if (momentName && [...moment.options].some((option) => option.value === momentName))
+  moment.value = momentName;
 city.onchange = moment.onchange = () => {
   form.reset();
   byId("next").textContent = "";

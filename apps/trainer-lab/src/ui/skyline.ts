@@ -1,3 +1,4 @@
+import { tokyoTower } from "./tokyo-tower";
 import type { City as TourCity } from "./circuit-map";
 import { amsterdam, athens, bangkok, losAngeles } from "./landmarks";
 import { drawWorldSkyline, isWorldCity, worldSun, type WorldCity } from "./world-skylines";
@@ -154,28 +155,6 @@ function tokyo(p: Paint): void {
   }
 }
 
-function tower(p: Paint, x: number): void {
-  p(x, 5, 1, 21, pearl);
-  p(x, 4, 1, 3, pink);
-  for (let y = 13; y < 78; y++) {
-    const width = 1 + Math.floor((y - 13) ** 2 / 230);
-    const color = y % 13 < 5 ? pearl : "#ff624a";
-    for (const d of [-1, 1]) {
-      p(x + d * width - 1, y, 3, 1, "#b52865");
-      p(x + d * width, y, 1, 1, color);
-      if (y < 65) p(x + width * d * ((y % 8) / 4 - 1), y, 1, 1, gold);
-    }
-    if (y % 8 === 0 && y <= 64) p(x - width, y, 2 * width, 1, color);
-  }
-  for (const y of [30, 49]) {
-    const w = y === 30 ? 5 : 10;
-    p(x - w, y, 2 * w + 1, 5, ink);
-    p(x - w, y, 2 * w + 1, 1, gold);
-    p(x - w + 1, y + 2, 2 * w - 1, 1, pearl);
-    p(x - w, y + 4, 2 * w + 1, 1, pink);
-  }
-}
-
 function istanbul(p: Paint): void {
   for (let x = 160; x < 480; x++) {
     const t = (x - 218) / 172;
@@ -291,8 +270,8 @@ function water(p: Paint, city: City): void {
 
 const foreground: Record<City, (p: Paint) => void> = {
   Tokyo: (p) => {
-    tower(p, 338);
     buildings(p, "Tokyo", true);
+    tokyoTower(p);
   },
   Istanbul: (p) => {
     buildings(p, "Istanbul", true);

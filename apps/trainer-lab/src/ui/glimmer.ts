@@ -1,3 +1,4 @@
+import { towerLights } from "./tokyo-tower";
 import type { City } from "./circuit-map";
 import type { Paint } from "./road";
 
@@ -20,6 +21,7 @@ export function glimmer(p: Paint, t: number, city: City): void {
     if (pulse > 0.25) flare(p, x, y, pulse * 2.4, "#ffeccfa6");
     else p(x, y, 0.72, 0.72, "#fff6d463");
   }
+  if (city === "Tokyo") towerLights(p, t);
   const pass = (t + city.length * 0.67) % 28;
   if (pass < 2.6) {
     const x = 399 - pass * 58,

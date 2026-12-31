@@ -270,3 +270,28 @@ it("renders 51 distinct silhouettes and kits inside the rider editor at eight cr
   }
   expect(prints.size).toBe(51);
 });
+
+it("keeps Tokyo Tower in the skyline cache and only animates its lights in motion", () => {
+  const { render, colors, cache } = scene();
+  const frame = {
+    city: "Tokyo" as const,
+    meters: 12,
+    elapsed: 1,
+    kit: defaultKit,
+    still: true,
+    phase: 0,
+    boost: false,
+  };
+  render(frame);
+  expect(colors.has("#ff2426")).toBe(true);
+  expect(colors.has("#ff371f36")).toBe(false);
+  colors.clear();
+  render({ ...frame, still: false });
+  expect(cache).toHaveBeenCalledTimes(1);
+  expect(colors.has("#ff371f36")).toBe(true);
+  expect(colors.has("#ff4627bb")).toBe(true);
+  colors.clear();
+  render({ ...frame, city: "Paris", still: false });
+  expect(colors.has("#ff2426")).toBe(false);
+  expect(colors.has("#ff371f36")).toBe(false);
+});
