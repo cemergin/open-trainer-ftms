@@ -10,7 +10,7 @@ Requirements:
 - npm 10.9 or newer
 - Chrome or Edge only when testing physical Web Bluetooth hardware
 
-Use `nvm use` for the recommended Node.js 24 toolchain. TypeScript 7 compiles the workspace through the explicit `@typescript/native` alias. The `typescript` alias supplies Microsoft’s TypeScript 6 compatibility API for typed ESLint; it does not replace the build compiler. The published FTMS library
+Use `nvm use` for the recommended Node.js 24 toolchain. TypeScript 7 compiles the workspace through the explicit `typescript-build` alias. The `typescript` alias supplies Microsoft’s TypeScript 6 compatibility API for typed ESLint; it does not replace the build compiler. The published FTMS library
 still supports Node.js 20.19+; CI checks its installed runtime separately from the
 development tools.
 

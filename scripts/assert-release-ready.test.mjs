@@ -69,7 +69,7 @@ function fixture(version = "0.2.0") {
         "": { version },
         "packages/ftms": { version },
         "node_modules/@open-trainer/ftms": { link: true, resolved: "packages/ftms" },
-        "node_modules/@typescript/native": { version: "7.0.2", integrity: "sha512-example" },
+        "node_modules/typescript-build": { version: "7.0.2", integrity: "sha512-example" },
       },
     }),
   );
@@ -241,7 +241,7 @@ test("hardware evidence becomes stale after compiler, dependency, or build setti
     [
       "package-lock.json",
       (lock) => {
-        lock.packages["node_modules/@typescript/native"].version = "7.0.3";
+        lock.packages["node_modules/typescript-build"].version = "7.0.3";
       },
     ],
     [
