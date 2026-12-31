@@ -1,3 +1,4 @@
+import { unitsPerMetre } from "./scene-scale";
 import type { Paint, View } from "./road";
 import { face, panel, slice, type Slice } from "./track-geometry";
 
@@ -127,19 +128,30 @@ function wingedSun(p: Paint, near: Slice, trim: string): void {
   }
 }
 
-// Gate shadow falls towards the camera. Draw it before all racers.
+export const beamHeight = lift + 3.16;
+export const beamDepth = 1.36;
+
+// Parallel posts leave two narrow strokes leading back to the arch.
+// The slanted crosspiece and its supports meet at one projected height.
 export function gateShadow(p: Paint, view: View, ahead: number): void {
-  for (let i = 0; i < 8; i++) {
-    const a = ahead - 2.15 + i * 0.15;
-    const near = slice(view, a);
-    const far = slice(view, a + 0.15);
-    if (far.ground >= 216 || near.ground <= far.ground) continue;
-    p(
-      near.center - 3.14 * near.scale,
-      far.ground,
-      6.28 * near.scale,
-      near.ground - far.ground,
-      "#100f343d",
-    );
+  const { back, lateral } = view.sun;
+  const foot = ahead - beamHeight * back;
+  const [, start] = view.project(ahead + beamDepth, 0);
+  const [, end] = view.project(Math.max(-4.5, foot), 0);
+  for (let y = Math.floor(start * 2) / 2; y < Math.min(216, end); y += 0.5) {
+    const [x, s, d] = view.row(y + 0.25);
+    const scale = s * unitsPerMetre;
+    const z = d - view.meters;
+    if (z < foot) continue;
+    const near = Math.max(0, (ahead - z) / back) * lateral;
+    const far = Math.min(beamHeight, (ahead + beamDepth - z) / back) * lateral;
+    const min = Math.min(near, far),
+      max = Math.max(near, far);
+    if (z < foot + beamDepth) {
+      p(x + (min - 3.5) * scale, y, (7 + max - min) * scale, 0.5, "#110f3455");
+    } else {
+      for (const side of [-1, 1])
+        p(x + (min + 3.35 * side - 0.15) * scale, y, (0.3 + max - min) * scale, 0.5, "#110f344d");
+    }
   }
 }

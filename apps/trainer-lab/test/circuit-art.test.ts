@@ -22,6 +22,7 @@ function scene(): {
   const ctx = {
     scale,
     fillStyle: "",
+    createRadialGradient: () => ({ addColorStop: vi.fn() }),
     createLinearGradient: () => ({ addColorStop: vi.fn() }),
     fillRect(x: number, y: number, w: number, h: number) {
       if (![x, y, w, h].every(Number.isFinite)) throw new Error("Invalid pixel");

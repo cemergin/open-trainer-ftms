@@ -113,11 +113,13 @@ Add a city in `ui/circuit-map.ts`. The selector and lap sequence share that list
 
 ## Forced perspective in Arcade
 
-The 2.5D chase camera keeps a level horizon. The lens in `ui/road.ts` halves projected scale at 9.5 m ahead, which separates the player from the pack and speeds up the apparent motion at the edges. The road, props and cyclists still use one metre scale. Use `ui/track-geometry.ts` for receding walls and `ui/track-architecture.ts` for the rail and arch geometry. The winged sun is decorative. The checkered road surface marks the lap line.
+The 2.5D chase camera keeps a level horizon. The lens in `ui/road.ts` halves projected scale at 9.5 m ahead at rest and 8.1 m at 40 km/h. The rider stays at the same size with 25 units of pavement behind the rear wheel. Reduced motion locks the lens at its resting length. The road, props and cyclists still use one metre scale. Use `ui/track-geometry.ts` for receding walls and `ui/track-architecture.ts` for the rail and arch geometry. The winged sun is decorative. The checkered road surface marks the lap line.
 
 The camera follows part of the automatic racing line. The waterfront shifts faster than the skyline, while the rider keeps full contrast and distant objects pick up haze. Movement depends on distance so a paused ride or restored session retains its composition. Reduced motion disables the added camera shifts and gull takeoff. Select **Under the arch** and **Corner exit** in the review to inspect the near plane and the bend. Check the pack at rest, the near edge of passing signs and the ring around the player.
 
 Wheel rotation follows distance divided by the tyre circumference. Cadence drives the chain, legs and subtle compression of the jersey. Speed and road curvature set the lean around the line between the tyre contacts. Check that both tyres stay planted in a corner. The asphalt grain, wheel tracks and chipped paint follow distance, while the reflected light follows the sky. Compare Miami in sunlight with Tokyo at night.
+
+The foreground uses contrast and light to separate planes while keeping hard pixel edges. `ui/course-light.ts` projects cached silhouettes from the sprite artwork. The arch, roadside objects and bikes share the course’s light direction. The rider samples the shade at seven heights. Curved sections use the selected kit and skin colours as their midtone, with a warm or cool rim facing the light and a blue bounce along the opposite edge. Compare **Arch shadow** with **Under the arch** in Miami and inspect **Roadside shadows** for the palm crossing the kerb. The shadows follow a still silhouette so tiny animated details do not flicker across the road.
 
 ## Visual review loop
 

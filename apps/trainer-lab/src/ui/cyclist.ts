@@ -1,3 +1,4 @@
+import { material, studioLight, type RiderLight } from "./rider-material";
 import { bike, mmPerUnit, legPose, projectRider as project, type Point } from "./rider-geometry";
 import type { RiderKit } from "../rider-kit";
 type Paint = (x: number, y: number, w: number, h: number, color: string) => void;
@@ -46,7 +47,17 @@ function bib(p: Paint, kit: RiderKit, high: Point, waist: Point): void {
 // Render convex sections in half-unit strips with a continuous shaded edge.
 // A profile is [distance along the segment, half width] in sprite units.
 type Profile = readonly (readonly [number, number])[];
-function section(p: Paint, a: Point, b: Point, profile: Profile, color: string, edge = 0.55): void {
+function section(
+  p: Paint,
+  light: RiderLight,
+  a: Point,
+  b: Point,
+  profile: Profile,
+  color: string,
+): void {
+  const tones = material(color, light.cool);
+  const edge = 0.46;
+  const side = light.side;
   const dx = b[0] - a[0],
     dy = b[1] - a[1];
   const count = Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) * 2);
@@ -62,9 +73,19 @@ function section(p: Paint, a: Point, b: Point, profile: Profile, color: string, 
     const r = left[1] + ((right[1] - left[1]) * (t - left[0])) / (right[0] - left[0]);
     p(x - r - edge, y, r * 2 + 2 * edge, 0.55, ink);
     p(x - r, y, r * 2, 0.55, color);
-    p(x - r, y, r * 0.33, 0.55, "#ffedd355");
-    p(x + r * 0.28, y, r * 0.72, 0.55, shade);
-    p(x + r * 0.78, y, r * 0.22, 0.55, "#190e3355");
+    // Sweep a narrow band of reflected light round the bulge. Taper the
+    // highlights at the joints instead of striping the entire limb.
+    const arc = 4 * t * (1 - t);
+    const width = 0.32 + arc * 0.18;
+    const lit = side > 0 ? x + (1 - width) * r : x - r;
+    p(lit, y, r * width, 0.55, tones.light);
+    p(side > 0 ? x - r : x + 0.24 * r, y, 0.76 * r, 0.55, tones.half);
+    p(side > 0 ? x - r : x + 0.57 * r, y, 0.43 * r, 0.55, tones.shadow);
+    if (arc > 0.24) {
+      const shine = 0.16 * arc * r;
+      p(x + side * r * (0.92 - 0.21 * arc) - shine / 2, y, shine, 0.55, tones.glint);
+      p(side > 0 ? x - r : x + 0.86 * r, y, r * 0.14, 0.55, tones.bounce);
+    }
   }
 }
 
@@ -203,7 +224,14 @@ function shoe(p: Paint, heel: Point, toe: Point, pedal: Point, kit: RiderKit): v
   p(pedal[0] - 0.66, pedal[1] - 0.22, 1.32, 0.56, ink);
 }
 
-function leg(p: Paint, kit: RiderKit, phase: number, reach: number, side: number): void {
+function leg(
+  p: Paint,
+  light: RiderLight,
+  kit: RiderKit,
+  phase: number,
+  reach: number,
+  side: number,
+): void {
   const pose = legPose(phase, reach);
   const offset = side * 103;
   const hip = project(bike.hip, offset);
@@ -215,6 +243,7 @@ function leg(p: Paint, kit: RiderKit, phase: number, reach: number, side: number
   const hem = mix(hip, knee, 0.68);
   section(
     p,
+    light,
     hem,
     knee,
     [
@@ -227,6 +256,7 @@ function leg(p: Paint, kit: RiderKit, phase: number, reach: number, side: number
   );
   section(
     p,
+    light,
     knee,
     ankle,
     [
@@ -240,6 +270,7 @@ function leg(p: Paint, kit: RiderKit, phase: number, reach: number, side: number
   );
   section(
     p,
+    light,
     mix(knee, ankle, 0.63),
     ankle,
     [
@@ -260,6 +291,7 @@ function leg(p: Paint, kit: RiderKit, phase: number, reach: number, side: number
   shoe(p, project(pose.heel, offset), project(pose.toe, offset), pedal, kit);
   section(
     p,
+    light,
     hip,
     hem,
     [
@@ -288,11 +320,12 @@ function leg(p: Paint, kit: RiderKit, phase: number, reach: number, side: number
   p(hem[0] - 1.6, hem[1] - 1.2, 3.8, 0.4, shade);
 }
 
-function back(p: Paint, kit: RiderKit, sway: number): void {
+function back(p: Paint, light: RiderLight, kit: RiderKit, sway: number): void {
   const high: Point = [6.65 + sway, 10.25];
   const waist: Point = [2.65, 22.7];
   section(
     p,
+    light,
     high,
     waist,
     [
@@ -306,6 +339,20 @@ function back(p: Paint, kit: RiderKit, sway: number): void {
     ],
     kit.jersey,
   );
+  // Curve the raglan panels into the collar. The shoulder further from
+  // the key light picks up the sky, with a short occlusion below the neck.
+  const jersey = material(kit.jersey, light.cool);
+  for (const d of [-1, 1]) {
+    const panel = d === light.side ? jersey.glint : jersey.half;
+    for (let i = 0; i < 6; i++) {
+      const v = i / 5;
+      const width = 0.6 + 2.1 * Math.sin(Math.PI * v);
+      const cx = 6.3 + sway + d * (2.45 + 2.54 * v) - 0.65 * v;
+      p(cx - width / 2, 10.84 + v * 2.48, width, 0.58, panel);
+    }
+  }
+  stroke(p, [4.3 + sway, 11.73], [7.95 + sway, 12.19], 1.1, jersey.shadow);
+  stroke(p, [4.3 + sway, 12.08], [7.95 + sway, 12.5], 0.39, jersey.light);
   // Shoulder blades and tension folds under the jersey, clear of the bib.
   stroke(p, [3.55 + sway, 12.26], [6.06 + sway, 12.89], 0.62, "#fffaaf93");
   stroke(p, [9.26 + sway, 11.56], [10.32 + sway, 13.85], 0.75, "#37204955");
@@ -349,11 +396,14 @@ function back(p: Paint, kit: RiderKit, sway: number): void {
   stroke(p, [9.27 + sway, 12.04], [11.75 + sway, 13.5], 0.53, white);
   bib(p, kit, high, waist);
   for (let i = 0; i < 3; i++) {
-    p(-2.2 + i * 3.25, 19.8, 3.25, 2.55, shade);
-    p(-1.9 + i * 3.25, 20.2, 2.86, 1.72, kit.jersey);
-    p(-1.9 + i * 3.25, 20.2, 2.7, 0.42, shine);
+    const x = -2.1 + i * 3.27;
+    const y = 19.65 + (i === 1 ? 0.26 : 0);
+    p(x, y, 3.27, 2.61, jersey.shadow);
+    p(x + 0.19, y + 0.19, 2.98, 1.88, i === 1 ? kit.jersey : jersey.half);
+    p(x + 0.26, y + 0.23, 2.76, 0.37, jersey.light);
+    p(x + 0.3, y + 1.71, 2.6, 0.42, shade);
   }
-  p(-2.17, 22.4, 9.8, 0.54, white);
+  p(-2.12, 22.45, 9.8, 0.38, jersey.glint);
   p(5.42, 20.86, 1.62, 0.73, ink);
   p(5.52, 20.86, 0.7, 0.36, white);
 }
@@ -380,7 +430,7 @@ const shell = [
 ];
 const inks: Record<string, string> = { "#": ink, "*": white, "+": shine, "-": shade };
 
-function helmet(p: Paint, color: string, tone: string): void {
+function helmet(p: Paint, light: RiderLight, color: string, tone: string): void {
   // Nape, sunglass temple and a sliver of reflected sky.
   p(3.2, 5.8, 7.6, 5.65, ink);
   p(4.7, 10.8, 5.9, 1.9, ink);
@@ -398,9 +448,17 @@ function helmet(p: Paint, color: string, tone: string): void {
   stroke(p, [5.5, 7.4], [9.32, 10.34], 0.74, ink);
   stroke(p, [9.32, 10.34], [10.25, 8.6], 0.66, ink);
   p(8.4, 9.65, 1.35, 0.64, steel);
+  const shellTone = material(color, light.cool);
   for (const [row, line] of shell.entries()) {
     const x = line.search(/\S/) * 0.5;
-    p(x, row * 0.5, line.trim().length * 0.5, 0.5, color);
+    const width = line.trim().length * 0.5;
+    const roll = 0.22 + 0.47 * (row / shell.length) ** 2;
+    const side = light.side;
+    const lit = side > 0 ? x + width * 0.74 : x;
+    p(x, row * 0.5, width, 0.5, row < 4 ? shellTone.light : color);
+    p(side > 0 ? x : x + width * (1 - roll), row * 0.5, width * roll, 0.5, shellTone.half);
+    p(lit, row * 0.5, width * 0.26, 0.5, shellTone.glint);
+    if (row > 9) p(x, row * 0.5, width, 0.5, "#17163852");
     for (let i = 0; i < line.length; i++) {
       const accent = inks[line.charAt(i)];
       if (accent) p(i * 0.5, row * 0.5, 0.5, 0.5, accent);
@@ -418,7 +476,7 @@ function helmet(p: Paint, color: string, tone: string): void {
   p(2.3, 7.15, 2, 0.6, red);
   p(2.5, 7.15, 0.72, 0.35, white);
 }
-function arm(p: Paint, kit: RiderKit, side: number, sway: number): void {
+function arm(p: Paint, light: RiderLight, kit: RiderKit, side: number, sway: number): void {
   const shoulder: Point = [6.12 + sway + side * 6.28, 11.96 + side * (0.55 + sway * 0.4)];
   const elbow: Point = [5.7 + side * 10.8 + sway * 0.42, 20.28 + side * (0.5 + sway * 0.35)];
   const hand = project(bike.hood, side * 194);
@@ -433,6 +491,7 @@ function arm(p: Paint, kit: RiderKit, side: number, sway: number): void {
   stroke(p, [elbow[0], elbow[1] + 0.66], [wrist[0], wrist[1] + 0.56], 0.68, shade);
   section(
     p,
+    light,
     cuff,
     elbow,
     [
@@ -444,6 +503,7 @@ function arm(p: Paint, kit: RiderKit, side: number, sway: number): void {
   );
   section(
     p,
+    light,
     shoulder,
     cuff,
     [
@@ -469,19 +529,27 @@ function arm(p: Paint, kit: RiderKit, side: number, sway: number): void {
   p(hand[0] - 0.55, hand[1] + 1.25, 0.66, 0.84, rim);
 }
 
-function chase(p: Paint, kit: RiderKit, phase: number, reach: number, wheelAngle: number): void {
+function chase(
+  p: Paint,
+  light: RiderLight,
+  kit: RiderKit,
+  phase: number,
+  reach: number,
+  wheelAngle: number,
+): void {
   // The upper body follows the downstroke with a small phase lag.
   const sway = phase * 0.72 - reach * 0.26;
   const compression = 0.28 * reach * reach;
   // Keep the hands planted. The back and collar settle together on each stroke.
   const torso: Paint = (x, y, w, h, c) =>
     p(x, y + compression * Math.max(0, (22.7 - y) / 12.45), w, h, c);
-  leg(p, kit, -phase, -reach, -1);
+  leg(p, light, kit, -phase, -reach, -1);
   bicycle(p, kit.bike, wheelAngle, Math.atan2(phase, reach));
-  arm(p, kit, -1, sway);
-  leg(p, kit, phase, reach, 1);
+  arm(p, light, kit, -1, sway);
+  leg(p, light, kit, phase, reach, 1);
   section(
     p,
+    light,
     [2.65, 21.8],
     [2, 27.8],
     [
@@ -492,16 +560,37 @@ function chase(p: Paint, kit: RiderKit, phase: number, reach: number, wheelAngle
     ],
     kit.shorts,
   );
-  stroke(p, [-3.15, 23.78], [-1.28, 25.6], 0.6, shine);
+  // Two curved seat panels meet the thighs at the saddle. The pelvis
+  // rocks much less than the shoulders on the downstroke.
+  const shorts = material(kit.shorts, light.cool);
+  for (const d of [-1, 1]) {
+    const cx = 2.04 + 2.7 * d;
+    for (let row = 0; row < 8; row++) {
+      const v = row / 7,
+        width = 2.52 * Math.sqrt(1 - (v * 1.8 - 0.85) ** 2);
+      const u = cx + d * 0.23 * phase;
+      const y = 23.35 + row * 0.5 + d * 0.22 * phase;
+      p(u - width, y, width * 2, 0.55, row > 5 ? shorts.shadow : kit.shorts);
+      p(
+        u + width * light.side * 0.5 - width * 0.23,
+        y,
+        width * 0.46,
+        0.55,
+        row < 4 ? shorts.light : shorts.half,
+      );
+    }
+  }
+  stroke(p, [-3.15, 23.78], [-1.28, 25.6], 0.48, shine);
   stroke(p, [1.68, 23.46], [0.94, 26.98], 0.67, shade);
   stroke(p, [6.82, 23.52], [4.78, 26.75], 0.94, shade);
   stroke(p, [4.78, 26.75], [2.18, 27.46], 0.65, shade);
   p(-0.45, 27.85, 4.32, 0.91, ink);
   p(0.63, 28.18, 2.21, 0.48, rim);
-  arm(p, kit, 1, sway);
-  back(torso, kit, sway);
+  arm(p, light, kit, 1, sway);
+  back(torso, light, kit, sway);
   helmet(
     (x, y, w, h, c) => p(-0.02 + x + sway * 0.78, y - 1.05 + compression, w, h, c),
+    light,
     kit.helmet,
     kit.skin,
   );
@@ -516,6 +605,7 @@ export function cyclist(
   phase: number,
   pedalReach = 0,
   wheelAngle = Math.atan2(phase, pedalReach),
+  light: RiderLight = studioLight,
 ): void {
   const unit = size / 2;
   const pixel: Paint = (a, b, w, h, c) =>
@@ -557,5 +647,5 @@ export function cyclist(
     return;
   }
   const angle = Math.atan2(phase, pedalReach);
-  chase(pixel, kit, Math.sin(angle), Math.cos(angle), wheelAngle);
+  chase(pixel, light, kit, Math.sin(angle), Math.cos(angle), wheelAngle);
 }

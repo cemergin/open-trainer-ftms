@@ -1,3 +1,4 @@
+import { sunlight, caster, castShadow } from "./course-light";
 import { laneMark, surfaceFinish } from "./road-finish";
 import { lightPosition } from "./skyline";
 import { sideWall } from "./track-geometry";
@@ -76,33 +77,50 @@ export const roads = {
 const horizon = 97;
 // A short lens exaggerates the difference between near and far objects.
 // Keep the player scale at s = 1 and use this same lens in the inverse.
-const lens = 9.5;
-export function projection(city: City, meters: number, still = false): View {
+const cameraHeight = 94;
+export function projection(city: City, meters: number, still = false, speedKph = 0): View {
+  const pace = still ? 0 : Math.min(1, Math.max(0, speedKph / 40));
+  const lens = 9.5 - 1.4 * pace * pace * (3 - 2 * pace);
   const track = roads[city];
   const curve = meters / (50 - track.bend / 10);
   const bend = Math.sin(curve + 0.6) * track.bend;
   const camera = chaseCamera(meters, bend, still);
-  const hill = Math.sin(meters / 32 + 0.9) * track.rise;
+  const hill = Math.sin(meters / 32 + 0.9) * track.rise * 0.66;
   const lightX = (lightPosition(city) * skyWidth) / sceneWidth - skyMargin + camera.skyline;
   function center(ahead: number): number {
     return 240 - camera.lateral * (lens / (ahead + lens)) + bend * (ahead / (ahead + 18)) ** 2;
   }
   function project(ahead: number, lane: number): [number, number, number] {
     const s = lens / (lens + ahead);
-    const y = horizon + 100 * s + hill * s * (1 - s);
+    const y = horizon + cameraHeight * s + hill * s * (1 - s);
     return [center(ahead) + lane * s * 119, y, cameraDepth * s];
   }
   // Invert the same hill curve used by riders and scenery. The rationalized
   // form also handles a perfectly flat road without a divide-by-zero.
   function row(y: number): [number, number, number] {
     const height = y - horizon;
-    const s = (2 * height) / (100 + hill + Math.sqrt((100 + hill) ** 2 - 4 * hill * height));
+    const s =
+      (2 * height) /
+      (cameraHeight + hill + Math.sqrt((cameraHeight + hill) ** 2 - 4 * hill * height));
     const ahead = lens / s - lens;
     return [center(ahead), s, meters + ahead];
   }
-  return { project, row, track, meters, camera, bend, lightX };
+  return {
+    project,
+    row,
+    track,
+    meters,
+    camera,
+    bend,
+    lightX,
+    // A camera pan moves the reflection, but cannot reverse the key light.
+    sun: sunlight(lightX - camera.skyline, track.surface === "night"),
+    casters: [],
+  };
 }
 export interface View {
+  sun: ReturnType<typeof sunlight>;
+  casters: ReturnType<typeof caster>[];
   bend: number;
   lightX: number;
   camera: ReturnType<typeof chaseCamera>;
@@ -127,7 +145,7 @@ function pavement(
   p(c - h - 19 * s, y, 2 * h + 38 * s, 0.5, "#191939");
   p(c - h - 9 * s, y, 2 * h + 18 * s, 0.5, band % 2 ? t.trim : light);
   p(c - h, y, 2 * h, 0.5, t.road);
-  if (s < 0.27) p(c - h, y, 2 * h, 0.5, "#fcdcea21");
+
   surfaceFinish(p, view, c, y, s, d);
   if (t.surface === "stone" || t.surface === "canal") {
     const joint = Math.floor(d * 2);
@@ -164,54 +182,40 @@ export function drawRoad(p: Paint, view: View, time = 0): void {
   roadTexture(p, view);
 }
 
-// Project a tapered ground shadow away from the curb. Its length depends
-// on the object height, independently of the width of the drawn crown.
-function groundShadow(
-  p: Paint,
-  item: RoadProp,
-  x: number,
-  y: number,
-  side: number,
-  depth: number,
-): void {
-  const half = Math.min(item.width / 2, 32) * depth;
-  const length = Math.min(9, item.height * 0.038) * depth;
-  for (let j = 0; j < 8; j++) {
-    const width = half * (1 - 0.048 * j);
-    p(
-      x - width + side * j * length * 0.4,
-      y + (j * length) / 8,
-      width * 2,
-      length / 8,
-      "#18133740",
-    );
-  }
-  p(x - half * 0.6, y - 0.5 * depth, 1.2 * half, 1.7 * depth, "#14133399");
-}
-
+// Draw ground lighting before any upright sprites so shadows cannot
+// paint over riders, flower beds or other scenery on a nearby plane.
 export function roadside(p: Paint, view: View, city: City, time = 0): void {
   const spacing = 18;
   const first = Math.floor(view.meters / spacing);
+  const objects: { item: RoadProp; ahead: number; index: number; side: number }[] = [];
+  view.casters.length = 0;
   for (let i = 5; i >= -1; i--) {
     const index = first + i;
-    const station = index * spacing;
     for (const side of [-1, 1]) {
       const item = view.track.props(city, index, side);
-      const ahead = station + spacing * 0.5 + side * 1.4 - view.meters;
+      const ahead = index * spacing + spacing * 0.5 + side * 1.4 - view.meters;
       if (!item || ahead < -3.6 - (item.wall?.depth ?? 0)) continue;
-      const [center, y, size] = view.project(ahead, 0);
-      const depth = size / cameraDepth;
-      const half = (item.width * depth) / 2;
-      const x = center + side * (211 * depth + half);
-      if (!item.wall && (x + half < 0 || x - half > 480)) continue;
-      const unit = item.unit * depth;
-      const paint = atmospheric(p, ahead);
-      const sprite: Paint = (u, v, w, h, color) =>
-        paint(x + u * unit, y + v * unit, w * unit, h * unit, color);
-      groundShadow(p, item, x, y, side, depth);
-      sideWall(paint, view, item, side, ahead);
-      item.draw(sprite, time + index * 2 + side);
+      if (ahead > -3.5 && ahead < 42) {
+        const shadow = caster(item, ahead, side * (211 + item.width / 2));
+        view.casters.push(shadow);
+        castShadow(p, view, shadow);
+      }
+      objects.push({ item, ahead, index, side });
     }
-    vergeAccents(p, view, station, time);
   }
+  for (const { item, ahead, index, side } of objects) {
+    const [center, y, size] = view.project(ahead, 0);
+    const depth = size / cameraDepth;
+    const half = (item.width * depth) / 2;
+    const x = center + side * (211 * depth + half);
+    if (!item.wall && (x + half < 0 || x - half > 480)) continue;
+    const unit = item.unit * depth;
+    const paint = atmospheric(p, ahead);
+    const sprite: Paint = (u, v, w, h, color) =>
+      paint(x + u * unit, y + v * unit, w * unit, h * unit, color);
+    p(x - half * 0.56, y - depth, half * 1.12, 2 * depth, "#110f3366");
+    sideWall(paint, view, item, side, ahead);
+    item.draw(sprite, time + index * 2 + side);
+  }
+  for (let i = 5; i >= -1; i--) vergeAccents(p, view, (first + i) * spacing, time);
 }

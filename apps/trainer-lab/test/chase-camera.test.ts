@@ -15,7 +15,7 @@ it("keeps the rider near centre, the panorama covered and the camera stable unde
       const [x, y] = view.project(0, racingLine(m));
       if (
         Math.abs(x - 240) > 27 ||
-        y !== 197 ||
+        y !== 191 ||
         Math.abs(view.camera.skyline) >= 14 ||
         Math.abs(view.camera.quay) >= 32
       )

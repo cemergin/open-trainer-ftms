@@ -13,7 +13,7 @@ const draw = createScene(stage);
 const city = byId("location", HTMLSelectElement);
 const moment = byId("moment", HTMLSelectElement);
 const play = byId("play", HTMLButtonElement);
-const meters = [0, 39, 112, 989, 8, 64];
+const meters = [0, 39, 112, 989, 8, 64, 6.35, 20.8];
 const rubric = {
   Definition: "Read both digits on the moving rider at normal size. Check stair steps and edges.",
   Detail: "Recognize the kit, wheels, landmark and road surface independently.",

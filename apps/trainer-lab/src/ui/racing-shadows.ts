@@ -12,10 +12,9 @@ export function racingShadow(
   phase: number,
 ): void {
   const night = view.track.surface === "night";
-  const reach = night ? 0.83 : 1.55;
-  const [riderX] = view.project(ahead, lane);
-  const direction = Math.max(-1, Math.min(1, (riderX - view.lightX) / 64));
-  const shoulder = 0.62 + phase * 0.013;
+  const reach = view.sun.back * 1.61;
+  const direction = view.sun.lateral;
+  const shoulder = 1.45 + phase * 0.03;
   const step = 0.075;
   const lateral = (lane * 119) / unitsPerMetre;
   const start = ahead - reach;
@@ -30,8 +29,7 @@ export function racingShadow(
       const chest = Math.max(0, 1 - Math.abs(t - 0.39) * 3.2);
       const legs = Math.max(0, 1 - Math.abs(t - 0.76) * 2.5);
       const radius = (0.035 + head * 0.096 + chest * 0.25 + legs * 0.13) * far.scale;
-      const x =
-        far.center + lateral * far.scale + far.scale * direction * extension * shoulder * reach;
+      const x = far.center + lateral * far.scale + far.scale * direction * extension * shoulder;
       p(
         x - radius,
         far.ground,

@@ -1,3 +1,4 @@
+import { riderLight, roadLight, edgeFalloff } from "./lens-light";
 import { cornerLean, tyreContacts, wheelSpan, wheelRotation } from "./bike-motion";
 import { racingShadow } from "./racing-shadows";
 import { railBird } from "./course-birds";
@@ -236,7 +237,7 @@ export function createScene(canvas: HTMLCanvasElement): (frame: Frame) => void {
     const size = depth * riderScale;
     // The tyre stays planted as the shoulders move through each bend.
     const lean = cornerLean(view, ahead, speedKph);
-    const pigment = atmospheric(rect, ahead);
+    const pigment = riderLight(atmospheric(rect, ahead), view, ahead, lane);
     const bike: Paint = (u, v, w, h, c) => {
       const rise = ((u - x) * wheelSpan.rise) / wheelSpan.x;
       const height = Math.max(0, y - v - rise);
@@ -246,7 +247,10 @@ export function createScene(canvas: HTMLCanvasElement): (frame: Frame) => void {
     if (haloTime !== undefined) riderHalo(rect, x, y, size, haloTime);
     tyreContacts(rect, x, y, size, view.track.surface === "night");
     const angle = wheelRotation(view.meters + ahead);
-    cyclist(bike, x, y, size, kit, phase, pedalReach, angle);
+    cyclist(bike, x, y, size, kit, phase, pedalReach, angle, {
+      side: view.sun.lateral < 0 ? 1 : -1,
+      cool: view.track.surface === "night",
+    });
   }
 
   let lastBib = 0;
@@ -326,12 +330,13 @@ export function createScene(canvas: HTMLCanvasElement): (frame: Frame) => void {
     }
   }
   return (frame) => {
-    const view = projection(frame.city, frame.meters, frame.still);
+    const view = projection(frame.city, frame.meters, frame.still, frame.speedKph);
     background(frame, view);
     const time = frame.still ? 0 : (frame.ambient ?? frame.elapsed);
     drawRoad(rect, view, time);
+    roadLight(ctx, view);
     const gate = gateDistance(frame.meters);
-    if (gate > -1.55 && gate < 110) gateShadow(rect, view, gate);
+    if (gate > -3.6 && gate < 110) gateShadow(rect, view, gate);
     roadside(rect, view, frame.city, time);
     balustrade(rect, view);
     if (gate < 110) {
@@ -340,6 +345,7 @@ export function createScene(canvas: HTMLCanvasElement): (frame: Frame) => void {
       ctx.globalAlpha = 1;
     }
     if (view.track.surface === "coast") railBird(rect, view, frame.still);
+    edgeFalloff(ctx);
     objects(frame, view);
   };
 }
