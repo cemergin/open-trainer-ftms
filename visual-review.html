@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Arcade review · Open Trainer</title>
+    <script type="module" crossorigin src="./assets/visual-review-KGpSn-mY.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/services-BkVMHuBm.js">
+    <link rel="modulepreload" crossorigin href="./assets/circuit-map-BQqSIBLk.js">
+    <link rel="stylesheet" crossorigin href="./assets/visual-review-Dof4R9pm.css">
+  </head>
+  <body>
+    <main>
+      <header>
+        <div>
+          <p class="eyebrow">OPEN TRAINER / ART DIRECTION</p>
+          <h1>Arcade review</h1>
+        </div>
+        <a href="./">Back to ride</a>
+      </header>
+      <section class="bench">
+        <div>
+          <canvas id="stage" aria-label="Test scene"></canvas>
+          <div class="controls">
+            <select id="location" aria-label="Test city"></select
+            ><select id="moment" aria-label="Test moment">
+              <option>Pack start</option>
+              <option>Diamond</option>
+              <option>Slipstream</option>
+              <option>Lap line</option></select
+            ><button id="play" class="button primary">Play 5 seconds</button>
+          </div>
+        </div>
+        <aside>
+          <p class="eyebrow">MEASUREMENTS</p>
+          <p id="resolution"></p>
+          <p id="contrast"></p>
+          <p id="geometry"></p>
+          <p id="motion"></p>
+          <p id="cost" role="status">Run playback to measure frame timing.</p>
+        </aside>
+      </section>
+      <div id="poses" aria-label="Pedal positions"></div>
+      <form id="score">
+        <h2>Art direction</h2>
+        <p>
+          Rate each criterion from 1 (fails) through 3 (usable) to 5 (excellent). Rework the lowest
+          score and compare the same frame. Export before changing scenes to keep the review.
+        </p>
+        <div id="rubric"></div>
+        <label
+          >Review notes<textarea
+            id="notes"
+            name="notes"
+            rows="3"
+            placeholder="Weakest area, change, and what to check again"
+            required
+          ></textarea>
+        </label>
+        <div class="controls">
+          <button class="button primary">Export review</button><output id="next"></output>
+        </div>
+      </form>
+      <h2>World tour</h2>
+      <div id="sheet"></div>
+    </main>
+  </body>
+</html>
