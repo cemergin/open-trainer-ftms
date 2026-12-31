@@ -29,14 +29,14 @@ import {
   type RideCheckpoint,
   type ValueRange,
 } from "./services";
-import { renderFeedback } from "./ui/feedback";
+import { renderInstruments } from "./ui/instruments";
 import { mountWorkoutPicker } from "./ui/workout-picker";
 import { renderRideHistory } from "./ui/history";
 import { renderLiveChart } from "./ui/live-chart";
 import { mountWorkoutSpice } from "./ui/workout-spice";
 import { renderUpNext } from "./ui/up-next";
-import { MAX_INTENSITY, MIN_INTENSITY, workoutTarget } from "./workout-intensity";
-import { byId } from "./ui/dom";
+import { workoutTarget } from "./workout-intensity";
+import { byId, text } from "./ui/dom";
 import "./style.css";
 import "./training.css";
 import "./ui/live-chart.css";
@@ -117,10 +117,6 @@ function newRide(trainer: Trainer, simulator: boolean): Ride {
   );
 }
 
-function text(id: string, value: string): void {
-  const element = byId(id);
-  if (element.textContent !== value) element.textContent = value;
-}
 function mode(): WorkoutMode {
   const selected = document.querySelector<HTMLInputElement>('input[name="workout"]:checked')?.value;
   return WORKOUT_OPTIONS.find((option) => option.id === selected)?.id ?? "endurance";
@@ -339,90 +335,25 @@ function render(): void {
           ? "Open ride"
           : `${workout.steps.length} intervals · ${Math.round(workout.seconds / 60)} min`,
   );
-  text(
-    "power",
-    telemetry?.instantaneousPowerWatts === undefined
-      ? "—"
-      : String(Math.round(telemetry.instantaneousPowerWatts)),
-  );
-  text(
-    "cadence",
-    telemetry?.instantaneousCadenceRpm === undefined
-      ? "—"
-      : String(Math.round(telemetry.instantaneousCadenceRpm)),
-  );
-  text(
-    "power-caption",
-    ride?.simulator && connected
-      ? "Simulated power · demo mode"
-      : connected && !telemetry
-        ? "Waiting for fresh trainer data…"
-        : training.sensors.state.current.sources.power === "external"
-          ? "Power from your selected external sensor"
-          : training.sensors.state.current.sources.power === "none"
-            ? "Power source is off"
-            : "Live from your trainer",
-  );
-  const controlTarget =
-    controlMode === "erg"
-      ? intensity
-      : ride?.workout
-        ? ride.controlTarget
-        : controlMode === "terrain"
-          ? 0
-          : 5;
-  text(
-    "control-label",
-    controlMode === "erg"
-      ? "WORKOUT INTENSITY"
-      : controlMode === "terrain"
-        ? "ROAD GRADE"
-        : "RESISTANCE",
-  );
-  const targetUnit = controlMode === "resistance" ? "level" : "%";
-  text("control-unit", targetUnit);
-  text("target", String(controlTarget));
-  byId("target-detail").hidden = byId("intensity-help").hidden = controlMode !== "erg";
-  text("target-detail", `Target ${target} W`);
-  text(
-    "intensity-help",
-    workout.referenceWatts
-      ? `Reference ${workout.referenceWatts} W · scales the whole workout`
-      : "Scales every target in your workout.",
-  );
-  const autoPause = ride?.autoPauseSeconds ?? null;
-  byId("auto-pause").hidden = autoPause === null;
-  text("auto-pause-countdown", autoPause === 0 ? "Pausing…" : `${autoPause ?? 20}s`);
-  renderFeedback(
-    telemetry?.instantaneousPowerWatts,
-    controlMode === "erg" ? target : 0,
-    telemetry?.instantaneousSpeedKph,
-    status === "riding",
-    status === "riding" && controlMode === "erg" && grace.update(elapsed, target),
-  );
-  if (controlMode !== "erg") {
-    text("feedback-label", controlMode === "terrain" ? "Follow the road" : "Find your effort");
-    text(
-      "feedback-guidance",
-      controlMode === "terrain"
-        ? "Shift gears with the grade. Power follows your effort."
-        : "Adjust resistance, gears, and cadence to set your effort.",
-    );
-  }
-  byId("ride-feedback").classList.toggle("no-power-target", controlMode !== "erg");
-  text("elapsed", formatTime(Math.floor(elapsed)));
-  text("total-time", workout.seconds === null ? "elapsed" : `/ ${formatTime(workout.seconds)}`);
-  text("remaining", formatTime(stage.remaining));
-  text("remaining-label", workout.seconds === null ? "YOUR PACE" : "INTERVAL LEFT");
-  const next = workout.steps[stage.index + 1];
-  text(
-    "next-step",
-    next
-      ? `next: ${next.name.toLowerCase()}`
-      : workout.seconds === null
-        ? "ride as long as you like"
-        : "finish feeling good",
-  );
+  renderInstruments({
+    telemetry,
+    status,
+    controlMode,
+    target,
+    intensity,
+    elapsed,
+    controlTarget: ride?.workout ? ride.controlTarget : undefined,
+    referenceWatts: workout.referenceWatts,
+    autoPause: ride?.autoPauseSeconds ?? null,
+    resistanceIncrement: trainer?.capabilities.current?.resistanceRange?.increment,
+    busy: Boolean(ride?.busy),
+    settling: status === "riding" && controlMode === "erg" && grace.update(elapsed, target),
+    remaining: stage.remaining,
+    duration: workout.seconds,
+    connected,
+    simulator: Boolean(ride?.simulator),
+    source: training.sensors.state.current.sources.power,
+  });
   renderUpNext(
     workout,
     workoutElapsed,
@@ -446,26 +377,6 @@ function render(): void {
   ui.stop.hidden = !active;
   ui.stop.disabled = status === "stopping";
   ui.stop.textContent = status === "stopping" ? "Stopping…" : "■ End ride";
-  ui.up.disabled = ui.down.disabled = !["riding", "paused"].includes(status) || Boolean(ride?.busy);
-  if (controlMode === "erg") {
-    ui.down.disabled ||= intensity <= MIN_INTENSITY;
-    ui.up.disabled ||= intensity >= MAX_INTENSITY;
-  }
-  const targetStep =
-    controlMode === "erg"
-      ? 5
-      : controlMode === "terrain"
-        ? 0.5
-        : Math.max(1, trainer?.capabilities.current?.resistanceRange?.increment ?? 1);
-  const changeLabel =
-    controlMode === "erg"
-      ? "workout intensity by 5 percentage points"
-      : `target by ${targetStep} ${targetUnit}`;
-  ui.down.setAttribute("aria-label", `Decrease ${changeLabel}`);
-  ui.up.setAttribute("aria-label", `Increase ${changeLabel}`);
-  const stepLabel = document.querySelector(".target-controls span");
-  if (stepLabel)
-    stepLabel.textContent = controlMode === "erg" ? "5%" : `${targetStep} ${targetUnit}`;
   ui.options.disabled = status !== "ready";
   ui.watts.disabled =
     status !== "ready" || controlMode !== "erg" || Boolean(training.customWorkout);

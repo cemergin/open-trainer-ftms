@@ -2,7 +2,7 @@ import { Circuit, boostSeconds, circuitMeters, position, type Race } from "../ar
 import type { Ride } from "../ride";
 import { formatTime } from "../workout";
 import { createScene, type Frame } from "./circuit-art";
-import { cityForLap, createMap } from "./circuit-map";
+import { cities, cityForLap, createMap } from "./circuit-map";
 import { byId } from "./dom";
 
 function bonus(previous: Race, current: Race): string {
@@ -19,6 +19,7 @@ export function mountArcade(refresh: () => void): (ride: Ride | undefined) => vo
   const event = byId("race-event");
   const city = byId("city", HTMLSelectElement);
   const drawMap = createMap(byId("map", HTMLCanvasElement));
+  for (const name of cities) city.add(new Option(name, name));
   city.onchange = refresh;
   const camera = byId("camera");
   const dashboard = byId("dashboard-view");

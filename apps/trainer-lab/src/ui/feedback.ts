@@ -74,7 +74,7 @@ export function renderFeedback(
     speed === undefined || !Number.isFinite(speed) ? "—" : speed.toFixed(1);
   byId("pocket-range").textContent =
     target > 0
-      ? `${Math.max(0, Math.round(target - pocketTolerance(target)))}–${Math.round(target + pocketTolerance(target))} W`
+      ? `${Math.max(0, Math.ceil(target - pocketTolerance(target)))}–${Math.floor(target + pocketTolerance(target))} W`
       : "—";
   document.body.classList.toggle("in-pocket", feedback.band === "pocket");
 }

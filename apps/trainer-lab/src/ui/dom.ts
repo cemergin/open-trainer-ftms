@@ -5,3 +5,8 @@ export function byId(id: string, elementType: new () => Element = HTMLElement): 
   if (!(element instanceof elementType)) throw new Error(`Missing or invalid #${id}`);
   return element;
 }
+
+export function text(id: string, value: string): void {
+  const element = byId(id);
+  if (element.textContent !== value) element.textContent = value;
+}

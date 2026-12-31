@@ -93,7 +93,8 @@
             <div class="ride-heading">
               <h2 id="step-name">Find your rhythm.</h2>
               <div class="stage-info">
-                <span id="heart-rate" hidden></span><span id="step-count"></span>
+                <span id="heart-rate" data-reading="heart-rate" hidden></span
+                ><span id="step-count"></span>
               </div>
             </div>
             <div class="circuit" id="circuit">
@@ -121,19 +122,16 @@
               <div class="race-tools">
                 <select id="city" aria-label="Circuit scenery">
                   <option value="tour">World tour</option>
-                  <option>Miami</option>
-                  <option>Tokyo</option>
-                  <option>Istanbul</option>
-                  <option>New York</option>
                 </select>
                 <span id="circuit-tip"></span>
                 <button id="camera" title="Change camera"></button>
               </div>
             </div>
-            <div class="main-metrics">
+            <div class="main-metrics instrument-board">
               <div class="power-metric">
                 <span class="metric-label">YOUR POWER</span>
                 <div><strong id="power">—</strong><span class="unit">W</span></div>
+                <p id="target-detail" class="metric-caption">Target 60 W</p>
                 <span id="power-caption" class="metric-caption">Live from your trainer</span>
               </div>
               <div class="target-metric">
@@ -141,7 +139,7 @@
                 <div>
                   <strong id="target">100</strong><span class="unit" id="control-unit">%</span>
                 </div>
-                <p id="target-detail" class="metric-caption">Target 60 W</p>
+
                 <div class="target-controls">
                   <button
                     id="power-down"
@@ -150,7 +148,7 @@
                     disabled
                   >
                     −</button
-                  ><span>5%</span
+                  ><span id="adjust-step">5%</span
                   ><button
                     id="power-up"
                     class="square-button"
@@ -169,7 +167,7 @@
                   <span class="metric-label">POWER GUIDANCE</span
                   ><strong id="feedback-label">Ready for your rhythm</strong>
                 </div>
-                <div class="speed-readout">
+                <div class="speed-readout" data-reading="speed">
                   <span class="metric-label">TRAINER SPEED</span><strong id="live-speed">—</strong
                   ><small> km/h</small>
                 </div>
@@ -207,8 +205,8 @@
               ></div>
               <p id="ghost-status"></p>
             </div>
-            <div class="secondary-metrics">
-              <div>
+            <div class="secondary-metrics instrument-row">
+              <div data-reading="cadence">
                 <span class="metric-label">CADENCE</span><strong id="cadence">—</strong
                 ><small id="cadence-cue">rpm</small>
               </div>
@@ -218,7 +216,7 @@
               </div>
               <div>
                 <span class="metric-label" id="remaining-label">INTERVAL LEFT</span
-                ><strong id="remaining">05:00</strong><small id="next-step">warm up</small>
+                ><strong id="remaining">05:00</strong>
               </div>
             </div>
             <section id="up-next" class="up-next" aria-labelledby="up-next-label" hidden>

@@ -1,4 +1,9 @@
-type City = "Tokyo" | "Istanbul" | "New York";
+import type { City as TourCity } from "./circuit-map";
+import { amsterdam, athens, bangkok, losAngeles } from "./landmarks";
+import { drawWorldSkyline, isWorldCity, type WorldCity } from "./world-skylines";
+import { hongKong, london, moscow, paris, shanghai } from "./world-tour";
+
+type City = Exclude<TourCity, "Miami" | WorldCity>;
 type Paint = (x: number, y: number, w: number, h: number, color: string) => void;
 
 const ink = "#171339",
@@ -7,6 +12,69 @@ const ink = "#171339",
   gold = "#ffcd73",
   pearl = "#fff3bd";
 const palettes = {
+  Paris: {
+    sky: ["#422475", "#a950ad", "#ec8395", "#ffcb89"],
+    sun: 166,
+    light: gold,
+    haze: "#85407a",
+    sea: "#532666",
+  },
+  London: {
+    sky: ["#141639", "#503b83", "#a070b7", "#f3849d"],
+    sun: 264,
+    light: "#ffa185",
+    haze: "#513e80",
+    sea: "#313161",
+  },
+  "Hong Kong": {
+    sky: ["#040e38", "#0d3a79", "#09698d", "#00c7b5"],
+    sun: 221,
+    light: "#71e8ed",
+    haze: "#245184",
+    sea: "#072859",
+  },
+  Shanghai: {
+    sky: ["#1f0b5c", "#4f20a0", "#bd238e", "#ff6e6e"],
+    sun: 270,
+    light: "#ff80cb",
+    haze: "#77228d",
+    sea: "#39185c",
+  },
+  Moscow: {
+    sky: ["#191757", "#584699", "#ba69ad", "#ffaa68"],
+    sun: 285,
+    light: "#ffb686",
+    haze: "#634180",
+    sea: "#222e64",
+  },
+  "Los Angeles": {
+    sky: ["#491657", "#bf396c", "#ff885f", "#ffe59a"],
+    sun: 271,
+    light: "#ff9a56",
+    haze: "#c4496d",
+    sea: "#61215c",
+  },
+  Amsterdam: {
+    sky: ["#0b1e55", "#17608d", "#70cdc2", "#ffb393"],
+    sun: 277,
+    light: "#ffad66",
+    haze: "#556696",
+    sea: "#15446d",
+  },
+  Athens: {
+    sky: ["#193a91", "#546fe3", "#ff97b8", "#ffe299"],
+    sun: 195,
+    light: "#fcb587",
+    haze: "#a462a2",
+    sea: "#1959a0",
+  },
+  Bangkok: {
+    sky: ["#25103e", "#85198c", "#e346a5", "#ffa94e"],
+    sun: 182,
+    light: "#ffba32",
+    haze: "#a92d80",
+    sea: "#541568",
+  },
   Tokyo: {
     sky: ["#241153", "#6729a8", "#ef439a", "#ff9872"],
     sun: 143,
@@ -49,9 +117,9 @@ function sky(ctx: CanvasRenderingContext2D, p: Paint, city: City): void {
       p(x - 1, y, 3, 1, "#ffffff99");
       p(x, y - 2, 1, 5, "#ffffff99");
     }
-    p(x, y, 1, 1, i % 2 ? "#fff3fd" : "#ffddff77");
+    p(x, y, 0.5, 0.5, i % 2 ? "#fff3fd" : "#ffddff77");
   }
-  const moon = city === "New York";
+  const moon = ["New York", "Amsterdam", "London", "Hong Kong"].includes(city);
   const cy = moon ? 29 : 45,
     radius = moon ? 17 : 31;
   for (let y = -radius - 7; y <= radius + 7; y++) {
@@ -172,7 +240,8 @@ function buildings(p: Paint, city: City, near: boolean): void {
   const { light, haze } = palettes[city];
   for (let x = -5; x < 480;) {
     const width = 6 + Math.floor(random(x + 5) * (near ? 14 : 7));
-    const space = city === "Istanbul" ? 0.15 : Math.min(1, Math.abs(x - 240) / 148);
+    const space =
+      city === "New York" || city === "Tokyo" ? Math.min(1, Math.abs(x - 240) / 148) : 0.15;
     const h = 4 + Math.floor(random(x + 10) * (near ? 29 : 48) * (0.28 + space));
     const y = 78 - h;
     const color = near ? (x % 2 ? ink : "#302063") : haze;
@@ -201,7 +270,7 @@ function water(p: Paint, city: City): void {
   for (let i = 0; i < 500; i++) {
     const x = random(i) * 480,
       y = 79 + random(i + 301) * 17;
-    p(x, y, 1 + random(i + 21) * 11, 1, i % 3 ? ink + "77" : light + "7a");
+    p(x, y, 1 + random(i + 21) * 11, 0.5, i % 3 ? ink + "77" : light + "7a");
   }
   for (let i = 0; i < 67; i++) {
     const y = random(i + 110) * 17;
@@ -215,19 +284,51 @@ function water(p: Paint, city: City): void {
   }
 }
 
-export function drawSkyline(ctx: CanvasRenderingContext2D, city: City): void {
+const foreground: Record<City, (p: Paint) => void> = {
+  Tokyo: (p) => {
+    tower(p, 338);
+    buildings(p, "Tokyo", true);
+  },
+  Istanbul: (p) => {
+    buildings(p, "Istanbul", true);
+    istanbul(p);
+  },
+  "New York": (p) => {
+    manhattan(p);
+    buildings(p, "New York", true);
+  },
+  Paris: paris,
+  London: london,
+  "Hong Kong": hongKong,
+  Shanghai: shanghai,
+  Moscow: moscow,
+  "Los Angeles": losAngeles,
+  Amsterdam: amsterdam,
+  Athens: athens,
+  Bangkok: bangkok,
+};
+
+export function drawSkyline(ctx: CanvasRenderingContext2D, city: Exclude<TourCity, "Miami">): void {
+  if (isWorldCity(city)) {
+    drawWorldSkyline(ctx, city);
+    return;
+  }
   const pixel: Paint = (x, y, w, h, color) => {
     ctx.fillStyle = color;
-    ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+    const left = Math.round(x * 2);
+    const top = Math.round(y * 2);
+    ctx.fillRect(
+      left / 2,
+      top / 2,
+      (Math.round((x + w) * 2) - left) / 2,
+      (Math.round((y + h) * 2) - top) / 2,
+    );
   };
   ctx.save();
   sky(ctx, pixel, city);
   if (city === "Tokyo") tokyo(pixel);
   buildings(pixel, city, false);
-  if (city === "Tokyo") tower(pixel, 338);
-  if (city === "New York") manhattan(pixel);
-  buildings(pixel, city, true);
-  if (city === "Istanbul") istanbul(pixel);
+  foreground[city](pixel);
   water(pixel, city);
   ctx.restore();
 }

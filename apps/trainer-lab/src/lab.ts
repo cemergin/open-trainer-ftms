@@ -1,4 +1,4 @@
-import { byId } from "./ui/dom";
+import { byId, text } from "./ui/dom";
 import {
   bluetoothSupported,
   createLabConnection,
@@ -35,10 +35,6 @@ interface PacketEntry {
 }
 const button = (id: string): HTMLButtonElement => byId(id, HTMLButtonElement);
 const input = (id: string): HTMLInputElement => byId(id, HTMLInputElement);
-const text = (id: string, value: string): void => {
-  const element = byId(id);
-  if (element.textContent !== value) element.textContent = value;
-};
 const telemetryIds = [
   "power",
   "cadence",

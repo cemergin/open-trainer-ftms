@@ -1,6 +1,25 @@
 import { circuitMeters, rivals, rivalGap } from "../arcade";
 
-const cities = ["Miami", "Tokyo", "Istanbul", "New York"] as const;
+export const cities = [
+  "Miami",
+  "Tokyo",
+  "Istanbul",
+  "New York",
+  "Los Angeles",
+  "Amsterdam",
+  "Athens",
+  "Bangkok",
+  "Paris",
+  "London",
+  "Hong Kong",
+  "Shanghai",
+  "Moscow",
+  "Sydney",
+  "Rio",
+  "Singapore",
+  "San Francisco",
+  "Cairo",
+] as const;
 export type City = (typeof cities)[number];
 
 export function cityForLap(selection: string, lap: number): City {

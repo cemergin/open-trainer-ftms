@@ -81,12 +81,14 @@ export function cyclist(
   }
   for (const side of [-1, 1]) {
     const leg = side === 1 ? 11 : 3;
-    const lift = Math.round(phase * side * (top ? 2 : 3));
+    const lift = Math.round(2 * phase * side * (top ? 2 : 3)) / 2;
     const foot = (top ? 13 : 24) + lift;
     pixel(leg, top ? 13 : 18, 3, top ? 4 : foot - 16, ink);
     pixel(leg + 1, top ? 14 : 19, 1, top ? 2 : foot - 19, "#ffad77");
     pixel(leg - 1, foot, 5, 3, ink);
     pixel(leg, foot, 3, 2, "#fff6cd");
+    pixel(leg, foot + 1.5, 3, 0.5, "#da6386");
+    if (!top) pixel(leg + 1, foot - 1, 1, 1, "#f4e9d5");
   }
   const sprite = top ? overhead : chase;
   sprite.forEach((row, i) => {
@@ -95,4 +97,17 @@ export function cyclist(
       if (color) pixel(j, i, 1, 1, color);
     }
   });
+  if (top || size < 1.2) return;
+  // Helmet vents, reflective piping and a two-tone race bib.
+  for (const side of [-1, 1]) {
+    pixel(8 + side * 1.5, 1.5, 0.5, 2, ink);
+    pixel(8 + side * 4, 8.5, 1, 0.5, "#fff7da");
+    pixel(8 + side * 4, 14, 0.5, 3, jersey);
+  }
+  pixel(5, 10, 6, 4, ink);
+  pixel(5.5, 10.5, 5, 3, "#fff7da");
+  pixel(6, 11, 1, 2, "#483b79");
+  pixel(7.5, 11, 2.5, 0.5, ink);
+  pixel(9, 11.5, 0.5, 1.5, ink);
+  pixel(6.5, 19, 3, 0.5, "#ffbe92");
 }

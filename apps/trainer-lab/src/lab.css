@@ -214,18 +214,8 @@ h2 {
   padding: 14px;
   background: var(--color-surface);
 }
-.metric-card.power {
-  color: var(--color-accent);
-  background: linear-gradient(120deg, var(--color-success-surface), var(--color-surface));
-}
-.metric-card:nth-child(2) {
-  color: var(--color-cyan);
-}
-.metric-card:nth-child(3) {
-  color: var(--color-lilac);
-}
-.metric-card:nth-child(5) {
-  color: var(--color-chart-heart-rate);
+.metric-card[data-reading] {
+  border-top: 2px solid var(--reading-ink);
 }
 .metric-card strong {
   font-size: clamp(22px, 2vw, 28px);

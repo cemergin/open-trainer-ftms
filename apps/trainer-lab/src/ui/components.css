@@ -390,3 +390,44 @@ select {
   border-color: var(--color-danger-border);
   color: var(--color-danger-text);
 }
+
+/* Timing board. The same reading keeps its meaning in the Lab and on the bike. */
+[data-reading="cadence"] {
+  --reading-ink: var(--color-cadence);
+}
+[data-reading="speed"] {
+  --reading-ink: var(--color-trainer-speed);
+}
+[data-reading="power"] {
+  --reading-ink: var(--color-chart-power);
+}
+[data-reading="heart-rate"] {
+  --reading-ink: var(--color-chart-heart-rate);
+}
+[data-reading] > strong,
+.stage-info [data-reading] {
+  color: var(--reading-ink, var(--color-text));
+}
+.instrument-board,
+.instrument-row,
+.metric-card {
+  font-family: var(--font-instrument);
+  font-variant-numeric: tabular-nums;
+}
+.instrument-row > div + div {
+  border-inline-start: 1px solid var(--color-border-strong);
+  padding-inline-start: var(--space-3);
+}
+.instrument-board .target-controls {
+  display: grid;
+  grid-template-columns: auto auto auto;
+  width: fit-content;
+  gap: var(--space-2);
+}
+.instrument-board .target-controls span {
+  font-size: var(--text-small);
+  color: var(--color-text-secondary);
+}
+.instrument-board .square-button {
+  border-radius: var(--radius-control);
+}

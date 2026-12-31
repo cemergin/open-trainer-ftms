@@ -38,7 +38,16 @@
   --color-danger-action: #422d26;
   --color-success-surface: #202e27;
   --color-success-border: #628545;
-  --color-ride-glow: #39326566;
+  --color-timing-board: #111423;
+  --color-trainer-speed: var(--color-lilac);
+  --color-cadence: var(--color-cyan);
+  --color-target: var(--color-accent);
+  --color-race-gold: #ffea85;
+  --color-race-overlay: #12112cde;
+  --font-instrument: "Avenir Next", "Segoe UI", Helvetica, Arial, sans-serif;
+  --size-readout: clamp(54px, 5.4vw, 76px);
+  --size-timing: clamp(24px, 2.3vw, 32px);
+  --size-adjust: 52px;
   --color-profile-steady: #9484f7;
   --color-profile-steady-border: #afa7ff;
   --color-profile-easy: #4caac4;
@@ -96,5 +105,5 @@
   --color-power-below: #81b9dc;
   --color-power-pocket: #c2fc72;
   --color-power-above: #f7b880;
-  --color-guidance-background: #111423;
+  --color-guidance-background: var(--color-timing-board);
 }

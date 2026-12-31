@@ -4,6 +4,7 @@ import { cameo } from "./cameos";
 import type { City } from "./circuit-map";
 import { cyclist } from "./cyclist";
 
+const resolution = 2;
 const W = 480,
   H = 216,
   horizon = 97;
@@ -32,15 +33,18 @@ export function createScene(canvas: HTMLCanvasElement): (frame: Frame) => void {
   const context = canvas.getContext("2d", { alpha: false });
   if (!context) return () => undefined;
   const ctx = context;
-  canvas.width = W;
-  canvas.height = H;
+  canvas.width = W * resolution;
+  canvas.height = H * resolution;
+  ctx.scale(resolution, resolution);
+  ctx.imageSmoothingEnabled = false;
+  const snap = (v: number): number => Math.round(v * resolution) / resolution;
   const rect = (x: number, y: number, w: number, h: number, color: string): void => {
     ctx.fillStyle = color;
     ctx.fillRect(
-      Math.round(x),
-      Math.round(y),
-      Math.max(1, Math.round(x + w) - Math.round(x)),
-      Math.max(1, Math.round(y + h) - Math.round(y)),
+      snap(x),
+      snap(y),
+      Math.max(1 / resolution, snap(x + w) - snap(x)),
+      Math.max(1 / resolution, snap(y + h) - snap(y)),
     );
   };
   const stripe = (x: number, y: number, w: number, h: number, c: string): void => {
@@ -91,7 +95,13 @@ export function createScene(canvas: HTMLCanvasElement): (frame: Frame) => void {
         rect(x + 6, y - 9, 1, 8, ink);
         rect(x + 6, y - 10, 1, 1, pink);
       }
-      for (let j = 2; j < h; j += 4) rect(x + 1, y + j, 7, 1, (i + j) % 3 ? "#a664cb" : cyan);
+      rect(x, y, 10, 0.5, "#ffad9e");
+      for (let j = 2; j < h; j += 4) {
+        rect(x + 1, y + j, 8, 1.5, "#341f62");
+        for (let k = 0; k < 4; k++)
+          if (noise(i * 29 + j + k) > 0.34)
+            rect(x + 1 + k * 2, y + j, 1.5, 1, (i + j + k) % 4 ? "#ce83db" : cyan);
+      }
     }
     rect(0, 81, 480, 16, "#4183b5");
     for (let i = 0; i < 236; i++)
@@ -116,15 +126,20 @@ export function createScene(canvas: HTMLCanvasElement): (frame: Frame) => void {
       for (let j = 0; j < 4; j++) palm(x + 12 + j * 10, 85, 0.19 + noise(j) * 0.27);
     }
   }
-  let backdrop: ImageData | undefined;
+  // Cache only the current skyline on a separate canvas. Restoring it with
+  // drawImage avoids a CPU pixel readback on each city change.
+  const backdrop = document.createElement("canvas");
+  backdrop.width = canvas.width;
+  backdrop.height = horizon * resolution;
+  const cache = backdrop.getContext("2d");
   let lastCity: City | undefined;
   function background(frame: Frame): void {
-    if (!backdrop || lastCity !== frame.city) {
+    if (!cache || lastCity !== frame.city) {
       if (frame.city === "Miami") miami();
       else drawSkyline(ctx, frame.city);
       lastCity = frame.city;
-      backdrop = ctx.getImageData(0, 0, W, horizon);
-    } else ctx.putImageData(backdrop, 0, 0);
+      cache?.drawImage(canvas, 0, 0);
+    } else ctx.drawImage(backdrop, 0, 0, W, horizon);
     if (frame.still) return;
     for (let i = 0; i < 25; i++) {
       const x = (noise(i) * W + frame.elapsed * 3) % W;
@@ -136,13 +151,13 @@ export function createScene(canvas: HTMLCanvasElement): (frame: Frame) => void {
     const { top, meters } = frame;
     if (!top) background(frame);
     const start = top ? 0 : horizon;
-    for (let y = start; y < H; y++) {
+    for (let y = start; y < H; y += 1 / resolution) {
       const scale = top ? 1 : (y - horizon + 2) / 100;
       const ahead = top ? (172 - y) / 4 : 12 / scale - 12;
       const center = centerAt(meters, ahead, top);
       const half = scale * (top ? 82 : 182);
       const block = Math.floor((meters + ahead) / 3);
-      if (frame.city === "Miami" && !top) {
+      if ((frame.city === "Miami" || frame.city === "Los Angeles") && !top) {
         rect(
           0,
           y,
@@ -159,6 +174,8 @@ export function createScene(canvas: HTMLCanvasElement): (frame: Frame) => void {
       rect(center - half - 10 * scale, y, 2 * half + 20 * scale, 1, block % 2 ? pink : light);
       rect(center - half, y, 2 * half, 1, block % 2 ? "#392e57" : "#3e325b");
       for (const side of [-1, 1]) {
+        rect(center + side * (half - 8 * scale), y, scale * 0.8, 1, "#8676a6");
+        if (block % 4 === 0) rect(center + side * (half + 15 * scale), y, 3 * scale, 1, cyan);
         rect(center + side * (half - 4 * scale), y, 2 * scale, 1, "#a591bc");
         if (block % 3 === 0) rect(center + (side * half) / 3, y, 3 * scale, 1, "#d4c6e3");
       }
@@ -191,10 +208,18 @@ export function createScene(canvas: HTMLCanvasElement): (frame: Frame) => void {
       for (const side of [-1, 1]) {
         const x = center + side * 226 * s;
         if (x < -44 || x > W + 44) continue;
-        if ((Math.floor(meters / 10) + i) % 3 !== 1 && frame.city === "Miami") palm(x, y, s * 1.55);
+        if (
+          (Math.floor(meters / 10) + i) % 3 !== 1 &&
+          (frame.city === "Miami" || frame.city === "Los Angeles")
+        )
+          palm(x, y, s * 1.55);
         else if ((i + Math.floor(meters / 10)) % 3 !== 1) {
           const color =
-            frame.city === "Tokyo" ? pink : frame.city === "Istanbul" ? "#ffc679" : cyan;
+            frame.city === "Tokyo"
+              ? pink
+              : frame.city === "Istanbul" || frame.city === "Bangkok"
+                ? "#ffc679"
+                : cyan;
           rect(x - 9 * s, y - 48 * s, 18 * s, 48 * s, ink);
           rect(x - 7 * s, y - 45 * s, 14 * s, 40 * s, color);
           rect(x - 5 * s, y - 43 * s, 10 * s, 36 * s, "#33215d");

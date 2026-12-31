@@ -194,7 +194,7 @@ body.ended .summary {
   border-radius: 4px;
   font: 700 13px var(--font-mono);
   color: white;
-  background: #12112cde;
+  background: var(--color-race-overlay);
 }
 #race-event {
   position: absolute;
@@ -214,7 +214,7 @@ body.ended .summary {
 }
 #race-score {
   margin-left: auto;
-  color: #ffea85;
+  color: var(--color-race-gold);
 }
 .lap-track {
   height: 3px;
@@ -446,7 +446,7 @@ body.riding .main-metrics {
   padding: 0 0 10px;
 }
 body.riding .power-metric strong {
-  font-size: clamp(54px, 5.7vw, 84px);
+  font-size: var(--size-readout);
   font-weight: 700;
   letter-spacing: -0.05em;
 }
@@ -454,18 +454,16 @@ body.riding .target-metric {
   padding-left: 14px;
 }
 body.riding .target-metric strong {
-  font-size: 48px;
+  font-size: clamp(36px, 3.6vw, 50px);
   font-weight: 700;
 }
 body.riding .square-button {
-  width: 54px;
-  height: 46px;
+  width: clamp(52px, 5vw, 72px);
+  height: var(--size-adjust);
   color: var(--color-accent);
   font-size: 24px;
 }
-body.riding .target-controls {
-  gap: 10px;
-}
+
 body.riding .unit {
   margin-left: 5px;
   font-size: 18px;
@@ -480,9 +478,7 @@ body.riding .secondary-metrics {
   align-self: center;
   gap: 8px;
 }
-body.riding .secondary-metrics strong {
-  font-size: 23px;
-}
+
 body.riding .secondary-metrics small {
   display: block;
   margin: 4px 0 0;
@@ -742,7 +738,6 @@ body.riding.arcade .up-next > div > * {
   color: var(--color-text-secondary);
 }
 .stage-info #heart-rate {
-  color: var(--color-chart-heart-rate);
   font-size: 18px;
 }
 #race-speed {
@@ -753,17 +748,16 @@ body.riding.arcade .up-next > div > * {
   margin-left: 0;
 }
 #target-detail {
-  font-size: 17px;
-  color: var(--color-text);
-  font-weight: 650;
+  font: 700 21px var(--font-instrument);
+  color: var(--color-target);
   margin: 0;
 }
 body.riding .metric-label {
-  font-size: 11px;
-  letter-spacing: 0.6px;
+  font-size: var(--text-small);
+  letter-spacing: 0;
 }
 body.riding .secondary-metrics strong {
-  font-size: 28px;
+  font-size: var(--size-timing);
   font-weight: 650;
 }
 body.riding .secondary-metrics small,
@@ -837,5 +831,91 @@ body.riding #pause {
   }
   #ride-recap {
     gap: 12px;
+  }
+}
+
+/* Keep the timing board flat and use color only for meaningful signals. */
+.instrument-board .power-metric {
+  border-inline-start: var(--space-1) solid var(--color-border-strong);
+  padding-inline-start: var(--space-3);
+}
+.instrument-board:has(+ .ride-feedback[data-band="pocket"]) .power-metric {
+  border-color: var(--color-power-pocket);
+}
+.instrument-board:has(+ .ride-feedback[data-band="below"]) .power-metric {
+  border-color: var(--color-power-below);
+}
+.instrument-board:has(+ .ride-feedback[data-band="above"]) .power-metric {
+  border-color: var(--color-power-above);
+}
+body.riding .feedback-top .speed-readout strong {
+  color: var(--reading-ink);
+}
+body.riding .gauge-labels {
+  font-size: var(--text-caption);
+  letter-spacing: 0;
+}
+body.riding .power-gauge {
+  height: 10px;
+  border-radius: 0;
+  opacity: 1;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      transparent 0 calc(2% - 1px),
+      var(--color-timing-board) calc(2% - 1px) 2%
+    ),
+    linear-gradient(
+      90deg,
+      var(--color-power-below) 0 45%,
+      var(--color-power-pocket) 45% 55%,
+      var(--color-power-above) 55% 100%
+    );
+}
+body.riding .power-needle {
+  transform: translateX(-50%);
+  top: -7px;
+  box-shadow: 0 0 0 1px var(--color-background);
+}
+body.riding .pocket-window {
+  border-radius: 0;
+}
+body.riding .up-next {
+  border-left: var(--space-1) solid var(--color-border-strong);
+}
+body.riding .up-next[data-soon="true"] {
+  border-color: var(--color-accent);
+}
+body.riding #up-next-countdown {
+  font-size: var(--text-brand);
+}
+body.riding #up-next-label {
+  color: var(--color-cyan);
+  text-transform: uppercase;
+}
+body.riding #target-detail {
+  margin-top: var(--space-1);
+}
+body.riding .secondary-metrics {
+  margin-top: var(--space-2);
+}
+body.riding .secondary-metrics .metric-label {
+  white-space: nowrap;
+}
+@media (max-width: 660px) {
+  body.riding .instrument-board .square-button {
+    width: 44px;
+  }
+  body.riding .instrument-board .target-controls {
+    gap: 4px;
+  }
+  body.riding .instrument-board #power {
+    font-size: 42px;
+  }
+  body.riding .secondary-metrics .metric-label {
+    font-size: var(--text-label);
+  }
+  .instrument-row > div + div {
+    padding-inline-start: var(--space-1);
   }
 }
