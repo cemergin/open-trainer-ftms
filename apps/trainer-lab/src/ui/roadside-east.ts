@@ -51,6 +51,22 @@ function booth(p: Paint): void {
     p(10 + j, -44 + j * 0.45, 1.2, 1, red);
   }
   for (let j = 0; j < 6; j++) p(11, -33 + j * 5, 3, 4, ink);
+  // Bevelled red metalwork and reflected sky across the panes.
+  for (let row = 0; row < 6; row++) {
+    const y = -33 + row * 5;
+    for (const x of [-8, -2, 4]) {
+      p(x, y, 4, 0.65, ink);
+      p(x, y + 3.8, 4, 0.48, "#ff7e8b");
+      p(x, y + 0.75, 0.6, 3, "#ffc4c862");
+    }
+    p(11, y + 4, 3, 0.48, red);
+  }
+  for (let j = 0; j < 12; j++) {
+    const x = -8 + j;
+    p(x, -12 - j, 1.2, 1, "#7fcbfc65");
+    p(x, -18 - j, 1.2, 2, "#8ae3ff42");
+  }
+  p(8.3, -21, 0.7, 4.6, cream);
   p(-10, -43, 19, 1, pink);
   p(-8, -44, 14, 1, cream);
 }
@@ -269,6 +285,12 @@ function cableCar(p: Paint): void {
   p(-12, -33, 24, 1, shade);
   p(-11, -22, 22, 0.66, gold);
 }
+// Carved sun, ankh and water motifs, five pixels across.
+const seals = [
+  [14, 17, 21, 17, 14, 0, 31],
+  [4, 10, 10, 4, 31, 4, 4],
+  [0, 10, 21, 0, 10, 21, 0],
+];
 function obelisk(p: Paint): void {
   p(-10, -6, 20, 6, ink);
   p(-10, -5, 20, 0.82, gold);
@@ -278,8 +300,18 @@ function obelisk(p: Paint): void {
     const w = 7 - i * 0.5;
     p(-w, -17 - i * 8, w, 8, "#943953");
     p(0, -17 - i * 8, w, 8, peachStone);
-    p(1, -15 - i * 8, 2, 1, ink);
-    p(2, -14 - i * 8, 1, 3, ink);
+    const y = -16 - i * 8;
+    p(-w, y, 0.52, 7, "#d86c56");
+    p(0, y, 0.5, 7, cream);
+    p(w - 0.6, y, 0.6, 7, gold);
+    p(-w, y + 6.5, 2 * w, 0.5, "#7f305157");
+    p(-w + 1, y + 2, 1.8, 0.5, "#ffad6959");
+    p(1.2, y, 3, 6, "#ad4e4f77");
+    const seal = seals[i % 3];
+    seal?.forEach((row, j) => {
+      for (let k = 0; k < 5; k++)
+        if (row & (1 << k)) p(1.4 + 0.53 * k, y + 0.5 + j * 0.74, 0.54, 0.75, "#572340");
+    });
   }
   for (let i = 0; i < 5; i++) p(-4 + i, -58 - i * 1.5, 9 - i * 2, 2, cream);
 }

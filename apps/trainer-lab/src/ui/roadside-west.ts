@@ -63,6 +63,18 @@ function lifeguard(p: Paint, time: number): void {
     p(-16 + 1.4 * i, -38 - i, 18 - i, 1, mint);
     p(-14 + 1.4 * i, -38 - i, 1.4, 1, cream);
   }
+  // Raised roof ribs, shaded eaves and a tiny station badge.
+  for (let j = 0; j < 5; j++) {
+    for (let rib = -2; rib <= 2; rib++) p(rib * (4.8 - j * 0.52), -38 - j, 0.55, 1, "#19516d91");
+    p(10.5, -22 + j * 1.8, 4.8, 0.48, "#ff7bab75");
+  }
+  p(-10, -22, 5.6, 3.4, cream);
+  p(-8, -21.8, 1.5, 3, red);
+  p(-9.1, -21, 3.7, 1.3, red);
+  p(9, -31, 1.2, 12, cream);
+  p(14.8, -33, 1.2, 18, "#22144176");
+  p(-17, -36, 33, 0.65, violet);
+  for (const x of [-14, -7, 0, 7, 14]) p(x, -35, 0.86, 0.86, blush);
   p(-18, -14, 36, 3, ink);
   p(-18, -15, 36, 1, cream);
   p(-17, -13, 33, 0.65, violet);
@@ -105,7 +117,20 @@ function lantern(p: Paint): void {
   ] as const)
     oval(p, x, y, 3, 3, cream);
   oval(p, 0, -38, 2.5, 2.5, gold);
+  for (let i = 0; i < 8; i++) {
+    const w = 12 - Math.abs(3.5 - i) * 1.2;
+    p(-w, -51.5 + i * 4, w * 2, 0.52, "#ffe3b888");
+    p(w - 1.2, -51.5 + i * 4, 2, 2.7, "#7f16446e");
+  }
   p(-6, -58, 12, 4, ink);
+  p(-6, -56.5, 12, 0.7, gold);
+  p(-4, -55.5, 4, 0.5, cream);
+  p(-6, -21, 12, 1, ink);
+  for (const x of [-5, 4]) {
+    p(x, -18, 1.5, 2, red);
+    p(x - 0.6, -16, 2.6, 4.5, red);
+    p(x, -16, 0.68, 4, gold);
+  }
   p(-7, -22, 14, 2, gold);
   for (const x of [-4, 3]) p(x, -20, 1.2, 4, gold);
   p(-12, -46, 0.86, 12, blush);
@@ -181,8 +206,19 @@ function traffic(p: Paint): void {
   ] as const) {
     oval(p, 0, y, 4, 4, c);
     p(-6, y - 6, 12, 1, plum);
+    p(-5, y - 5, 10, 0.7, violet);
+    p(-5, y - 4.5, 0.75, 3, plum);
+    p(4.25, y - 4.5, 0.75, 3, plum);
+    p(-2.7, y - 2.6, 1.4, 1.3, "#ffecd7a6");
+    p(-1.5, y + 2.62, 3, 0.7, "#38172f68");
+    for (let j = -2; j < 3; j++) p(-3, y + j * 1.16, 6, 0.35, "#20133344");
   }
+  p(-6, -34, 12, 12, "#66ffd819");
+  p(-8.6, -56, 0.7, 36, cream);
+  p(7.5, -56, 1.5, 36, "#a34a47");
   p(-16, -62, 32, 6, jade);
+  p(-16, -62, 32, 0.65, mint);
+  p(-16, -57, 32, 1, leaf);
   p(-14, -60, 20, 1, cream);
   p(8, -61, 5, 3, cream);
 }
@@ -203,6 +239,23 @@ function taxi(p: Paint): void {
   p(-7, -10, 14, 5, ink);
   p(-3, -8, 6, 2, cream);
   p(-18, -6, 36, 2, plum);
+  p(-17, -6, 34, 0.65, cream);
+  p(-16, -5, 32, 0.54, violet);
+  for (const side of [-1, 1]) {
+    const x = side * 12;
+    p(x - 3.4, -11.7, 6.8, 5.2, "#ad4952");
+    p(x - 3, -11.3, 6, 4.3, ink);
+    p(x - 2.4, -10.7, 4.8, 2.94, cream);
+    p(x - 1.45, -10.2, 2.8, 1.36, "#ffffff");
+    p(x - 2, -7.6, 4, 0.54, gold);
+    p(x - 1.6, -3.5, 0.7, 3, violet);
+    p(side * 15 - 2, -17.5, 4, 2.2, ink);
+    p(side * 15 - 2, -17.5, 4, 0.66, gold);
+    for (let i = 0; i < 4; i++) p(side * (10 + i * 0.6) - 0.5, -22 + i, 1, 1, cream);
+    for (let j = 0; j < 3; j++) p(side * 4.72 - 1.58, -9.5 + j, 3.16, 0.5, violet);
+  }
+  p(-6, -26, 12, 0.5, gold);
+  p(-1, -21, 1, 5, ink);
 }
 function stall(p: Paint, c: string): void {
   for (const x of [-14, 11]) p(x, -35, 3, 34, ink);

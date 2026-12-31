@@ -1,3 +1,4 @@
+import { roadTexture } from "./road-texture";
 import { cameraDepth, type RoadProp } from "./scene-scale";
 import { vergeAccents, vergeRow } from "./road-verge";
 import type { City } from "./circuit-map";
@@ -18,7 +19,19 @@ function route(
   bend: number,
   props: Prop,
 ): Road {
-  return { surface, road, shoulder, verge, trim, rise, bend, props };
+  const tint = surface === "night" ? trim : "#ffbc99";
+  return {
+    surface,
+    road,
+    shoulder,
+    verge,
+    trim,
+    rise,
+    bend,
+    props,
+    curbGlow: tint + "17",
+    curbLight: tint + "16",
+  };
 }
 interface Road {
   surface: Surface;
@@ -26,6 +39,8 @@ interface Road {
   shoulder: string;
   verge: string;
   trim: string;
+  curbGlow: string;
+  curbLight: string;
   rise: number;
   bend: number;
   props: Prop;
@@ -92,12 +107,6 @@ function pavement(p: Paint, t: Road, c: number, y: number, h: number, s: number,
   p(c - h, y, 2 * h, 0.5, t.road);
   if (s < 0.27) p(c - h, y, 2 * h, 0.5, "#fcdcea21");
   if (band % 2) p(c - h, y, 2 * h, 0.5, "#ffffff06");
-  if (s > 0.18) {
-    const grit = Math.floor(d * 6);
-    const offset = Math.sin(grit * 117) * 0.92;
-    p(c + h * offset, y, 3 * s, 0.5, "#ffeed527");
-    p(c - h * offset, y, 4 * s, 0.5, "#100d2f2b");
-  }
   if (t.surface === "stone" || t.surface === "canal") {
     const joint = Math.floor(d * 2);
     if (d * 2 - joint < 0.09) p(c - h, y, 2 * h, 0.5, "#100d272e");
@@ -106,8 +115,14 @@ function pavement(p: Paint, t: Road, c: number, y: number, h: number, s: number,
   }
   for (const side of [-1, 1]) {
     const edge = c + side * h;
+    // A bevel along the painted curb, a dark gutter, and two bands of
+    // reflected colour that fade towards the racing line.
+    p(edge + (side * 5.5 - 1.5) * s, y, 3 * s, 0.5, "#491c4e63");
+    p(edge - (side + 1) * s, y, 2 * s, 0.5, "#151434bc");
     p(edge - side * 5 * s, y, 1.5 * s, 0.5, "#f6dafea4");
     p(c + (side * 0.79 - 0.06) * h, y, 0.12 * h, 0.5, "#130c291a");
+    p(edge - (side === 1 ? 33 : -6) * s, y, 27 * s, 0.5, t.curbGlow);
+    p(edge - (side === 1 ? 17 : -6) * s, y, 11 * s, 0.5, t.curbLight);
     if (t.surface === "night") {
       p(edge - side * 12 * s, y, s * 2, 0.5, t.trim);
       if (band % 3) p(c + side * h * 0.6, y, 3 * s, 0.5, t.trim + "44");
@@ -124,6 +139,7 @@ export function drawRoad(p: Paint, view: View, time = 0): void {
     vergeRow(p, view.track, y, middle, scale, distance, time);
     pavement(p, view.track, middle, y, scale * 182, scale, distance);
   }
+  roadTexture(p, view);
 }
 
 // Project a tapered ground shadow away from the curb. Its length depends

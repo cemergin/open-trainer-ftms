@@ -104,6 +104,15 @@ function wheel(p: Paint, hub: Point, angle: number): void {
       if (i > 7 && i < 18 && side === -1) p(edge + 0.88, y, 0.35, radius / 25, rim);
     }
   }
+  // Pair of moving decals on the deep rim. Keep them inset from the tyre.
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 6; i++) {
+      const a = angle + i * 0.056;
+      const u = cx + side * Math.cos(a) * 2.86;
+      const v = cy + side * Math.sin(a) * 10.85;
+      p(u - 0.23, v - 0.35, 0.46, 0.7, i < 2 ? white : rim);
+    }
+  }
   p(cx + Math.cos(angle) * 3.1 - 0.32, cy + Math.sin(angle) * 10.7, 0.64, 0.78, white);
   p(cx - 1, cy - 1, 2, 2, ink);
   p(cx - 0.65, cy - 0.6, 1.3, 0.8, rim);
@@ -143,7 +152,17 @@ function bicycle(p: Paint, color: string, angle: number): void {
   p(4.8, 47, 3.4, 6, ink);
   p(5.25, 47.7, 2.2, 4.5, steel);
   p(5.6, 48.4, 1.6, 3.3, ink);
-  p(2.1, 29, 1.9, 0.85, red);
+  // Machined cassette, pulley and a seat-post light with a white core.
+  for (let i = 0; i < 4; i++) {
+    p(0.85 + i * 0.42, 47.9 + i * 0.2, 0.34, 3.6 - i * 0.4, i % 2 ? steel : rim);
+  }
+  p(1.8, 49.52, 1.6, 0.55, white);
+  p(2.12, 52, 1.7, 1.7, ink);
+  p(2.53, 52.56, 0.85, 0.66, rim);
+  p(1.56, 28.74, 3, 1.68, ink);
+  p(0.64, 28.41, 4.8, 2.45, "#ff345b40");
+  p(1.86, 29, 2.35, 0.98, red);
+  p(2.22, 29, 1.3, 0.42, white);
 }
 
 function shoe(p: Paint, heel: Point, toe: Point, pedal: Point, kit: RiderKit): void {
@@ -232,6 +251,14 @@ function leg(p: Paint, kit: RiderKit, phase: number, reach: number, side: number
   );
   const panel = mix(hip, hem, 0.46);
   stroke(p, [panel[0] + side * 2.28, panel[1]], [hem[0] + side * 1.78, hem[1] - 1.6], 0.66, shade);
+  const piping = mix(hip, hem, 0.56);
+  stroke(
+    p,
+    [piping[0] + side * 2.66, piping[1]],
+    [hem[0] + side * 2.1, hem[1] - 1.4],
+    0.42,
+    "#bebfe98c",
+  );
   p(hem[0] - 2.5, hem[1] - 0.64, 5, 0.65, kit.jersey);
   p(hem[0] - 1.6, hem[1] - 1.2, 3.8, 0.4, shade);
 }
@@ -265,6 +292,16 @@ function back(p: Paint, kit: RiderKit, sway: number): void {
   stroke(p, [1.2 + sway, 13.7], [4.7 + sway, 10.85], 1, white);
   stroke(p, [10.4 + sway, 11.05], [13.3 + sway, 14.6], 1.3, ink);
   stroke(p, [10.8 + sway, 10.9], [13.55 + sway, 14.3], 0.58, white);
+  // Tapered mesh panels follow the rider’s back, leaving the print clear.
+  for (let i = 0; i < 6; i++) {
+    const t = 0.31 + i * 0.08;
+    const [x, y] = mix(high, waist, t);
+    const edge = 6.13 - i * 0.27;
+    p(x + edge - 0.65, y, 1.15, 0.65, "#17162b77");
+    p(x - edge, y, 0.64, 0.58, "#fffdddcd");
+  }
+  stroke(p, [1.05 + sway, 13.48], [4.72 + sway, 11.74], 0.46, ink);
+  stroke(p, [9.27 + sway, 12.04], [11.75 + sway, 13.5], 0.53, white);
   bib(p, kit, high, waist);
   for (let i = 0; i < 3; i++) {
     p(-2.2 + i * 3.25, 19.8, 3.25, 2.55, shade);
@@ -324,6 +361,15 @@ function helmet(p: Paint, color: string, tone: string): void {
       if (accent) p(i * 0.5, row * 0.5, 0.5, 0.5, accent);
     }
   }
+  // Recessed vents, a dark rear adjuster and sky reflected in the lens.
+  stroke(p, [2.8, 2.68], [5.5, 1.29], 0.58, steel);
+  stroke(p, [3.42, 2.86], [5.66, 1.79], 0.43, white);
+  stroke(p, [6.57, 0.85], [9.55, 0.85], 0.47, steel);
+  stroke(p, [8.35, 3.89], [11.8, 3.06], 0.48, white);
+  p(3.5, 7.4, 2.8, 0.68, ink);
+  p(4.1, 7.5, 1, 0.36, rim);
+  p(11.42, 7.1, 1.96, 0.45, "#4970cc");
+  p(11.58, 6.36, 0.59, 0.78, white);
   p(2.3, 7.15, 2, 0.6, red);
   p(2.5, 7.15, 0.72, 0.35, white);
 }
@@ -366,6 +412,11 @@ function arm(p: Paint, kit: RiderKit, side: number, sway: number): void {
   p(cuff[0] - 1.78, cuff[1] - 0.72, 3.6, 0.6, white);
   const cap = mix(shoulder, cuff, 0.36);
   stroke(p, [shoulder[0] - 0.45, shoulder[1]], [cap[0] + 1.52 * side, cap[1]], 0.63, shine);
+  for (let i = 0; i < 3; i++) {
+    const [x, y] = mix(shoulder, cuff, 0.53 + i * 0.085);
+    p(x + side * (0.45 - 0.48 * i) - 0.28, y, 0.78, 0.62, ink);
+  }
+  stroke(p, [hand[0] - 0.62, hand[1] + 1.56], [hand[0] - 1.3, hand[1] + 2.96], 0.56, steel);
   p(hand[0] - 1.65, hand[1] - 1.6, 3.3, 3, ink);
   p(hand[0] - 1.12, hand[1] - 0.9, 2.35, 0.8, kit.bike);
   p(hand[0] + 0.55, hand[1] - 0.64, 0.68, 1.52, steel);

@@ -1,3 +1,4 @@
+import { waterfront } from "./waterfront";
 import { circuitMeters, racingLine, pickupSpacing, rivalGap, rivals } from "../arcade";
 import { rivalKits, type RiderKit } from "../rider-kit";
 import { drawSkyline } from "./skyline";
@@ -7,7 +8,7 @@ import type { City } from "./circuit-map";
 import { startAngle } from "./rider-geometry";
 import { riderHalo } from "./rider-halo";
 import { cyclist } from "./cyclist";
-import { projection, drawRoad, roadside, type View, type Paint } from "./road";
+import { roads, projection, drawRoad, roadside, type View, type Paint } from "./road";
 import { cameraDepth, crownHeight, riderScale } from "./scene-scale";
 const resolution = 4;
 const W = 480,
@@ -100,8 +101,17 @@ export function createScene(canvas: HTMLCanvasElement): (frame: Frame) => void {
         rect(x + 6, y - 10, 1, 1, pink);
       }
       rect(x, y, 10, 0.5, "#ffad9e");
+      rect(x + 8.5, y, 1.5, h, "#2b174e86");
+      rect(x + 1, y - 2, 6, 0.44, "#ffad9e");
+      rect(x + 2, y - 3.5, 3, 1.5, wall);
+      rect(x + 10, y, 0.5, h, "#ffad8e");
       for (let j = 2; j < h; j += 4) {
         rect(x + 1, y + j, 8, 1.5, "#341f62");
+        rect(x + 9.55, y + j, 2.45, 1.5, "#a1497a");
+        if (i % 3 === 0) {
+          rect(x - 0.5, y + j + 1.6, 10.5, 0.6, "#eb85ac");
+          rect(x - 0.5, y + j + 2.2, 10.5, 0.7, "#30194e");
+        }
         for (let k = 0; k < 4; k++)
           if (noise(i * 29 + j + k) > 0.34)
             rect(x + 1 + k * 2, y + j, 1.5, 1, (i + j + k) % 4 ? "#ce83db" : cyan);
@@ -141,6 +151,7 @@ export function createScene(canvas: HTMLCanvasElement): (frame: Frame) => void {
     if (!cache || lastCity !== frame.city) {
       if (frame.city === "Miami") miami();
       else drawSkyline(ctx, frame.city);
+      waterfront(rect, roads[frame.city], frame.city === "Miami" ? 81 : 78);
       lastCity = frame.city;
       cache?.drawImage(canvas, 0, 0);
     } else ctx.drawImage(backdrop, 0, 0, W, horizon);

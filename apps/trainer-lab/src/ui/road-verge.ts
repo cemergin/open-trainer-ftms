@@ -1,3 +1,4 @@
+import { rosette } from "./verge-plants";
 import { cameraDepth, unitsPerMetre } from "./scene-scale";
 import type { Paint, View } from "./road";
 
@@ -111,27 +112,6 @@ export function vergeRow(
 }
 
 const ink = "#171535";
-function rosette(p: Paint, flower: string, sway: number): void {
-  p(-16, -1, 32, 3, "#24163665");
-  p(-12, -6, 22, 6, ink);
-  for (let i = -2; i <= 2; i++) {
-    const x = i * 5 + sway,
-      y = -16 + Math.abs(i) * 4;
-    p(x - 1, y, 3, 4, ink);
-    p(x - 2, y + 2, 5, 4, ink);
-    p(x - i * 1.5 - 3, y + 4, 6, -y - 6, ink);
-    p(x, y + 1, 1, 3, "#56e0b3");
-    p(x - 1, y + 3, 3, 3, "#08716f");
-    p(x - i * 1.5 - 2, y + 5, 4, -y - 7, "#08716f");
-  }
-  p(-9 + sway, -8, 4, 2, flower);
-  p(-8 + sway, -9, 2, 4, flower);
-  p(-8 + sway, -8, 1, 1, "#ffe8bd");
-  p(3 + sway, -12, 6, 4, flower);
-  p(5 + sway, -14, 2, 7, flower);
-  p(5 + sway, -12, 2, 2, "#fff1af");
-}
-
 function bollard(p: Paint, trim: string, pulse: number): void {
   p(-6, -2, 12, 3, ink);
   p(-4, -20, 8, 19, ink);
@@ -141,6 +121,15 @@ function bollard(p: Paint, trim: string, pulse: number): void {
   p(-3, -20, 6, 1, "#9699bf");
   p(-2, -6, 4, 1, trim);
   p(-6, -16, 12, 0.7, trim + "88");
+  // Chamfered cap, brushed steel, recessed lens and bolted foot.
+  p(-3, -20.5, 6, 0.86, "#ddd1e3");
+  p(-2, -19.6, 4, 0.8, "#514c79");
+  p(2.2, -18.5, 0.85, 16, "#2420406b");
+  p(-3.2, -12, 6.4, 0.7, trim + "70");
+  p(-2.8, -11, 0.58, 6.5, "#c8c1ef");
+  for (let i = 0; i < 3; i++) p(-0.6, -10 + 1.21 * i, 2.4, 0.52, "#474360");
+  p(-5, -2.5, 10, 0.8, "#676597");
+  for (const x of [-4.6, 3.4]) p(x, -1.6, 1.1, 0.7, "#f2dae0");
   p(-3, 1, 6, 4 + pulse, trim + "77");
   p(-6, 6 + pulse, 12, 1.5, trim + "88");
 }
@@ -161,8 +150,14 @@ export function vergeAccents(p: Paint, view: View, postDistance: number, time: n
     const pulse = Math.sin(time * 1.9 + postDistance + side);
     if (track.surface === "night" || track.surface === "canal") {
       bollard(sprite, track.trim, pulse);
+    } else if (s < 0.48) {
+      // A distant bloom occupies just a few pixels. Keep its silhouette
+      // without painting overlapping sub-pixel leaf details.
+      sprite(-10, -6, 20, 6, ink);
+      sprite(-5 + pulse, -12, 9, 9, "#166578");
+      sprite(-3 + pulse, -13, 5, 4, track.trim);
     } else {
-      rosette(sprite, track.trim, pulse);
+      rosette(sprite, track.trim, pulse, Math.sin(postDistance + side));
     }
   }
 }
