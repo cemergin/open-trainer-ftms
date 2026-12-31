@@ -1,6 +1,6 @@
 # Open Trainer design system
 
-The ride should feel calm, readable from the bike, and lightly alive. Navy surfaces keep the screen quiet; lime identifies the primary action, target power, and current effort. Warm amber identifies simulated data and helpful notices. Errors use a separate warm red treatment.
+The ride should feel calm, readable from the bike, and lightly alive. A warm paper setup sheet sits beside a charcoal timing board. Lime identifies the primary action, target power and current effort. Warm amber identifies simulated data and helpful notices. Errors use a separate warm red treatment.
 
 Desktop is the current design priority. Mobile-specific polish and phone trainer testing are deferred at the user's request; the existing responsive fallback remains available.
 
@@ -41,7 +41,7 @@ History and recovery describe browser-local storage plainly. The last 100 rides 
 
 Setup uses a compact masthead so the connection controls and workout dashboard appear sooner. Desktop places workout selection beside the dashboard. Active riding hides setup and uses two columns for power and guidance at widths of over 920 px, keeping interval progress and ride controls visible. The responsive fallback stacks panels on narrow screens; it is not a claim of phone Bluetooth support or completed mobile validation.
 
-Hover and press feedback uses short tokenized transitions. The live badge breathes softly; only the current interval shimmers, and only while the ride status is live. Arcade uses a 960 × 432 pixel canvas with a shared sample-based scoring model. Distance scrolls the road and cadence moves the legs. The Dashboard view skips canvas rendering. Both views share the same workout and control state. The gauge pairs blue/below, lime/on-target, and amber/above with explicit text; the on-target range is within 5 W or 5% of target, whichever is greater. None of the motion carries essential information. `prefers-reduced-motion: reduce` disables interpolation and continuous animation while keeping the current race position visible.
+Hover and press feedback uses short tokenized transitions. The live badge breathes softly; only the current interval shimmers, and only while the ride status is live. Arcade uses a 1920 × 864 pixel canvas with a shared sample-based scoring model. Distance scrolls the road and cadence moves the legs. The Dashboard view skips canvas rendering. Both views share the same workout and control state. The gauge pairs blue/below, lime/on-target, and amber/above with explicit text; the on-target range is within 5 W or 5% of target, whichever is greater. None of the motion carries essential information. `prefers-reduced-motion: reduce` disables interpolation and continuous animation while keeping the current race position visible.
 
 Keep HTML state classes tied to actual application state. Keep numeric wattage readable, avoid flashing warnings, and never use motion to imply that a physical trainer is connected. The simulator badge remains explicit throughout a demo.
 
@@ -49,7 +49,11 @@ Keep HTML state classes tied to actual application state. Keep numeric wattage r
 
 The Lab shares the desktop visual language while exposing a denser diagnostic view: power/cadence/speed and additional reported fields, freshness, a recent telemetry chart, capabilities/ranges, separate connection/control/activity states, manual ERG/resistance/simulation controls, and packet/session history. Missing fields display a dash. Stale values are labeled as the last received packet, not presented as live. The 80 W test sequence is visibly simulator-only; snapshot and log exports support troubleshooting.
 
-## Design brief for the next iteration
+## Rider kit
+
+The kit editor uses native radio groups and a number field. Draft changes stay in the dialog until Save rider. The editor and chase scene share the exact pixel renderer in `ui/cyclist.ts`. Keep player and rival numbers unique. The service in `services/kit-storage.ts` validates each palette and bib independently of ride history and checkpoints. The editor stays off the active ride screen so riders can always reach Pause and End.
+
+## Component design brief
 
 ```text
 <rider>
@@ -58,20 +62,25 @@ Their first question is whether to hold their effort or adjust it. They own thei
 trainer and keep their data locally. A ride requires no account or subscription.
 </rider>
 <references>
+<example>A race jersey pairs a two-digit bib with a narrow band of contrasting fabric.</example>
 <example>A velodrome timing board pairs a large fixed-width reading with its target directly beneath it.</example>
 <example>A bicycle computer separates actual power, cadence and elapsed time with fine rules.</example>
 <example>A 1980s arcade cabinet frames a vivid streetscape with a quiet physical control panel.</example>
+<example>A road racer seen from behind rides low with a lean torso, elbows close to the ribs, narrow hips and the rear tyre directly beneath the saddle. Glints move across an open wheel. Helmet vents converge at the nape.</example>
 </references>
 <constraints>
-Use a flat navy surface (#191b2b), lime target (#c2fc72), cyan cadence (#70e9ff)
-and lilac trainer speed (#b2a5ff). Set tabular Avenir Next numerals with a sans-serif
-fallback. Reserve pixel detail for the 960 × 432 race scene. Limit instrument motion
+Pair a warm paper setup sheet (#eeeae0) with a charcoal timing board (#222124).
+Use lime for targets (#d6fa54), sky blue for cadence (#a4d5ed) and lilac for
+trainer speed (#cabbf4). Use locally bundled Archivo Variable for a tight wordmark,
+wide headings and tabular readings. Keep apparel details small so they do not
+compete with controls. Reserve pixel detail for the 1920 × 864 race scene. Limit instrument motion
 to transitions that explain a change, with a reduced-motion fallback. Give live
 buttons at least 44 pixels. Avoid glowing panels and decorative stat cards because
 they compete with the road. Always label simulated data and separate game speed
 from trainer speed. A missing sensor must never look like a measured zero.
 </constraints>
 <task>
+Check the racer at riding size. Keep the bib legible and the silhouette clear against both sand and night streets. Show the pedal arc at four crank angles.
 Ship one desktop layout. At 1280 × 720 show actual watts, ERG target, intensity
 adjustment, interval countdown, Pause and End without scrolling. Show the next
 effort once. Check waiting, paused, lost control, recovery and finish. Keep racing
@@ -89,7 +98,7 @@ The viewing distance sets the type hierarchy. The comparison with a physical tim
 | Shared components | `ui/components.css`, `ui/dom.ts`                                      | Native controls, numeric instruments, `data-reading` colors and text updates that preserve stable DOM nodes. Lab and Ride use the same metric roles, independent of DOM order. |
 | Ride instruments  | `ui/instruments.ts`, `ui/feedback.ts`, `ui/up-next.ts`                | Render a state snapshot. Mode determines the value, units and accessible adjustment label. The power window and analysis use the same tolerance.                               |
 | Ride controller   | `main.ts`, `ride.ts`                                                  | Own user actions, lifecycle, command ordering and persistence. Hardware, browser capabilities and storage enter through `services/index.ts`.                                   |
-| Race              | `arcade.ts`, `ui/arcade.ts`, `ui/circuit-map.ts`, `ui/circuit-art.ts` | Score recorded samples and render the current frame. Camera and city selections never issue trainer commands.                                                                  |
+| Race              | `arcade.ts`, `ui/arcade.ts`, `ui/circuit-map.ts`, `ui/circuit-art.ts` | Score recorded samples and render the current frame. Kit and city selections never issue trainer commands.                                                                     |
 | Results           | `ui/recap.ts`, `ui/ride-analysis.ts`                                  | Render the same measured ride data in the compact recap and detailed analysis.                                                                                                 |
 
-Add a city in `ui/circuit-map.ts`. The selector and lap sequence share that list. Add a skyline and a cameo to the typed renderers and update the route test. Draw on a 480 × 216 logical grid with half-pixel detail. The scenery cache holds only one skyline. Reserve the upper corners for race data and the lower left for the map.
+Add a city in `ui/circuit-map.ts`. The selector and lap sequence share that list. Add a skyline and a cameo to the typed renderers and update the route test. Choose surface, palette, hill amplitude and bend in `ui/road.ts`. Use the same projection for paint, props and riders so tyres stay on the pavement. The visual profile is independent of the FTMS simulation grade. Draw on a 480 × 216 logical grid with half-unit road and quarter-unit rider detail. The scenery cache holds only one skyline. Reserve the upper corners for race data and the lower left for the map.

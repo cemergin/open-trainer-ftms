@@ -1,15 +1,24 @@
 import { afterEach, expect, it, vi } from "vitest";
+import { cyclist } from "../src/ui/cyclist";
+import { defaultKit } from "../src/rider-kit";
 import { createScene } from "../src/ui/circuit-art";
+import { projection, roads } from "../src/ui/road";
 import { cities } from "../src/ui/circuit-map";
 
 afterEach(() => vi.unstubAllGlobals());
 
-it("paints every skyline and restores the cached scenery at double resolution", () => {
-  const snapshots = new Set<string>();
+function scene(): {
+  render: ReturnType<typeof createScene>;
+  colors: Set<string>;
+  foreground: Set<string>;
+  cache: ReturnType<typeof vi.fn>;
+  restore: ReturnType<typeof vi.fn>;
+} {
   const scale = vi.fn();
   const cache = vi.fn();
   const restore = vi.fn();
   const colors = new Set<string>();
+  const foreground = new Set<string>();
   const ctx = {
     scale,
     fillStyle: "",
@@ -17,6 +26,7 @@ it("paints every skyline and restores the cached scenery at double resolution", 
     fillRect(x: number, y: number, w: number, h: number) {
       if (![x, y, w, h].every(Number.isFinite)) throw new Error("Invalid pixel");
       if (y < 97) colors.add(ctx.fillStyle);
+      else foreground.add(ctx.fillStyle);
     },
     drawImage: restore,
     save: vi.fn(),
@@ -27,18 +37,104 @@ it("paints every skyline and restores the cached scenery at double resolution", 
   });
   const canvas = { width: 0, height: 0, getContext: () => ctx };
   const render = createScene(canvas as unknown as HTMLCanvasElement);
-  expect(canvas).toMatchObject({ width: 960, height: 432 });
-  expect(scale).toHaveBeenCalledWith(2, 2);
+  expect(canvas).toMatchObject({ width: 1920, height: 864 });
+  expect(scale).toHaveBeenCalledWith(4, 4);
+  return { render, colors, foreground, cache, restore };
+}
+
+it("paints every skyline and restores the cached scenery at four times logical resolution", () => {
+  const { render, colors, cache, restore } = scene();
+  const snapshots = new Set<string>();
   for (const city of cities) {
     colors.clear();
-    const frame = { city, meters: 0, elapsed: 0, phase: 0, top: false, still: true, boost: false };
+    const frame = {
+      city,
+      meters: 0,
+      elapsed: 0,
+      phase: 0,
+      kit: defaultKit,
+      still: true,
+      boost: false,
+    };
     render(frame);
     expect(colors.size).toBeGreaterThan(6);
     snapshots.add([...colors].join(","));
-    render({ ...frame, still: false, elapsed: 12, meters: 54, boost: true });
-    render({ ...frame, top: true });
+    render({ ...frame, still: false, elapsed: 12, meters: 54, boost: true, pickupAge: 0.25 });
   }
   expect(snapshots.size).toBe(cities.length);
   expect(cache).toHaveBeenCalledTimes(cities.length);
   expect(restore).toHaveBeenCalledTimes(cities.length);
+});
+
+it("repaints every custom rider color independently of the cached skyline", () => {
+  const { render, foreground, cache } = scene();
+  const frame = {
+    city: "Miami" as const,
+    meters: 0,
+    elapsed: 0,
+    phase: 0,
+    still: true,
+    boost: false,
+  };
+  const kit = {
+    bike: "#a30001",
+    jersey: "#a30002",
+    shorts: "#a30003",
+    skin: "#a30004",
+    helmet: "#a30005",
+  };
+  render({ ...frame, kit: { ...kit, number: 83 } });
+  for (const color of Object.values(kit)) expect(foreground.has(color)).toBe(true);
+  foreground.clear();
+  render({ ...frame, kit: defaultKit });
+  for (const color of Object.values(kit)) expect(foreground.has(color)).toBe(false);
+  expect(cache).toHaveBeenCalledTimes(1);
+});
+
+it("keeps scenery and riders on the road over every rise and bend", () => {
+  expect(new Set(cities.map((city) => roads[city].road)).size).toBe(cities.length);
+  for (const city of cities) {
+    for (const meters of [0, 25, 120, 370, 999]) {
+      const view = projection(city, meters);
+      for (const ahead of [0, 4, 12, 28]) {
+        const [x, y] = view.project(ahead, 0);
+        const [center, , d] = view.row(y);
+        expect(center).toBeCloseTo(x);
+        expect(d).toBeCloseTo(meters + ahead);
+      }
+    }
+  }
+});
+
+it("keeps the rear tyre grounded and the rider inside the preview through the pedal stroke", () => {
+  const shoeHeights = new Set<number>();
+  for (let step = 0; step < 16; step++) {
+    const angle = (step * Math.PI) / 8;
+    let bottom = 0;
+    let toe = 0;
+    let left = 224;
+    let right = 0;
+    let top = 284;
+    cyclist(
+      (x, y, w, h, color) => {
+        left = Math.min(x, left);
+        right = Math.max(x + w, right);
+        top = Math.min(y, top);
+        bottom = Math.max(y + h, bottom);
+        if (color === "#ff385e" && x > 96) toe = Math.max(toe, y);
+      },
+      80,
+      266,
+      8,
+      defaultKit,
+      Math.sin(angle),
+      Math.cos(angle),
+    );
+    expect(bottom).toBe(266);
+    expect(top).toBeGreaterThan(0);
+    expect(left).toBeGreaterThan(0);
+    expect(right).toBeLessThan(224);
+    shoeHeights.add(Math.round(toe));
+  }
+  expect(shoeHeights.size).toBeGreaterThan(8);
 });

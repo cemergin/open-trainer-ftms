@@ -1,15 +1,29 @@
 import { WORKOUT_OPTIONS } from "../workout";
 
-const icons: Record<string, string> = {
-  sun: "24442",
-  zap: "25252",
-  leaf: "12221",
-  wind: "23432",
-  activity: "24353",
-  mountain: "23452",
-  infinity: "33333",
-  city: "51515",
+const profiles = {
+  sun: "M1 15L6 7H26L31 15",
+  zap: "M1 15H3V4H6V15H9V4H12V15H15V4H18V15H21V4H24V15H27V4H30V15",
+  leaf: "M1 15Q16 7 31 15",
+  wind: "M1 15L7 10H12L15 4H25L31 15",
+  activity: "M1 15L6 7 11 14 17 4 22 13 27 7 31 15",
+  mountain: "M1 15L7 11 10 12 16 7 19 8 24 2 31 15",
+  infinity: "M16 10C5 -5 -6 24 11 15L21 5C38 -4 27 25 16 10",
+  city: "M1 15H4L6 2 8 15H14L16 2 18 15H24L26 2 28 15H31",
 };
+function workoutIcon(path: string): SVGSVGElement {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  const line = document.createElementNS(svg.namespaceURI, "path");
+  svg.setAttribute("viewBox", "0 0 32 20");
+  svg.setAttribute("aria-hidden", "true");
+  svg.classList.add("option-icon");
+  line.setAttribute("d", path);
+  line.setAttribute("fill", "none");
+  line.setAttribute("stroke", "currentColor");
+  line.setAttribute("stroke-width", "2");
+  line.setAttribute("stroke-linejoin", "round");
+  svg.append(line);
+  return svg;
+}
 
 export function mountWorkoutPicker(fieldset: HTMLFieldSetElement): void {
   for (const option of WORKOUT_OPTIONS) {
@@ -20,14 +34,7 @@ export function mountWorkoutPicker(fieldset: HTMLFieldSetElement): void {
     input.name = "workout";
     input.value = option.id;
     input.checked = option.id === "endurance";
-    const icon = document.createElement("span");
-    icon.className = "option-icon";
-    icon.setAttribute("aria-hidden", "true");
-    for (const height of icons[option.icon] ?? "33333") {
-      const bar = document.createElement("i");
-      bar.style.height = `${Number(height) * 3}px`;
-      icon.append(bar);
-    }
+    const icon = workoutIcon(profiles[option.icon]);
     label.title = option.description;
     const copy = document.createElement("span");
     const title = document.createElement("strong");

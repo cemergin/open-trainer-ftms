@@ -1,0 +1,65 @@
+import { afterEach, expect, it, vi } from "vitest";
+import { bibLabel, defaultKit, isRiderKit, rivalKits, palette } from "../src/rider-kit";
+import { saveKit, loadKit } from "../src/services/kit-storage";
+import { rivals } from "../src/arcade";
+
+afterEach(() => vi.unstubAllGlobals());
+
+it("keeps every rider distinct for all 99 race numbers", () => {
+  for (let number = 1; number <= 99; number++) {
+    const others = rivalKits(number).map((kit) => kit.number);
+    expect(new Set([number, ...others]).size).toBe(rivals.length + 1);
+    expect(bibLabel({ ...defaultKit, number })).toEqual(String(number).padStart(2, "0"));
+  }
+});
+
+it("remembers all six fields separately from rides", () => {
+  const data = new Map<string, string>();
+  vi.stubGlobal("localStorage", {
+    getItem: (key: string) => data.get(key),
+    setItem: (key: string, value: string) => data.set(key, value),
+  });
+  const kit = {
+    jersey: "#fc97b5",
+    shorts: "#4967fa",
+    helmet: "#b198fb",
+    bike: "#d6fa54",
+    skin: "#623321",
+    number: 8,
+  };
+  expect(loadKit()).toEqual(defaultKit);
+  expect(saveKit(kit)).toBe(true);
+  expect(saveKit({ ...kit, number: 100 })).toBe(false);
+  expect(loadKit()).toEqual(kit);
+  expect([...data.keys()]).toEqual(["open-trainer:rider-kit:v1"]);
+});
+
+it("validates bib bounds, colors and skin tones on read", () => {
+  for (const number of [0, -1, 100, NaN, 2.5, "01", null])
+    expect(isRiderKit({ ...defaultKit, number })).toBe(false);
+  for (const skin of Object.values(palette("skin")))
+    expect(isRiderKit({ ...defaultKit, skin })).toBe(true);
+  for (const value of [
+    null,
+    {},
+    { ...defaultKit, skin: defaultKit.jersey },
+    { ...defaultKit, bike: "other" },
+  ]) {
+    vi.stubGlobal("localStorage", { getItem: () => JSON.stringify(value) });
+    expect(loadKit()).toEqual(defaultKit);
+  }
+});
+
+it("falls back safely when storage is blocked, corrupt or full", () => {
+  vi.stubGlobal("localStorage", {
+    getItem: () => "{",
+    setItem: () => {
+      throw new Error("quota");
+    },
+  });
+  expect(loadKit()).toEqual(defaultKit);
+  expect(saveKit(defaultKit)).toBe(false);
+  vi.stubGlobal("localStorage", undefined);
+  expect(loadKit()).toEqual(defaultKit);
+  expect(saveKit(defaultKit)).toBe(false);
+});

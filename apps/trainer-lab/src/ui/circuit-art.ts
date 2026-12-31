@@ -1,10 +1,12 @@
 import { circuitMeters, racingLine, pickupSpacing, rivalGap, rivals } from "../arcade";
+import { rivalKits, type RiderKit } from "../rider-kit";
 import { drawSkyline } from "./skyline";
 import { cameo } from "./cameos";
 import type { City } from "./circuit-map";
 import { cyclist } from "./cyclist";
+import { projection, drawRoad, roadside, type View, type Paint } from "./road";
 
-const resolution = 2;
+const resolution = 4;
 const W = 480,
   H = 216,
   horizon = 97;
@@ -12,7 +14,6 @@ const ink = "#191539",
   light = "#fff8ce",
   cyan = "#5ceeff",
   pink = "#ff6096";
-const jerseys = [pink, cyan, "#ffa647", "#b28aff", "#fc6971"];
 
 function noise(i: number): number {
   const n = Math.sin(i * 641.73) * 14351;
@@ -25,8 +26,10 @@ export interface Frame {
   city: City;
   still: boolean;
   phase: number;
-  top: boolean;
+  kit: RiderKit;
+  pedalReach?: number;
   boost: boolean;
+  pickupAge?: number;
 }
 
 export function createScene(canvas: HTMLCanvasElement): (frame: Frame) => void {
@@ -46,9 +49,6 @@ export function createScene(canvas: HTMLCanvasElement): (frame: Frame) => void {
       Math.max(1 / resolution, snap(x + w) - snap(x)),
       Math.max(1 / resolution, snap(y + h) - snap(y)),
     );
-  };
-  const stripe = (x: number, y: number, w: number, h: number, c: string): void => {
-    for (let i = 0; i < h; i++) rect(x + (w * i) / h, y + i, 2, 1, c);
   };
   const palm = (x: number, y: number, s: number): void => {
     for (let i = 0; i < 22; i++)
@@ -147,162 +147,119 @@ export function createScene(canvas: HTMLCanvasElement): (frame: Frame) => void {
     }
     cameo(rect, frame.city, frame.elapsed);
   }
-  function road(frame: Frame): void {
-    const { top, meters } = frame;
-    if (!top) background(frame);
-    const start = top ? 0 : horizon;
-    for (let y = start; y < H; y += 1 / resolution) {
-      const scale = top ? 1 : (y - horizon + 2) / 100;
-      const ahead = top ? (172 - y) / 4 : 12 / scale - 12;
-      const center = centerAt(meters, ahead, top);
-      const half = scale * (top ? 82 : 182);
-      const block = Math.floor((meters + ahead) / 3);
-      if ((frame.city === "Miami" || frame.city === "Los Angeles") && !top) {
-        rect(
-          0,
-          y,
-          W,
-          1,
-          y < 109 ? "#4696bb" : y < 113 ? "#ffd6a7" : block % 2 ? "#f5988a" : "#e88d89",
-        );
-        if (y === 104 || y === 108) rect(0, y, W, 1, "#b2eeee");
-      } else {
-        rect(0, y, W, 1, block % 2 ? "#272452" : "#302056");
-        if (block % 4 === 0) rect(0, y, W, 1, "#513887");
-      }
-      rect(center - half - 24 * scale, y, 2 * half + 48 * scale, 1, "#342651");
-      rect(center - half - 10 * scale, y, 2 * half + 20 * scale, 1, block % 2 ? pink : light);
-      rect(center - half, y, 2 * half, 1, block % 2 ? "#392e57" : "#3e325b");
-      for (const side of [-1, 1]) {
-        rect(center + side * (half - 8 * scale), y, scale * 0.8, 1, "#8676a6");
-        if (block % 4 === 0) rect(center + side * (half + 15 * scale), y, 3 * scale, 1, cyan);
-        rect(center + side * (half - 4 * scale), y, 2 * scale, 1, "#a591bc");
-        if (block % 3 === 0) rect(center + (side * half) / 3, y, 3 * scale, 1, "#d4c6e3");
-      }
-    }
-  }
-  function scenery(frame: Frame): void {
-    const { top, meters } = frame;
-    if (top) {
-      for (let i = 0; i < 6; i++) {
-        const y = i * 62 + ((meters * 4) % 62) - 62;
-        const middle = centerAt(meters, (172 - y) / 4, true);
-        for (const side of [-1, 1]) {
-          const x = side < 0 ? middle - 219 : middle + 111;
-          rect(x, y, 108, 55, ink);
-          rect(x + 2, y + 2, 104, 43, "#975584");
-          rect(x + 4, y + 4, 100, 40, "#563863");
-          rect(x + 10, y + 12, 20, 16, "#322449");
-          rect(x + 10, y + 10, 20, 13, "#87618e");
-          rect(x + 35, y + 6, 54, 2, side < 0 ? pink : cyan);
-          for (let j = 0; j < 9; j++) rect(x + 6 + j * 11, y + 48, 7, 2, j % 3 === 0 ? cyan : pink);
-        }
-      }
-      return;
-    }
-    for (let i = 10; i >= 0; i--) {
-      const ahead = (i + 1) * 10 - (meters % 10) - 5;
-      const s = 12 / (12 + ahead);
-      const y = horizon + 100 * s;
-      const center = centerAt(meters, ahead, false);
-      for (const side of [-1, 1]) {
-        const x = center + side * 226 * s;
-        if (x < -44 || x > W + 44) continue;
-        if (
-          (Math.floor(meters / 10) + i) % 3 !== 1 &&
-          (frame.city === "Miami" || frame.city === "Los Angeles")
-        )
-          palm(x, y, s * 1.55);
-        else if ((i + Math.floor(meters / 10)) % 3 !== 1) {
-          const color =
-            frame.city === "Tokyo"
-              ? pink
-              : frame.city === "Istanbul" || frame.city === "Bangkok"
-                ? "#ffc679"
-                : cyan;
-          rect(x - 9 * s, y - 48 * s, 18 * s, 48 * s, ink);
-          rect(x - 7 * s, y - 45 * s, 14 * s, 40 * s, color);
-          rect(x - 5 * s, y - 43 * s, 10 * s, 36 * s, "#33215d");
-          for (let j = 0; j < 5; j++) rect(x - 3 * s, y - (39 - j * 6) * s, 6 * s, 2 * s, color);
-        } else {
-          rect(x, y - 70 * s, 3 * s, 70 * s, ink);
-          rect(x - (side > 0 ? 25 : 0) * s, y - 70 * s, 28 * s, 4 * s, ink);
-          rect(x - (side > 0 ? 24 : -7) * s, y - 66 * s, 18 * s, 2 * s, cyan);
-          rect(x - 10 * s, y - 35 * s, 22 * s, 16 * s, ink);
-          for (const d of [-4, 4])
-            stripe(x + (d - side * 3) * s, y - 33 * s, side * 6 * s, 6 * s, light);
-          for (const d of [-4, 4])
-            stripe(x + (d + side * 3) * s, y - 27 * s, -side * 6 * s, 6 * s, light);
-        }
-      }
-    }
-  }
-  function project(frame: Frame, ahead: number, lane: number): [number, number, number] {
-    const s = frame.top ? 1 : 12 / (12 + ahead);
-    const y = frame.top ? 172 - ahead * 4 : horizon + 100 * s;
-    return [
-      centerAt(frame.meters, ahead, frame.top) + lane * s * (frame.top ? 54 : 119),
-      y,
-      frame.top ? 1.6 : 2.4 * s,
-    ];
-  }
-  function objects(frame: Frame): void {
+  function gems(frame: Frame, { project }: View): void {
     const next = Math.ceil(frame.meters / pickupSpacing);
     for (let offset = 3; offset >= 0; offset--) {
       const i = next + offset;
       if (i === 0) continue;
       const ahead = i * pickupSpacing - frame.meters;
-      const [x, y, s] = project(frame, ahead, racingLine(i * pickupSpacing));
+      const [x, y, s] = project(ahead, racingLine(i * pickupSpacing));
       if ((i * pickupSpacing) % circuitMeters === 0) {
-        const [cx] = project(frame, ahead, 0);
+        const [cx] = project(ahead, 0);
         for (let j = -10; j < 10; j++)
           for (let row = 0; row < 2; row++)
             rect(cx + j * 6 * s, y + row * 4 * s, 6 * s, 4 * s, (j + row) % 2 ? light : ink);
       }
-      for (let j = -5; j <= 5; j++) {
-        const w = (6 - Math.abs(j)) * s;
-        rect(x - w, y + (j - 8) * s, 2 * w, s, "#fd8b46");
-        rect(x - w * 0.73, y + (j - 9) * s, w * 1.46, s, "#ffe958");
+      const t = frame.still ? 0 : frame.elapsed * 3 + i;
+      const height = y - (9 + Math.sin(t)) * s;
+      const width = 0.76 + Math.cos(t * 1.6) * 0.24;
+      rect(x - 5 * s, y, 10 * s, s, "#10132a88");
+      for (let j = -6; j <= 6; j++) {
+        const w = (7 - Math.abs(j)) * s * width;
+        rect(x - w, height + j * s, 2 * w, s, "#b23554");
+        rect(x - w * 0.82, height + (j - 0.5) * s, 1.64 * w, s, j < 0 ? "#ffe885" : "#ff9e35");
+        rect(x - w * 0.8, height + (j - 0.5) * s, w * 0.8, s, j < 0 ? light : "#ffde4e");
       }
-      rect(x - s, y - 11 * s, 2 * s, 5 * s, light);
+      rect(x - 2 * s, height - 3 * s, s, 4 * s, "white");
+      if (Math.cos(t) > 0.8) {
+        rect(x + 2 * s, height - 5 * s, s, 5 * s, light);
+        rect(x, height - 3 * s, 5 * s, s, light);
+      }
     }
-    rivals.forEach((_, i) => {
-      const gap = rivalGap(i, frame.elapsed, frame.meters);
-      const ahead = ((((gap + 10) % circuitMeters) + circuitMeters) % circuitMeters) - 10;
-      if (ahead > 130 || (!frame.top && ahead < -2)) return;
-      const [x, y, s] = project(frame, ahead, [-1, 1, 0, -1, 1][i] ?? 0);
-      cyclist(
-        rect,
-        x,
-        y,
-        s,
-        jerseys[i] ?? pink,
-        frame.still ? 0 : Math.sin(frame.elapsed * 8 + i),
-        frame.top,
+  }
+
+  function racer(
+    view: View,
+    ahead: number,
+    lane: number,
+    kit: RiderKit,
+    phase: number,
+    pedalReach?: number,
+  ): void {
+    const [x, y, size] = view.project(ahead, lane);
+    // The tyre stays planted as the shoulders move through each bend.
+    const lean = (view.project(ahead + 4, lane)[0] - x) / 350;
+    const bike: Paint = (u, v, w, h, c) => rect(u + (y - v) * lean, v, w, h, c);
+    for (let layer = 0; layer < 3; layer++) {
+      const half = (10 - layer * 2.5) * size;
+      rect(x - half, y - (layer + 1) * size, half * 2, (3 + layer) * size, "#110f2c45");
+    }
+    cyclist(bike, x, y, size * 1.13, kit, phase, pedalReach);
+  }
+
+  let lastBib = 0;
+  let kits: RiderKit[] = [];
+  function objects(frame: Frame, view: View): void {
+    if (frame.kit.number !== lastBib) {
+      lastBib = frame.kit.number;
+      kits = rivalKits(lastBib);
+    }
+    gems(frame, view);
+    const others = rivals
+      .map((_, i) => {
+        const gap = rivalGap(i, frame.elapsed, frame.meters);
+        const ahead = ((((gap + 10) % circuitMeters) + circuitMeters) % circuitMeters) - 10;
+        return { ahead, i };
+      })
+      .sort((a, b) => b.ahead - a.ahead);
+    for (const { ahead, i } of others) {
+      const kit = kits[i];
+      if (!kit || ahead > 130 || ahead < -2) continue;
+      const angle = frame.elapsed * 8 + i;
+      racer(
+        view,
+        ahead,
+        [-1, 1, 0, -1, 1][i] ?? 0,
+        kit,
+        frame.still ? 0 : Math.sin(angle),
+        frame.still ? 1 : Math.cos(angle),
       );
-    });
-    const [x, y, s] = project(frame, 0, racingLine(frame.meters));
-    if (frame.boost)
-      for (const d of [-1, 1])
-        for (let i = 0; i < 3; i++) {
-          const trail = frame.still ? 0 : (frame.meters * 3 + i * 11) % 26;
-          rect(x + (6 + i * 2) * d * s, y - 11 * s + trail, 2, 11 + i * 3, i === 1 ? light : cyan);
+    }
+    const lane = racingLine(frame.meters);
+    const [x, y, s] = view.project(0, lane);
+    if (frame.boost && !frame.still) {
+      for (const side of [-1, 1]) {
+        for (let i = 0; i < 6; i++) {
+          const tail = (frame.meters * 2 + i * 7) % 32;
+          const offset = (6 + i * 1.1) * side * s;
+          rect(x + offset, y - 11 * s + tail, i % 2 ? 1 : 1.5, 3 + i * 2, i % 3 ? cyan : light);
         }
-    cyclist(rect, x, y, s, "#c9ff43", frame.phase, frame.top);
+      }
+    }
+    racer(view, 0, lane, frame.kit, frame.phase, frame.pedalReach);
+    if (
+      frame.pickupAge !== undefined &&
+      !frame.still &&
+      frame.pickupAge >= 0 &&
+      frame.pickupAge < 0.55
+    ) {
+      const t = frame.pickupAge / 0.55;
+      for (let k = 0; k < 12; k++) {
+        const a = (k * Math.PI) / 6;
+        const r = s * (8 + t * 13);
+        const px = x + Math.cos(a) * r;
+        const py = y - (14 + t * 7) * s + Math.sin(a) * r;
+        const length = 4 * (1 - t);
+        rect(px - length, py, length * 2, 1, "#ffee80");
+        rect(px, py - length, 1, length * 2, light);
+      }
+    }
   }
   return (frame) => {
-    road(frame);
-    scenery(frame);
-    objects(frame);
+    background(frame);
+    const view = projection(frame.city, frame.meters);
+    drawRoad(rect, view);
+    roadside(rect, view, frame.city);
+    objects(frame, view);
   };
-}
-
-function centerAt(meters: number, ahead: number, top: boolean): number {
-  const bend = Math.sin(meters / 46 + 0.6);
-  return (
-    W / 2 +
-    (top
-      ? 60 * (Math.sin((meters + ahead) / 44) - Math.sin(meters / 44))
-      : bend * 120 * (ahead / (ahead + 18)) ** 2)
-  );
 }

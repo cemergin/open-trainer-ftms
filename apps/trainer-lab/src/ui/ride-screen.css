@@ -10,16 +10,20 @@
 }
 .brand {
   width: fit-content;
-  font-style: italic;
-  letter-spacing: -0.8px;
+  font-stretch: 109%;
+  font-weight: 850;
+  letter-spacing: -0.065em;
+  transform: skew(-9deg);
 }
 .brand-mark {
   background: none;
+  width: 43px;
+  transform: skew(9deg);
   color: var(--color-accent);
   margin-right: 10px;
 }
 .brand-light {
-  font-weight: 600;
+  font-weight: 510;
 }
 .header-right {
   justify-self: end;
@@ -36,7 +40,7 @@
 .switch {
   padding: 4px;
   background: var(--color-surface);
-  border-radius: 10px;
+  border-radius: var(--radius-panel);
   border: 1px solid var(--color-border);
 }
 .switch button,
@@ -47,7 +51,7 @@
   gap: 7px;
   min-height: 32px;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   padding: 0 17px;
   background: transparent;
   color: var(--color-text-secondary);
@@ -92,11 +96,12 @@ body.riding .connection-bar {
 }
 h2,
 .ride-heading h2 {
-  font-weight: 750;
-  letter-spacing: -0.04em;
+  font-weight: 720;
+  font-stretch: 105%;
+  letter-spacing: -0.055em;
 }
 .ride-heading h2 {
-  font-size: 28px;
+  font-size: 32px;
   overflow-wrap: anywhere;
 }
 .ride-heading > span {
@@ -172,7 +177,7 @@ body.ended .summary {
   min-width: 0;
   align-self: start;
   overflow: hidden;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   background: var(--color-surface-inset);
 }
 #street {
@@ -235,7 +240,7 @@ body.ended .summary {
   color: var(--color-accent);
   background: var(--color-surface-hover);
 }
-#camera {
+#edit-kit {
   font-size: 12px;
   margin-left: auto;
 }
@@ -244,10 +249,72 @@ body.ended .summary {
   margin-left: 6px;
   color: var(--color-text-secondary);
 }
-/* Workout picker */
+body.riding #edit-kit {
+  display: none;
+}
+body.riding #circuit-tip {
+  margin-left: auto;
+}
+#rider-bib {
+  font: 750 13px var(--font-instrument);
+  color: var(--color-text);
+  padding: 0 10px;
+}
+body:not(.riding) #rider-bib {
+  display: none;
+}
+/* The setup sheet uses its own light color roles. */
+.setup-panel {
+  color-scheme: light;
+  --color-surface: var(--color-paper);
+  --color-background: var(--color-surface-raised);
+  --color-warning: #962722;
+  --color-surface-raised: #f8f6ef;
+  --color-surface-inset: #e4e0d6;
+  --color-surface-hover: #fff;
+  --color-text: var(--color-ink);
+  --color-text-secondary: #383639;
+  --color-text-muted: #565258;
+  --color-border: var(--color-paper-line);
+  --color-border-strong: #827d77;
+  --color-border-selected: var(--color-ink);
+  --color-accent-subtle: #fffdf7;
+  --color-spice-mild: #34613e;
+  --color-spice-spicy: #984315;
+  --color-spice-hot: #ac251e;
+  --color-danger-text: #921b18;
+  --color-danger-border: #ac251e;
+  --opacity-disabled: 0.63;
+  color: var(--color-text);
+}
+.setup-panel select {
+  color-scheme: light;
+}
+.setup-panel input::placeholder {
+  color: var(--color-text-muted);
+}
+.setup-panel :focus-visible {
+  outline-color: var(--color-ink);
+}
+.setup-panel h2:after {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 0.7em;
+  transform: skew(-19deg);
+  background: var(--color-ink);
+  box-shadow:
+    10px 0 var(--color-ribbon),
+    20px 0 #a399c6;
+  margin-inline: 16px 24px;
+}
+.setup-panel h2:after {
+  float: right;
+}
+
 .setup-panel h2 {
   margin: 0 0 12px;
-  font-size: 22px;
+  font-size: 26px;
 }
 #workout-options,
 .setup-settings {
@@ -266,24 +333,23 @@ body.ended .summary {
 .workout-option strong {
   font-weight: 600;
 }
-.workout-option:has(:checked) {
-  color: var(--color-accent);
+.setup-panel .workout-option:has(:checked) {
+  background: var(--color-ink);
+  color: var(--color-paper);
+  border-color: var(--color-ink);
 }
+.setup-panel .workout-option:has(:focus-visible) {
+  outline-color: var(--color-ink);
+}
+
 .option-icon {
-  display: flex;
-  align-items: flex-end;
-  gap: 2px;
-  color: var(--color-lilac);
-  width: 23px;
+  width: 30px;
   flex-shrink: 0;
-}
-.option-icon i {
-  background: currentColor;
-  width: 3px;
-  border-radius: 1px;
+  display: flex;
+  color: var(--color-text-muted);
 }
 .workout-option:has(:checked) .option-icon {
-  color: inherit;
+  color: var(--color-accent);
 }
 .setup-settings {
   margin-top: 15px;
@@ -461,7 +527,7 @@ body.riding .square-button {
   width: clamp(52px, 5vw, 72px);
   height: var(--size-adjust);
   color: var(--color-accent);
-  font-size: 24px;
+  font-size: 28px;
 }
 
 body.riding .unit {
@@ -593,7 +659,7 @@ body.riding.arcade .up-next > div > * {
   background: var(--spice-color);
 }
 #spice-toggle:checked:before {
-  background: var(--color-background);
+  background: white;
   transform: translateX(13px);
 }
 #spice-toggle:disabled {
@@ -824,6 +890,10 @@ body.riding #pause {
   }
   #race-speed {
     font-size: 9px;
+  }
+  .hud {
+    flex-wrap: wrap;
+    gap: 3px;
   }
   .hud > * {
     padding: 4px 3px;

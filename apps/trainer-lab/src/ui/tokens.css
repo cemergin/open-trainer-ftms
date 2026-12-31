@@ -1,32 +1,37 @@
+@import "@fontsource-variable/archivo/standard.css";
 /* Semantic tokens shared by native UI components and page layouts. */
 :root {
   color-scheme: dark;
-  --font-body: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --color-paper: #eeeae0;
+  --color-paper-line: #c4bfb4;
+  --color-ink: #211e22;
+  --color-ribbon: #ff755b;
+  --font-body: "Archivo Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  --color-cyan: #70e9ff;
-  --color-lilac: #b2a5ff;
-  --color-background: #0d0e17;
-  --color-surface: #191b2b;
-  --color-surface-inset: #131522;
-  --color-surface-raised: #24273d;
-  --color-surface-hover: #303451;
-  --color-text: #f6f6ff;
-  --color-text-secondary: #d2d2ee;
-  --color-text-muted: #a3a6c4;
+  --color-cyan: #a4d5ed;
+  --color-lilac: #cabbf4;
+  --color-background: #161518;
+  --color-surface: #222124;
+  --color-surface-inset: #1c1b1e;
+  --color-surface-raised: #302f32;
+  --color-surface-hover: #414043;
+  --color-text: #f7f4ec;
+  --color-text-secondary: #e1dcd6;
+  --color-text-muted: #b8b4b0;
   --color-text-on-accent: #171c14;
-  --color-border: #30334b;
-  --color-border-strong: #474c70;
-  --color-border-selected: #b6ea6c;
-  --color-accent: #c2fc72;
-  --color-spice-mild: #c2fc72;
+  --color-border: #3c393d;
+  --color-border-strong: #605d61;
+  --color-border-selected: #d6fa54;
+  --color-accent: #d6fa54;
+  --color-spice-mild: #d6fa54;
   --color-spice-spicy: #f7b880;
   --color-spice-hot: #f49c89;
   --color-chart-power: var(--color-accent);
   --color-chart-heart-rate: #f4a3b4;
-  --color-accent-subtle: #c2fc7209;
-  --color-accent-halo: #c2fc7210;
-  --color-status-idle: #8489ab;
+  --color-accent-subtle: #d6fa5409;
+  --color-accent-halo: #d6fa5410;
+  --color-status-idle: #948f91;
   --color-status-halo: #ffffff06;
   --color-warning: #f7b880;
   --color-warning-text: #f1cd9f;
@@ -38,25 +43,25 @@
   --color-danger-action: #422d26;
   --color-success-surface: #202e27;
   --color-success-border: #628545;
-  --color-timing-board: #111423;
+  --color-timing-board: #1b1a1d;
   --color-trainer-speed: var(--color-lilac);
   --color-cadence: var(--color-cyan);
   --color-target: var(--color-accent);
   --color-race-gold: #ffea85;
   --color-race-overlay: #12112cde;
-  --font-instrument: "Avenir Next", "Segoe UI", Helvetica, Arial, sans-serif;
+  --font-instrument: var(--font-body);
   --size-readout: clamp(54px, 5.4vw, 76px);
   --size-timing: clamp(24px, 2.3vw, 32px);
   --size-adjust: 52px;
-  --color-profile-steady: #9484f7;
-  --color-profile-steady-border: #afa7ff;
-  --color-profile-easy: #4caac4;
-  --color-profile-easy-border: #68cede;
-  --color-profile-hard: #ff809d;
-  --color-profile-hard-border: #ffa8b9;
-  --color-profile-current: #c2fc72;
+  --color-profile-steady: #b5a4df;
+  --color-profile-steady-border: #cabbf4;
+  --color-profile-easy: #77b2c8;
+  --color-profile-easy-border: #a4d5ed;
+  --color-profile-hard: #ff866d;
+  --color-profile-hard-border: #ffa894;
+  --color-profile-current: #d6fa54;
   --color-profile-marker: #e1ebd6;
-  --color-shimmer: #f6f6ff18;
+  --color-shimmer: #f7f4ec18;
 
   --text-tiny: 8px;
   --text-micro: 9px;
@@ -84,9 +89,9 @@
   --space-9: 36px;
   --space-10: 40px;
   --space-12: 48px;
-  --radius-small: 4px;
-  --radius-control: 6px;
-  --radius-panel: 10px;
+  --radius-small: 2px;
+  --radius-control: 3px;
+  --radius-panel: 5px;
   --radius-pill: 999px;
   --control-height: 44px;
   --focus-width: 2px;
@@ -103,7 +108,7 @@
 
 :root {
   --color-power-below: #81b9dc;
-  --color-power-pocket: #c2fc72;
+  --color-power-pocket: #d6fa54;
   --color-power-above: #f7b880;
   --color-guidance-background: var(--color-timing-board);
 }

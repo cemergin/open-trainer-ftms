@@ -10,6 +10,7 @@
     "typecheck": "node ../../node_modules/typescript-build/bin/tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
+    "@fontsource-variable/archivo": "6.0.2",
     "@garmin/fitsdk": "^21.217.0",
     "@open-trainer/ftms": "*"
   }

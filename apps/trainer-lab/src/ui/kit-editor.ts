@@ -1,0 +1,90 @@
+import { bibLabel, defaultKit, isKitField, kitFields, palette, type RiderKit } from "../rider-kit";
+import { saveKit } from "../services";
+import { cyclist } from "./cyclist";
+import { byId } from "./dom";
+
+function swatches(): void {
+  for (const field of Object.keys(kitFields).filter(isKitField)) {
+    const group = document.createElement("fieldset");
+    const legend = document.createElement("legend");
+    legend.textContent = kitFields[field];
+    group.append(legend);
+    for (const [name, color] of Object.entries(palette(field))) {
+      const input = document.createElement("input");
+      input.type = "radio";
+      input.name = field;
+      input.value = color;
+      input.title = name;
+      input.setAttribute("aria-label", name);
+      input.style.setProperty("--swatch", color);
+      group.append(input);
+    }
+    byId("kit-colors").append(group);
+  }
+}
+
+function preview(kit: RiderKit): void {
+  const canvas = byId("kit-preview", HTMLCanvasElement);
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  cyclist(
+    (x, y, w, h, color) => {
+      ctx.fillStyle = color;
+      ctx.fillRect(Math.round(x), Math.round(y), Math.ceil(w), Math.ceil(h));
+    },
+    80,
+    266,
+    8,
+    kit,
+    0.65,
+    0.76,
+  );
+}
+
+export function mountKitEditor(initial: RiderKit, apply: (kit: RiderKit) => void): void {
+  const editor = byId("kit-editor", HTMLDialogElement);
+  const form = byId("kit-form", HTMLFormElement);
+  const bib = byId("kit-number", HTMLInputElement);
+  const opener = byId("edit-kit");
+  let saved = initial;
+  let draft = { ...saved };
+  swatches();
+  function label(): void {
+    byId("rider-bib").textContent = "#" + bibLabel(saved);
+    opener.textContent = "Edit rider · #" + bibLabel(saved);
+    byId("street").setAttribute(
+      "aria-label",
+      "Pixel cycling circuit. You wear number " + bibLabel(saved),
+    );
+  }
+  function show(kit: RiderKit): void {
+    draft = { ...kit };
+    bib.value = String(kit.number);
+    form.querySelectorAll<HTMLInputElement>('input[type="radio"]').forEach((input) => {
+      input.checked = isKitField(input.name) && draft[input.name] === input.value;
+    });
+    preview(draft);
+  }
+  label();
+  opener.onclick = () => {
+    show(saved);
+    editor.showModal();
+  };
+  byId("kit-reset").onclick = () => show(defaultKit);
+  byId("kit-cancel").onclick = () => editor.close();
+  form.oninput = ({ target }) => {
+    if (!(target instanceof HTMLInputElement)) return;
+    if (target === bib && bib.validity.valid) draft.number = bib.valueAsNumber;
+    if (isKitField(target.name)) draft[target.name] = target.value;
+    preview(draft);
+  };
+  form.onsubmit = (event) => {
+    event.preventDefault();
+    saved = { ...draft, number: bib.valueAsNumber };
+    byId("kit-warning").hidden = saveKit(saved);
+    label();
+    apply(saved);
+    editor.close();
+  };
+}

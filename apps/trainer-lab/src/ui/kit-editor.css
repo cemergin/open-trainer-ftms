@@ -1,0 +1,125 @@
+#kit-editor {
+  background: var(--color-surface);
+  color: var(--color-text);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-panel);
+  padding: clamp(16px, 3vw, 32px);
+  width: min(630px, 96vw);
+}
+#kit-editor::backdrop {
+  background: #100f14d9;
+}
+#kit-form header,
+#kit-form footer,
+.kit-model label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+#kit-heading {
+  font-size: 32px;
+  letter-spacing: -0.055em;
+}
+.kit-layout {
+  display: grid;
+  grid-template-columns: 2fr 3fr;
+  gap: var(--space-6);
+  margin-block: var(--space-6);
+}
+.kit-model {
+  display: grid;
+  align-content: center;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  padding: var(--space-4);
+  border-radius: var(--radius-control);
+}
+#kit-preview {
+  image-rendering: pixelated;
+  width: 100%;
+}
+.kit-model label {
+  font-size: 14px;
+  font-weight: 650;
+  border-top: 1px solid var(--color-paper-line);
+  padding-top: var(--space-3);
+}
+#kit-number {
+  width: 72px;
+  background: var(--color-ink);
+  color: var(--color-accent);
+  border: 0;
+  border-radius: var(--radius-small);
+  text-align: center;
+  font: 800 24px var(--font-instrument);
+  height: 44px;
+}
+#kit-number:focus-visible {
+  outline-color: var(--color-ink);
+}
+#kit-colors {
+  display: grid;
+  gap: 12px;
+}
+#kit-colors fieldset {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+}
+#kit-colors legend {
+  padding: 0;
+  margin-bottom: 4px;
+  font-weight: 600;
+  font-size: 14px;
+}
+#kit-colors input {
+  appearance: none;
+  width: 100%;
+  aspect-ratio: 1;
+  margin: 0;
+  border: 4px solid var(--color-surface);
+  border-radius: 50%;
+  background: var(--swatch);
+  box-shadow: inset 0 0 0 1px #ffffff40;
+  cursor: pointer;
+}
+#kit-colors input:checked {
+  outline: 2px solid var(--color-text);
+  outline-offset: -2px;
+}
+#kit-colors input:focus-visible {
+  outline: 2px dashed var(--color-accent);
+  outline-offset: 1px;
+}
+@media (max-width: 580px) {
+  .kit-layout {
+    grid-template-columns: 1fr;
+    gap: 14px;
+    margin-block: 14px;
+  }
+  .kit-model {
+    grid-template-columns: 1fr 1fr;
+    padding: 8px;
+  }
+  #kit-preview {
+    width: 100px;
+  }
+  .kit-model label {
+    border: 0;
+    flex-direction: column;
+    justify-content: center;
+  }
+  #kit-colors {
+    gap: 4px;
+  }
+  #kit-colors input {
+    max-width: 38px;
+  }
+}
+
+#kit-form footer {
+  margin: 0;
+  padding: 16px 0 0;
+  font: inherit;
+}

@@ -1,3 +1,5 @@
+import { loadKit } from "../services";
+import { mountKitEditor } from "./kit-editor";
 import { Circuit, boostSeconds, circuitMeters, position, type Race } from "../arcade";
 import type { Ride } from "../ride";
 import { formatTime } from "../workout";
@@ -21,15 +23,16 @@ export function mountArcade(refresh: () => void): (ride: Ride | undefined) => vo
   const drawMap = createMap(byId("map", HTMLCanvasElement));
   for (const name of cities) city.add(new Option(name, name));
   city.onchange = refresh;
-  const camera = byId("camera");
+
   const dashboard = byId("dashboard-view");
   const arcade = byId("arcade-view");
   let view = true;
-  let top = false;
+
   let current: Ride | undefined;
   let circuit = new Circuit();
   let race = circuit.update([], 0);
   let until = 0;
+  let lastPickup = -1;
   let previousTime = 0;
   let animation = 0;
   let painted = false;
@@ -40,7 +43,7 @@ export function mountArcade(refresh: () => void): (ride: Ride | undefined) => vo
     still: reduced.matches,
     phase: 0,
     elapsed: 0,
-    top,
+    kit: loadKit(),
     boost: false,
   };
 
@@ -56,18 +59,20 @@ export function mountArcade(refresh: () => void): (ride: Ride | undefined) => vo
     display.elapsed += ((current?.elapsed ?? 0) - display.elapsed) * weight;
     display.still = reduced.matches;
     display.city = cityForLap(city.value, race.lap);
-    display.top = top;
+    display.pedalReach = reduced.matches ? 1 : Math.cos(phase);
     display.phase = reduced.matches ? 0 : Math.sin(phase);
     display.boost = current?.status === "riding" && race.boostPercent > 0;
+    display.pickupAge = display.elapsed - lastPickup;
     draw(display);
     painted = true;
     if (running && view) animation = requestAnimationFrame(tick);
   }
 
-  camera.onclick = () => {
-    top = !top;
+  mountKitEditor(display.kit, (kit) => {
+    display.kit = kit;
+    painted = false;
     refresh();
-  };
+  });
   dashboard.onclick = () => {
     view = false;
     refresh();
@@ -83,21 +88,15 @@ export function mountArcade(refresh: () => void): (ride: Ride | undefined) => vo
     document.body.classList.toggle("arcade", view);
     dashboard.setAttribute("aria-pressed", String(!view));
     arcade.setAttribute("aria-pressed", String(view));
-    camera.textContent = top ? "⇅ Overhead" : "⇅ Chase";
+
     if (changed) {
       circuit = new Circuit();
       event.textContent = "";
       until = 0;
       phase = 0;
+      lastPickup = -1;
     }
-    if (
-      !ride &&
-      !changed &&
-      painted &&
-      display.top === top &&
-      display.city === cityForLap(city.value, 1)
-    )
-      return;
+    if (!ride && !changed && painted && display.city === cityForLap(city.value, 1)) return;
     const elapsed = ride?.elapsed ?? 0;
     const next = circuit.update(
       ride?.samples ?? [],
@@ -106,6 +105,7 @@ export function mountArcade(refresh: () => void): (ride: Ride | undefined) => vo
       ride?.elapsed,
     );
     const notice = changed ? "" : bonus(race, next);
+    if (!changed && next.pickups > race.pickups) lastPickup = elapsed;
     race = next;
     if (view) drawMap(elapsed, race.meters);
     const cityName = cityForLap(city.value, race.lap);
@@ -155,7 +155,6 @@ export function mountArcade(refresh: () => void): (ride: Ride | undefined) => vo
       (!painted ||
         active ||
         changed ||
-        display.top !== top ||
         display.meters !== race.meters ||
         display.city !== cityName ||
         display.boost)

@@ -222,3 +222,5 @@ export {
 } from "./lab-trace";
 
 export type { SensorSourceSnapshot, SensorMetricSource } from "./sensors";
+
+export { saveKit, loadKit } from "./kit-storage";

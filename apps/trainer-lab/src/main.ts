@@ -43,6 +43,7 @@ import "./ui/live-chart.css";
 import "./ui/up-next.css";
 import { mountArcade } from "./ui/arcade";
 import "./ui/ride-screen.css";
+import "./ui/kit-editor.css";
 
 const ui = {
   connect: byId("connect-real", HTMLButtonElement),

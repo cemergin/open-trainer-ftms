@@ -84,7 +84,8 @@ pre:focus-visible {
 
 h1 {
   font-size: 36px;
-  font-weight: var(--weight-semibold);
+  font-stretch: 108%;
+  font-weight: 780;
   line-height: 1.1;
   letter-spacing: -1.5px;
   transform: skewX(-8deg);
@@ -102,11 +103,15 @@ h2 {
 
 .finish-line {
   flex: 1;
-  height: 32px;
-  background: repeating-conic-gradient(var(--color-lilac) 0 25%, transparent 0 50%) 0 0/16px 16px;
-  mask-image: linear-gradient(90deg, black, transparent);
-  opacity: 0.38;
-  transform: skewX(-16deg);
+  height: 6px;
+  background: linear-gradient(
+    to right,
+    var(--color-accent) 0 12%,
+    var(--color-ribbon) 12% 17%,
+    var(--color-lilac) 17% 22%,
+    var(--color-border) 22%
+  );
+  transform: skew(-19deg);
 }
 .lab-toolbar {
   display: flex;
