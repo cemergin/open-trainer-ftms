@@ -9,9 +9,9 @@
       content="Local Bluetooth FTMS diagnostics, live telemetry, and manual trainer controls."
     />
     <title>Trainer Lab — Open Trainer</title>
-    <script type="module" crossorigin src="./assets/lab-p16aAQiD.js"></script>
-    <link rel="modulepreload" crossorigin href="./assets/services-9wf1zHL_.js">
-    <link rel="stylesheet" crossorigin href="./assets/lab-2DUxASl0.css">
+    <script type="module" crossorigin src="./assets/lab-B8GFFOve.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/services-BkVMHuBm.js">
+    <link rel="stylesheet" crossorigin href="./assets/lab-DAUvR-MA.css">
   </head>
   <body>
     <main class="lab-shell" id="station">
@@ -62,15 +62,15 @@
         <button id="stop" class="button stop-button" disabled>■ Stop</button>
       </div>
       <section id="desk" class="metrics" aria-label="Live trainer measurements">
-        <article class="metric-card power">
+        <article class="metric-card" data-reading="power">
           <span class="metric-label">POWER</span
           ><strong><span id="power">—</span><small> W</small></strong>
         </article>
-        <article class="metric-card">
+        <article class="metric-card" data-reading="cadence">
           <span class="metric-label">CADENCE</span
           ><strong><span id="cadence">—</span><small> rpm</small></strong>
         </article>
-        <article class="metric-card">
+        <article class="metric-card" data-reading="speed">
           <span class="metric-label">SPEED</span
           ><strong><span id="speed">—</span><small> km/h</small></strong>
         </article>
@@ -78,7 +78,7 @@
           <span class="metric-label">DISTANCE</span
           ><strong><span id="distance">—</span><small> km</small></strong>
         </article>
-        <article class="metric-card">
+        <article class="metric-card" data-reading="heart-rate">
           <span class="metric-label">HEART RATE</span
           ><strong><span id="heart-rate">—</span><small> bpm</small></strong>
         </article>
