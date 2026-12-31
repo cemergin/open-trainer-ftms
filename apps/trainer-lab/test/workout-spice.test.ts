@@ -332,6 +332,7 @@ describe("preset workout variations", () => {
 });
 
 class SpiceElement extends EventTarget {
+  hidden = false;
   value = "";
   checked = false;
   disabled = false;
@@ -347,8 +348,10 @@ function mountSpiceControls(): {
 } {
   const elements = new Map(
     [
-      "spice-toggle",
-      "spice-level",
+      "spice-classic",
+      "spice-mild",
+      "spice-spicy",
+      "spice-hot",
       "spice-shuffle",
       "spice-setting",
       "spice-index",
@@ -381,8 +384,7 @@ describe("Spice level controls", () => {
   it("applies the selected level immediately and remembers each mix when switching back from Classic", () => {
     const { controls, element, setMode, refresh } = mountSpiceControls();
     const hills = createWorkout("hills", 20, 100);
-    element("level").value = "hot";
-    element("level").dispatchEvent(new Event("change"));
+    element("hot").dispatchEvent(new Event("change"));
     expect(refresh).toHaveBeenCalledOnce();
     expect(controls.apply(hills, "hills", "erg").spice).toEqual({
       mode: "hills",
@@ -399,10 +401,9 @@ describe("Spice level controls", () => {
     setMode("intervals");
     const intervals = createWorkout("intervals", 20, 100);
     controls.update(intervals, "intervals", "erg", false, false);
-    expect(element("level").value).toBe("classic");
-    expect(element("toggle").checked).toBe(false);
-    element("level").value = "mild";
-    element("level").dispatchEvent(new Event("change"));
+    expect(element("classic").checked).toBe(true);
+    expect(element("hot").checked).toBe(false);
+    element("mild").dispatchEvent(new Event("change"));
     expect(controls.apply(intervals, "intervals", "erg").spice).toEqual({
       mode: "intervals",
       variation: 1,
@@ -412,14 +413,12 @@ describe("Spice level controls", () => {
     setMode("hills");
     const hot = controls.apply(hills, "hills", "erg");
     controls.update(hot, "hills", "erg", false, false);
-    expect(element("level").value).toBe("hot");
+    expect(element("hot").checked).toBe(true);
     expect(element("setting").dataset.level).toBe("hot");
     expect(element("index").textContent).toBe("Hot mix 2");
-    element("level").value = "classic";
-    element("level").dispatchEvent(new Event("change"));
+    element("classic").dispatchEvent(new Event("change"));
     expect(controls.apply(hills, "hills", "erg")).toBe(hills);
-    element("level").value = "hot";
-    element("level").dispatchEvent(new Event("change"));
+    element("hot").dispatchEvent(new Event("change"));
     expect(controls.apply(hills, "hills", "erg")).toEqual(hot);
   });
 
@@ -433,20 +432,21 @@ describe("Spice level controls", () => {
     expect(restored.steps).toEqual(saved.steps);
     expect(restored.spice).toEqual({ mode: "hills", variation: 42, level: level ?? "spicy" });
     controls.update(saved, "hills", "erg", false, false);
-    expect(element("level").value).toBe(level ?? "spicy");
+    expect(element(level ?? "spicy").checked).toBe(true);
   });
 
-  it("locks the selector with the toggle and only shuffles active mixes", () => {
+  it("locks all spice choices and only shuffles active mixes", () => {
     const { controls, element } = mountSpiceControls();
     const base = createWorkout("hills", 20, 100);
     controls.update(base, "hills", "erg", false, false);
-    expect(element("toggle").disabled).toBe(false);
-    expect(element("level").disabled).toBe(false);
+    expect(element("classic").disabled).toBe(false);
+    expect(element("hot").disabled).toBe(false);
     expect(element("shuffle").disabled).toBe(true);
     const hot = spiceWorkout(base, "hills", 1, "hot");
     controls.restore(hot);
     controls.update(hot, "hills", "erg", false, false);
     expect(element("shuffle").disabled).toBe(false);
+    expect(element("shuffle").hidden).toBe(false);
     for (const [workout, mode, control, locked, custom] of [
       [hot, "hills", "erg", true, false],
       [base, "hills", "erg", false, true],
@@ -454,8 +454,9 @@ describe("Spice level controls", () => {
       [createWorkout("free", 20, 100), "free", "erg", false, false],
     ] as const) {
       controls.update(workout, mode, control, locked, custom);
-      expect(element("toggle").disabled).toBe(true);
-      expect(element("level").disabled).toBe(true);
+      expect(element("setting").hidden).toBe(!locked);
+      expect(element("classic").disabled).toBe(true);
+      expect(element("hot").disabled).toBe(true);
       expect(element("shuffle").disabled).toBe(true);
     }
     expect(controls.apply(base, "hills", "terrain")).toBe(base);

@@ -829,15 +829,14 @@ body.riding .connection-bar {
   margin-top: var(--space-5);
   border-top: 1px solid var(--color-border);
 }
-.history-heading {
+.history-heading,
+.history-detail {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: var(--space-4);
-  margin-bottom: var(--space-4);
-}
-.history-heading h2 {
-  margin-top: var(--space-2);
+  margin-block: var(--space-4);
+  flex-wrap: wrap;
 }
 .history-note {
   color: var(--color-text-muted);
@@ -851,14 +850,42 @@ body.riding .connection-bar {
   margin-top: var(--space-5);
 }
 .history-row {
-  display: grid;
-  grid-template-columns: minmax(150px, 1.5fr) 1fr 1fr auto;
-  align-items: center;
-  gap: var(--space-4);
-  padding: var(--space-4) var(--space-5);
+  padding: 0 var(--space-4);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-control);
   background: var(--color-surface-inset);
+}
+#history-title::marker {
+  color: var(--color-lilac);
+}
+#history-count {
+  float: right;
+  color: var(--color-text-secondary);
+  font: 600 14px var(--font-mono);
+}
+.history-row > summary {
+  display: grid;
+  grid-template-columns: minmax(140px, 2fr) 1fr 1fr auto;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-3) 0;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.history-row > summary::after {
+  content: "+";
+  font: 22px var(--font-mono);
+  color: var(--color-accent);
+}
+.history-row[open] > summary::after {
+  content: "−";
+}
+.history-detail {
+  border-top: 1px solid var(--color-border);
+  padding-top: var(--space-3);
+  margin-top: 0;
+  color: var(--color-text-secondary);
+  font-size: 14px;
 }
 .history-row strong {
   font-size: var(--text-small);
@@ -885,12 +912,11 @@ body.riding .connection-bar {
     flex-direction: column;
     align-items: stretch;
   }
-  .history-row {
-    grid-template-columns: 1fr 1fr;
+  .history-row > summary {
+    grid-template-columns: 1fr 1fr auto;
   }
-  .history-row .button {
-    grid-column: 2;
-    grid-row: 2;
+  .history-row > summary > :first-child {
+    grid-column: 1/-1;
   }
   .feedback-top strong {
     font-size: 17px;

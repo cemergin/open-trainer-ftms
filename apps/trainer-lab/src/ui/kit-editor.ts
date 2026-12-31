@@ -33,8 +33,8 @@ function preview(kit: RiderKit): void {
       ctx.fillStyle = color;
       ctx.fillRect(Math.round(x), Math.round(y), Math.ceil(w), Math.ceil(h));
     },
-    80,
-    266,
+    90,
+    261,
     8,
     kit,
     0.65,

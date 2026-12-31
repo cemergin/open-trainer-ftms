@@ -1,6 +1,7 @@
 import { circuitMeters, racingLine, pickupSpacing, rivalGap, rivals } from "../arcade";
 import { rivalKits, type RiderKit } from "../rider-kit";
 import { drawSkyline } from "./skyline";
+import { glimmer } from "./glimmer";
 import { cameo } from "./cameos";
 import type { City } from "./circuit-map";
 import { cyclist } from "./cyclist";
@@ -23,6 +24,7 @@ function noise(i: number): number {
 export interface Frame {
   meters: number;
   elapsed: number;
+  ambient?: number;
   city: City;
   still: boolean;
   phase: number;
@@ -141,11 +143,9 @@ export function createScene(canvas: HTMLCanvasElement): (frame: Frame) => void {
       cache?.drawImage(canvas, 0, 0);
     } else ctx.drawImage(backdrop, 0, 0, W, horizon);
     if (frame.still) return;
-    for (let i = 0; i < 25; i++) {
-      const x = (noise(i) * W + frame.elapsed * 3) % W;
-      rect(x, 83 + noise(i + 5) * 13, 5, 1, "#fffacd88");
-    }
-    cameo(rect, frame.city, frame.elapsed);
+    const time = frame.ambient ?? frame.elapsed;
+    glimmer(rect, time, frame.city);
+    cameo(rect, frame.city, time);
   }
   function gems(frame: Frame, { project }: View): void {
     const next = Math.floor(frame.meters / pickupSpacing) + 1;
@@ -290,8 +290,9 @@ export function createScene(canvas: HTMLCanvasElement): (frame: Frame) => void {
   return (frame) => {
     background(frame);
     const view = projection(frame.city, frame.meters);
-    drawRoad(rect, view);
-    roadside(rect, view, frame.city);
+    const time = frame.still ? 0 : (frame.ambient ?? frame.elapsed);
+    drawRoad(rect, view, time);
+    roadside(rect, view, frame.city, time);
     objects(frame, view);
   };
 }

@@ -405,7 +405,7 @@ function render(): void {
   text(
     "target-help",
     ui.watts.value.trim() === ""
-      ? `Auto · ${automaticTarget()} W reference. Adjust intensity as you ride.`
+      ? `Auto sets 100% intensity to ${automaticTarget()} W.`
       : "Your reference sets power at 100% intensity.",
   );
   byId("clear-custom").hidden = byId("custom-workout").hidden = !training.customWorkout;
@@ -461,6 +461,19 @@ function renderProfile(
     );
     const peakPower = Math.max(...powers.flatMap(({ start, end }) => [start, end]));
     const max = Math.max(100, peakPower);
+    const opening = workout.steps[0];
+    text("opening-label", erg ? "STARTING POWER" : "FIRST EFFORT");
+    text("opening-value", erg ? `${powers[0]?.start} W` : (opening?.name ?? "Ride"));
+    const timedPower = erg && workout.seconds !== null;
+    text("peak-label", timedPower ? "PEAK POWER" : "DURATION");
+    text(
+      "peak-value",
+      timedPower
+        ? `${peakPower} W`
+        : workout.seconds === null
+          ? "Open"
+          : formatTime(workout.seconds),
+    );
     text(
       "preview-stats",
       erg ? `${powers[0]?.start} W start · ${peakPower} W peak` : "Follow the cadence cues",
@@ -476,6 +489,9 @@ function renderProfile(
       if (erg && power.start !== power.end)
         bar.style.clipPath = `polygon(0 ${100 - (100 * power.start) / peak}%, 100% ${100 - (100 * power.end) / peak}%, 100% 100%, 0 100%)`;
       bar.title = `${step.name}${erg ? `: ${labels[i]}` : ""}${Number.isFinite(step.seconds) ? ` · ${formatTime(step.seconds)}` : ""}`;
+      const caption = document.createElement("span");
+      caption.textContent = erg ? (labels[i] ?? "") : step.name;
+      if (!erg || Math.min(power.start, power.end) / max >= 0.28) bar.append(caption);
       ui.profile.append(bar);
     });
     const marker = document.createElement("span");
@@ -553,6 +569,7 @@ function renderSavedRides(active: boolean): void {
   );
   if (key !== historyKey) {
     historyKey = key;
+    text("history-count", String(historyRecords.length));
     renderRideHistory(byId("ride-history"), historyRecords, downloadRide, training);
     training.refreshStorage();
   }
@@ -596,6 +613,10 @@ function renderSummary(ended: boolean): void {
   );
 }
 
+byId("history-link").addEventListener("click", () => {
+  byId("history", HTMLDetailsElement).open = true;
+  byId("history-title").focus();
+});
 byId("review-result").addEventListener("click", () => {
   if (previousRecord) training.analyze(previousRecord);
 });

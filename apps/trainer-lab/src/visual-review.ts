@@ -55,7 +55,7 @@ function poses(): void {
         ctx.fillStyle = c;
         ctx.fillRect(Math.round(x), Math.round(y), Math.ceil(w), Math.ceil(h));
       },
-      64,
+      68,
       198,
       6,
       defaultKit,

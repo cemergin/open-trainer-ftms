@@ -39,6 +39,8 @@ History and recovery describe browser-local storage plainly. The last 100 rides 
 
 ## Layout and motion
 
+Before a ride, Dashboard previews the effort profile and Arcade shows the course. Live gauges and race standings appear once the session starts. The four Spice radio choices include a plain profile and one, two or three peppers. Short selection animations respect reduced motion. Past rides uses native disclosures for the list and for each ride, keeping the date, duration, average power and distance visible in the collapsed row.
+
 Setup uses a compact masthead so the connection controls and workout dashboard appear sooner. Desktop places workout selection beside the dashboard. Active riding hides setup and uses two columns for power and guidance at widths of over 920 px, keeping interval progress and ride controls visible. The responsive fallback stacks panels on narrow screens; it is not a claim of phone Bluetooth support or completed mobile validation.
 
 Hover and press feedback uses short tokenized transitions. The live badge breathes softly; only the current interval shimmers, and only while the ride status is live. Arcade uses a 1920 × 864 pixel canvas with a shared sample-based scoring model. Distance scrolls the road and cadence moves the legs. The Dashboard view skips canvas rendering. Both views share the same workout and control state. The gauge pairs blue/below, lime/on-target, and amber/above with explicit text; the on-target range is within 5 W or 5% of target, whichever is greater. None of the motion carries essential information. `prefers-reduced-motion: reduce` disables interpolation and continuous animation while keeping the current race position visible.
@@ -50,6 +52,10 @@ Keep HTML state classes tied to actual application state. Keep numeric wattage r
 The Lab shares the desktop visual language while exposing a denser diagnostic view: power/cadence/speed and additional reported fields, freshness, a recent telemetry chart, capabilities/ranges, separate connection/control/activity states, manual ERG/resistance/simulation controls, and packet/session history. Missing fields display a dash. Stale values are labeled as the last received packet, not presented as live. The 80 W test sequence is visibly simulator-only; snapshot and log exports support troubleshooting.
 
 ## Rider kit
+
+The chase view uses a road bike model in millimetres, with a 995 mm wheelbase, 338 mm wheel radius and 172.5 mm cranks. `ui/rider-geometry.ts` solves each leg from the hip and ankle so the foot follows the spindle through the full circle. These proportions serve illustration only. The helmet and shoulder seams have a stronger outline at race scale. Each row of the race number follows the jersey taper and shoulder sway.
+
+`ui/glimmer.ts` draws moving light over the cached skyline. `ui/road-verge.ts` draws surf, paving and planting outside the projected curbs. A separate preview clock lets the landscape move with the rider stationary. Pausing stops the animation, and switching to Dashboard cancels the frame loop.
 
 The kit editor uses native radio groups and a number field. Draft changes stay in the dialog until Save rider. The editor and chase scene share the exact pixel renderer in `ui/cyclist.ts`. Keep player and rival numbers unique. The service in `services/kit-storage.ts` validates each palette and bib independently of ride history and checkpoints. The editor stays off the active ride screen so riders can always reach Pause and End.
 

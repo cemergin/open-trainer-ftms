@@ -11,6 +11,12 @@ export function renderRideHistory(
     remove: (record: RideRecord) => void;
   },
 ): void {
+  const expanded = new Set(
+    Array.from(
+      container.querySelectorAll<HTMLDetailsElement>("details[open]"),
+      (row) => row.dataset.startedAt,
+    ),
+  );
   container.replaceChildren();
   if (!records.length) {
     const empty = document.createElement("p");
@@ -20,9 +26,12 @@ export function renderRideHistory(
     return;
   }
   for (const record of records) {
-    const row = document.createElement("article");
+    const row = document.createElement("details");
+    row.dataset.startedAt = record.startedAt;
+    row.open = expanded.has(record.startedAt);
+    const summary = document.createElement("summary");
     row.className = "history-row";
-    const name = document.createElement("div");
+    const name = document.createElement("span");
     const title = document.createElement("strong");
     title.textContent = `${record.simulator ? "Demo · " : ""}${record.name}`;
     const date = document.createElement("small");
@@ -76,9 +85,30 @@ export function renderRideHistory(
           }, 5000);
         }
       });
+      row.addEventListener("toggle", () => {
+        if (!row.open) {
+          confirmUntil = 0;
+          remove.textContent = "Delete";
+        }
+      });
       buttons.append(remove);
     }
-    row.append(name, duration, power, buttons);
+    summary.append(name, duration, power);
+    const detail = document.createElement("div");
+    detail.className = "history-detail";
+    const stats = document.createElement("span");
+    stats.textContent = [
+      record.controlMode?.toUpperCase(),
+      record.routeId,
+      record.intensity !== undefined && record.controlMode === "erg"
+        ? `${record.intensity}% intensity`
+        : null,
+      record.workKj.toFixed(1) + " kJ",
+    ]
+      .filter(Boolean)
+      .join(" · ");
+    detail.append(stats, buttons);
+    row.append(summary, detail);
     container.append(row);
   }
 }

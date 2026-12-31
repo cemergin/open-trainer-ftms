@@ -149,7 +149,23 @@ h2,
 }
 body:not(.riding)
   :is(.secondary-metrics, .live-chart-panel, .coaching-strip, #wake-status, .up-next),
-body.arcade:not(.riding) :is(.ride-feedback, .main-metrics),
+body:not(.riding)
+  :is(
+    .ride-feedback,
+    .main-metrics,
+    .panel-top,
+    .hud,
+    .lap-track,
+    #map,
+    .ride-bottom,
+    #workout-duration
+  ),
+body:not(.riding).arcade .profile-axis,
+body:not(.riding, .arcade) .profile-heading,
+body:is(.arcade, .riding) .workout-outline,
+body.riding :is(#preview-stats, .feedback-top > div:first-child .metric-label),
+body.riding .ride-feedback[data-band="pocket"] #feedback-guidance,
+body.riding #up-next-countdown,
 body:not(.arcade) .circuit,
 body.riding .setup-panel,
 body.ended .setup-panel,
@@ -158,9 +174,64 @@ body.ended .ride-bottom,
 body.ended .switch {
   display: none;
 }
-body:not(.arcade, .riding) .workout-profile {
-  height: 100px;
+body:not(.riding) .minimap {
+  width: auto;
+  padding: 4px 10px;
+  border: 0;
 }
+.workout-outline {
+  display: flex;
+  gap: 10%;
+  margin: 38px 0 26px;
+  overflow-wrap: anywhere;
+}
+.workout-outline strong {
+  display: block;
+  font: 700 clamp(24px, 4vw, 60px) var(--font-instrument);
+  letter-spacing: -0.05em;
+}
+.workout-outline div:last-child strong {
+  color: var(--color-accent);
+}
+body:not(.arcade, .riding) .ride-heading h2 {
+  font-size: clamp(28px, 4vw, 56px);
+}
+body:not(.arcade, .riding) .workout-profile {
+  height: clamp(155px, 29vh, 255px);
+  background: repeating-linear-gradient(
+    to top,
+    transparent 0 calc(25% - 1px),
+    var(--color-border) calc(25% - 1px) 25%
+  );
+}
+body:not(.arcade, .riding) .ride-actions {
+  margin-top: 28px;
+}
+.profile-block span {
+  display: none;
+}
+body:not(.arcade, .riding) .profile-block {
+  container-type: size;
+}
+@container (min-width:112px) and (min-height:40px) {
+  body:not(.riding, .arcade) .profile-block span {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    display: block;
+    padding: 10px;
+    color: var(--color-ink);
+    font: 600 13px var(--font-mono);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
+  }
+}
+body.riding .ride-panel:has(.up-next[data-soon="true"]:not([hidden])) #remaining {
+  color: var(--color-accent);
+}
+
 body.ended .header-right {
   grid-column: 3;
 }
@@ -296,22 +367,18 @@ body:not(.riding) #rider-bib {
 .setup-panel :focus-visible {
   outline-color: var(--color-ink);
 }
-.setup-panel h2:after {
-  content: "";
-  display: inline-block;
-  width: 8px;
-  height: 0.7em;
-  transform: skew(-19deg);
-  background: var(--color-ink);
-  box-shadow:
-    10px 0 var(--color-ribbon),
-    20px 0 #a399c6;
-  margin-inline: 16px 24px;
-  float: right;
+.setup-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
 }
-
+#edit-current {
+  color: var(--color-text-secondary);
+  font-size: 12px;
+}
 .setup-panel h2 {
-  margin: 0 0 12px;
+  margin: 0;
   font-size: 26px;
 }
 #workout-options,
@@ -326,7 +393,8 @@ body:not(.riding) #rider-bib {
   margin: 0;
   padding: 7px 10px;
   gap: 10px;
-  background: var(--color-surface-raised);
+  border-color: transparent;
+  background: transparent;
 }
 .workout-option strong {
   font-weight: 600;
@@ -350,7 +418,9 @@ body:not(.riding) #rider-bib {
   color: var(--color-accent);
 }
 .setup-settings {
-  margin-top: 15px;
+  padding-top: 14px;
+  border-top: 1px solid var(--color-border);
+  margin-top: 10px;
 }
 .settings-row {
   justify-content: stretch;
@@ -380,40 +450,116 @@ body:not(.riding) #rider-bib {
   margin: 6px 0 0;
 }
 .spice-setting {
-  margin: 12px 0;
-  padding: 10px 12px;
-  display: grid;
-  grid-template-columns: 1fr auto;
+  margin: 12px 0 14px;
+}
+.spice-heading,
+#spice-shuffle,
+.spice-controls label,
+.spice-controls span {
+  display: flex;
   align-items: center;
+  justify-content: center;
 }
 .spice-heading {
-  justify-content: start;
-  font-size: 14px;
+  justify-content: space-between;
+  min-height: 30px;
+  font-size: 15px;
 }
-.spice-heading label {
-  min-height: 36px;
+#spice-shuffle {
+  gap: 5px;
+  background: none;
+  border: 0;
+  padding: 4px 0 4px 8px;
+  color: var(--color-text);
+  font: 600 12px var(--font-body);
 }
 #spice-index {
-  font-size: 10px;
+  font: 11px var(--font-mono);
+  color: var(--color-text-muted);
+  margin-right: 6px;
+}
+#spice-shuffle:hover {
+  text-decoration: underline;
 }
 .spice-controls {
-  flex-wrap: nowrap;
-  grid-column: 2;
-  grid-row: 1;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  padding: 3px;
+  gap: 3px;
+  border-radius: var(--radius-control);
+  background: var(--color-surface-inset);
 }
-.spice-controls select,
-.spice-controls button {
-  font-size: 12px;
-  min-width: 0;
-  padding: 6px 8px;
-  min-height: 34px;
+.spice-controls label {
+  cursor: pointer;
+  border-radius: var(--radius-control);
+  flex-direction: column;
+  font: 600 12px var(--font-body);
+  min-height: 50px;
 }
-#spice-help {
-  grid-column: 1/-1;
+.spice-controls span {
+  height: 26px;
+  color: var(--color-text-muted);
+}
+.spice-controls svg {
+  width: 23px;
+  height: 23px;
+}
+.spice-controls svg + svg {
+  margin-left: -9px;
+}
+.spice-controls label:has(#spice-mild) span {
+  color: var(--color-spice-mild);
+}
+.spice-controls label:has(#spice-spicy) span {
+  color: var(--color-spice-spicy);
+}
+.spice-controls label:has(#spice-hot) span {
+  color: var(--color-spice-hot);
+}
+.spice-controls label:hover {
+  background: var(--color-paper);
+}
+.spice-controls label:has(:checked) {
+  background: var(--color-surface-hover);
+  box-shadow: 0 1px 3px #170e2022;
+}
+.spice-controls label:has(:focus-visible) {
+  outline: 2px solid var(--color-ink);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .spice-controls input:checked + span svg {
+    animation: pepper-pop 0.42s ease-out;
+  }
+  .spice-controls input:checked + span svg:nth-child(2) {
+    animation-delay: 55ms;
+  }
+  .spice-controls input:checked + span svg:nth-child(3) {
+    animation-delay: 110ms;
+  }
+  #spice-shuffle:hover svg {
+    transform: rotate(-12deg);
+  }
+  body:not(.riding) .profile-block {
+    transform-origin: bottom;
+    animation: profile-rise 0.25s ease-out;
+  }
+}
+@keyframes pepper-pop {
+  35% {
+    transform: translateY(-4px) rotate(-15deg) scale(1.18);
+  }
+  70% {
+    transform: rotate(7deg);
+  }
+}
+@keyframes profile-rise {
+  from {
+    transform: scaleY(0.7);
+  }
 }
 .mode-controls {
-  margin: 0;
-  gap: 6px;
+  margin: 12px 0 0;
+  gap: 0;
 }
 .mode-controls > label {
   grid-template-columns: auto 1fr;
@@ -613,7 +759,6 @@ body.riding .live-chart-panel svg {
     padding: 4px;
   }
   #workout-duration,
-  .ride-actions span,
   #spice-index {
     display: none;
   }
@@ -634,42 +779,6 @@ body.riding.arcade .up-next > div {
 body.riding.arcade .up-next > div > * {
   margin: 0;
 }
-#spice-toggle {
-  margin: 0;
-  appearance: none;
-  width: 32px;
-  height: 19px;
-  border-radius: 100px;
-  background: var(--color-border-strong);
-  cursor: pointer;
-  padding: 3px;
-}
-#spice-toggle:before {
-  content: "";
-  display: block;
-  width: 13px;
-  height: 13px;
-  border-radius: 50%;
-  background: white;
-  transition: transform 0.15s;
-}
-#spice-toggle:checked {
-  background: var(--spice-color);
-}
-#spice-toggle:checked:before {
-  background: white;
-  transform: translateX(13px);
-}
-#spice-toggle:disabled {
-  cursor: default;
-  opacity: 0.5;
-}
-#spice-setting[data-active="true"] {
-  background: color-mix(in srgb, var(--spice-color) 7%, var(--color-surface-inset));
-}
-#spice-setting[data-active="false"] #spice-index {
-  color: var(--color-text-muted);
-}
 @media (min-width: 921px) and (max-height: 790px) {
   .masthead {
     height: 54px;
@@ -689,9 +798,7 @@ body.riding.arcade .up-next > div > * {
   .ride-heading h2 {
     font-size: 24px;
   }
-  body:not(.riding) .profile-axis {
-    display: none;
-  }
+
   .profile-heading {
     margin: 10px 0 4px;
   }
@@ -702,7 +809,7 @@ body.riding.arcade .up-next > div > * {
     margin-top: 10px;
   }
   body.arcade:not(.riding) #street {
-    max-height: calc(100vh - 375px);
+    max-height: calc(100vh - 350px);
     min-height: 250px;
     object-fit: cover;
     object-position: 50% 78%;
@@ -734,12 +841,6 @@ body.riding.arcade .up-next > div > * {
     margin-top: 10px;
   }
 }
-@media (max-width: 1100px) {
-  #spice-index {
-    display: none;
-  }
-}
-
 #boost {
   position: absolute;
   right: 0;

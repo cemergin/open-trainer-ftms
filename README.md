@@ -53,7 +53,7 @@ Set reference watts once, then adjust the workout using **50–150% intensity**,
 
 ### Season to taste
 
-Choose a **Spice** level for a timed ERG preset:
+Select **Classic** for the original timed ERG preset, or pick a pepper level in **Spice** to remix it.
 
 - **Mild** smooths the changes.
 - **Spicy** adds a balanced mix of hills, ramps, peaks, and recoveries.
@@ -88,6 +88,8 @@ Rolling hills and Mountain climb are power profiles. Choose **Terrain** under **
 **Escape** pauses an active ride outside fullscreen and form fields. **End ride** sends Stop and saves the partial ride. Pauses do not count toward activity time. The app cannot command a disconnected trainer or guarantee physical resistance release without an acknowledged Stop.
 
 ## Sensors, saved rides, and recovery
+
+Expand **Past rides** to see your saved sessions. Open a ride for its training details, analysis, FIT and CSV exports, or deletion. Multiple rides can stay open together.
 
 Pair separate standard Bluetooth **Heart Rate**, **Cycling Speed and Cadence** (crank cadence), or **Cycling Power** sensors. Choose trainer, external, or no source independently for each metric. Stale external values remain missing instead of silently switching sources. Demo and physical sources cannot be mixed within a session.
 

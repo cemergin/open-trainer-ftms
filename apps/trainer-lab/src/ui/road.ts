@@ -1,3 +1,4 @@
+import { vergeAccents, vergeRow } from "./road-verge";
 import type { City } from "./circuit-map";
 import { drawWestProp } from "./roadside-west";
 import { drawEastProp } from "./roadside-east";
@@ -91,51 +92,6 @@ export interface View {
   meters: number;
 }
 
-// Keep highlights broken up. Continuous high-contrast stripes strobe at speed.
-function verge(p: Paint, t: Road, y: number, d: number, s: number): void {
-  const coast = t.surface === "coast";
-  const sand = coast || t.surface === "desert";
-  const water = coast && y < 111;
-  p(0, y, 480, 0.5, water ? "#469ac3" : t.shoulder);
-  const wave = Math.sin(y * 2.7);
-  if (water) {
-    const shore = 109 + wave;
-    if (y > shore) p(0, y, 480, 0.5, "#ffdec3");
-  }
-  if (s < 0.08) return;
-  const seed = Math.floor(d * 1.6);
-  const shimmer = (1 + Math.sin(seed * 83)) * 208;
-  const hue = water ? "#ffdfb7" : t.verge;
-  p(shimmer, y, 40 * s, 0.5, hue + "99");
-  p(460 - shimmer, y, 24 * s, 0.5, hue + "88");
-  if (sand && !water) {
-    const drift = 80 + Math.sin(d / 8) * 55;
-    p(0, y, drift, 0.5, hue + "5c");
-    p(420 - drift / 2, y, 75 + drift / 2, 0.5, hue + "69");
-  }
-}
-
-// Reflections on wet roads, raised canal paths and small pools of light.
-function shoulder(p: Paint, t: Road, c: number, y: number, s: number, d: number): void {
-  const wet = t.surface === "night" || t.surface === "canal";
-  const offset = Math.sin(Math.floor(d * 3) * 17) * 7;
-  for (const side of [-1, 1]) {
-    const edge = c + s * side * 201;
-    const light = t.trim;
-    const outside = (from: number, w: number, ink: string): void =>
-      p(edge + (side === 1 ? from : -from - w) * s, y, w * s, 0.5, ink);
-    outside(0, 19, "#17122e45");
-    outside(0, 2.5, "#ffeddb80");
-    if (wet) {
-      outside(19, 4, "#100e2b");
-      outside(23, 1.5, "#ffdda68f");
-      outside(30 + offset, 7, light + "5f");
-      outside(46 - offset, 13, light + "31");
-      outside(72 + offset * 2, 15, "#fff4ed18");
-    }
-  }
-}
-
 function pavement(p: Paint, t: Road, c: number, y: number, h: number, s: number, d: number): void {
   const band = Math.floor(d / 3);
   const light = "#fff0cf";
@@ -169,17 +125,16 @@ function pavement(p: Paint, t: Road, c: number, y: number, h: number, s: number,
   }
 }
 
-export function drawRoad(p: Paint, view: View): void {
+export function drawRoad(p: Paint, view: View, time = 0): void {
   for (let y = horizon; y < 216; y += 0.5) {
     // Sample the center of each half-unit scanline.
     const [middle, scale, distance] = view.row(y + 0.25);
-    verge(p, view.track, y, distance, scale);
-    if (scale > 0.12) shoulder(p, view.track, middle, y, scale, distance);
+    vergeRow(p, view.track, y, middle, scale, distance, time);
     pavement(p, view.track, middle, y, scale * 182, scale, distance);
   }
 }
 
-export function roadside(p: Paint, view: View, city: City): void {
+export function roadside(p: Paint, view: View, city: City, time = 0): void {
   const spacing = 10;
   const first = Math.floor(view.meters / spacing);
   for (let i = 10; i >= -1; i--) {
@@ -198,5 +153,6 @@ export function roadside(p: Paint, view: View, city: City): void {
       sprite(-9, 0, 19, 1.5, "#141333a6");
       view.track.props(sprite, city, index, side);
     }
+    vergeAccents(p, view, index * spacing, time);
   }
 }

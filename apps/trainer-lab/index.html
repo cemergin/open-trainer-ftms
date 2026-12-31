@@ -273,6 +273,15 @@
                 >
               </figcaption>
             </figure>
+            <div class="workout-outline">
+              <div>
+                <span class="metric-label" id="opening-label"></span
+                ><strong id="opening-value"></strong>
+              </div>
+              <div>
+                <span class="metric-label" id="peak-label"></span><strong id="peak-value"></strong>
+              </div>
+            </div>
             <div class="profile-heading">
               <span class="metric-label">WORKOUT PROFILE</span><span id="preview-stats"></span
               ><span id="workout-duration">30 MIN · ERG WORKOUT</span>
@@ -302,7 +311,10 @@
           </section>
 
           <aside class="setup-panel">
-            <h2>Choose a ride</h2>
+            <div class="setup-heading">
+              <h2>Choose a ride</h2>
+              <button id="edit-current" class="text-button" disabled>Edit workout</button>
+            </div>
             <fieldset id="workout-options">
               <legend class="sr-only">Choose a workout</legend>
             </fieldset>
@@ -337,36 +349,101 @@
               Your starting point at 100%. Leave Auto on, or choose watts once and adjust workout
               intensity as you ride.
             </p>
-            <div id="spice-setting" class="spice-setting" data-active="false">
+            <div id="spice-setting" class="spice-setting">
+              <svg aria-hidden="true" width="0" height="0" style="position: absolute">
+                <symbol id="chilli" viewBox="0 0 24 24">
+                  <path d="M2 20C11 16 8 5 16 5Q22 6 20 12C17 20 7 23 2 20Z" fill="currentColor" />
+                  <path
+                    d="M11 13Q12 9 14 9"
+                    fill="none"
+                    stroke="#fff"
+                    stroke-width="1.5"
+                    stroke-linecap="round"
+                  />
+                  <path
+                    d="M13 6Q16 4 18 5Q19 1 23 2L22 4Q20 3 20 6Q23 8 20 11L18 8L16 9L16 7Z"
+                    fill="#6d993e"
+                  />
+                </symbol>
+              </svg>
               <div class="spice-heading">
-                <label
-                  ><input
-                    id="spice-toggle"
-                    type="checkbox"
-                    aria-describedby="spice-help"
-                  />Spice</label
-                >
-                <span id="spice-index">Classic</span>
-              </div>
-              <p id="spice-help">Different hills, peaks, and recoveries. Same ride length.</p>
-              <div class="spice-controls">
-                <label for="spice-level" class="sr-only">Season to taste</label>
-                <select id="spice-level" aria-describedby="spice-help" disabled>
-                  <option value="classic">Classic</option>
-                  <option value="mild">Mild</option>
-                  <option value="spicy" selected>Spicy</option>
-                  <option value="hot">Hot</option>
-                </select>
+                <strong id="spice-label">Spice</strong>
                 <button
                   id="spice-shuffle"
-                  class="button subtle"
                   type="button"
-                  disabled
                   aria-label="Shuffle workout variation"
+                  hidden
                 >
-                  ↻ Shuffle
+                  <span id="spice-index"></span>
+                  <svg
+                    viewBox="0 0 24 24"
+                    width="17"
+                    height="17"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M2 5h3c6 0 7 14 13 14h4m-4-4 4 4-4 4M2 19h3q3 0 5-4m4-6q2-4 4-4h4m-4-4 4 4-4 4"
+                    /></svg
+                  >Shuffle
                 </button>
               </div>
+              <div
+                class="spice-controls"
+                role="radiogroup"
+                aria-labelledby="spice-label"
+                aria-describedby="spice-help"
+              >
+                <label
+                  ><input
+                    type="radio"
+                    name="spice"
+                    id="spice-classic"
+                    value="classic"
+                    class="sr-only"
+                    checked
+                  /><span aria-hidden="true"
+                    ><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M2 16L7 9H17L22 16" /></svg></span
+                  >Classic</label
+                ><label
+                  ><input
+                    type="radio"
+                    name="spice"
+                    id="spice-mild"
+                    value="mild"
+                    class="sr-only"
+                  /><span aria-hidden="true"
+                    ><svg viewBox="0 0 24 24"><use href="#chilli" /></svg></span
+                  >Mild</label
+                ><label
+                  ><input
+                    type="radio"
+                    name="spice"
+                    id="spice-spicy"
+                    value="spicy"
+                    class="sr-only"
+                  /><span aria-hidden="true"
+                    ><svg viewBox="0 0 24 24"><use href="#chilli" /></svg
+                    ><svg viewBox="0 0 24 24"><use href="#chilli" /></svg></span
+                  >Spicy</label
+                ><label
+                  ><input
+                    type="radio"
+                    name="spice"
+                    id="spice-hot"
+                    value="hot"
+                    class="sr-only"
+                  /><span aria-hidden="true"
+                    ><svg viewBox="0 0 24 24"><use href="#chilli" /></svg
+                    ><svg viewBox="0 0 24 24"><use href="#chilli" /></svg
+                    ><svg viewBox="0 0 24 24"><use href="#chilli" /></svg></span
+                  >Hot</label
+                >
+              </div>
+              <p id="spice-help" aria-live="polite"></p>
             </div>
             <div class="mode-controls">
               <label
@@ -391,8 +468,7 @@
               <p id="mode-help" class="mode-help"></p>
               <p id="custom-workout">Choose a favorite or build your own.</p>
               <div class="tool-actions">
-                <button id="clear-custom" class="button subtle">Use preset</button
-                ><button id="edit-current" class="button subtle" disabled>Edit workout</button>
+                <button id="clear-custom" class="button subtle">Use preset</button>
               </div>
             </div>
           </aside>
@@ -470,18 +546,14 @@
             ><button id="new-ride" class="button primary" hidden>Another ride →</button>
           </div>
         </section>
-        <section class="history-panel" aria-labelledby="history-title">
+        <details id="history" class="history-panel tool-panel">
+          <summary id="history-title">Past rides <span id="history-count"></span></summary>
           <div class="history-heading">
-            <div>
-              <p class="eyebrow">YOUR TIME ON THE BIKE</p>
-              <h2 id="history-title">Past rides</h2>
-            </div>
+            <p class="history-note">
+              Up to 100 rides stay in this browser. Export a backup before clearing browser data.
+            </p>
             <button id="export-data" class="button subtle">Export ride backup ↓</button>
           </div>
-          <p class="history-note">
-            Up to 100 rides, saved in this browser. No account, cloud upload, or cookies. Browser
-            data can be cleared by your browser; export a backup to keep it.
-          </p>
           <details class="help">
             <summary>Manage local ride data</summary>
             <p id="storage-detail"></p>
@@ -496,7 +568,7 @@
             </p>
           </details>
           <div id="ride-history" class="ride-history"></div>
-        </section>
+        </details>
         <details class="help">
           <summary>First ride? Here’s the setup.</summary>
           <ol>
@@ -530,7 +602,8 @@
       </main>
       <footer>
         <span>OPEN TRAINER <span class="muted">/ Built for the ride.</span></span
-        ><a href="#history-title">Past rides ↓</a><span class="muted">NO CLOUD. JUST YOU.</span>
+        ><a id="history-link" href="#history-title">Past rides ↑</a
+        ><span class="muted">NO CLOUD. JUST YOU.</span>
       </footer>
     </div>
     <dialog id="kit-editor" aria-labelledby="kit-heading">

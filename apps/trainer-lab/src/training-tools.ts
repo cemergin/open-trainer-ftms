@@ -168,10 +168,10 @@ export function mountTrainingTools(callbacks: {
           !supportsMode(trainer?.capabilities.current, option.value as RideControlMode);
       byId("mode-help").textContent =
         mode.value === "erg"
-          ? "Trainer holds your target power as you pedal. Shift less, find a steady cadence."
+          ? "Your trainer adjusts resistance to hold target power."
           : mode.value === "resistance"
-            ? "You control a fixed resistance level. Shift gears and change cadence to find your effort."
-            : "Trainer follows the route grade. Shift gears as the road rises. Distance uses trainer speed.";
+            ? "Set resistance, then shift gears to change effort."
+            : "Shift with the gradient. Trainer speed sets distance.";
       const terrain = mode.value === "terrain";
       byId("terrain-setup").hidden = !terrain;
       byId("terrain-progress").hidden = !terrain;
