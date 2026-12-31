@@ -7,11 +7,12 @@ import { createWebBluetoothTrainer } from "@open-trainer/ftms/web-bluetooth";
 const mock: Trainer = createMockTrainer();
 const connectionLabel = mapState(mock.connection, (state) => state.toUpperCase());
 const encodedPower = targetPowerCommand(200);
-const unsubscribeStatus = mock.machineStatusEvents.subscribe((status: MachineStatus) => {
+function handleStatus(status: MachineStatus): void {
   if (status.kind === "control-permission-lost") {
     console.warn(FTMS_ERROR_CODE.commandDesynchronized);
   }
-});
+}
+const unsubscribeStatus = mock.machineStatusEvents.subscribe(handleStatus);
 
 declare const customTransport: FtmsTransport;
 const custom: Trainer = createTrainer(customTransport);

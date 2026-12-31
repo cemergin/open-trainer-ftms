@@ -50,7 +50,7 @@ export function liveChartData(
     power: linePath(recent, "watts", start, powerMax),
     heartRate: linePath(recent, "heartRate", start, heartRateMax),
     target: erg ? linePath(recent, "target", start, powerMax) : "",
-    latestPower: fresh ? (last.watts ?? null) : null,
+    latestPower: fresh ? last.watts : null,
     latestHeartRate: fresh ? (last.heartRate ?? null) : null,
   };
 }
