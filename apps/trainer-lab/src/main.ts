@@ -1,3 +1,6 @@
+import { EffortGrace } from "./effort";
+import { referenceFor } from "./ride-plan";
+import { mountRecap } from "./ui/recap";
 import { mountTrainingTools } from "./training-tools";
 import { supportsMode, usablePowerRange } from "./ride-control";
 import { Ride, type RideStatus, type RideRecord } from "./ride";
@@ -6,7 +9,6 @@ import {
   currentStep,
   formatTime,
   trainerWatts,
-  suggestedTarget,
   WORKOUT_OPTIONS,
   type WorkoutMode,
   type Workout,
@@ -76,6 +78,8 @@ const supportsBluetooth = bluetoothSupported();
 byId("browser-help").hidden = supportsBluetooth;
 const spice = mountWorkoutSpice(mode, render);
 const updateArcade = mountArcade(render);
+const updateRecap = mountRecap();
+let grace = new EffortGrace();
 const training = mountTrainingTools({
   run: act,
   runRide: (operation) =>
@@ -103,6 +107,7 @@ const training = mountTrainingTools({
 });
 training.refreshStorage();
 function newRide(trainer: Trainer, simulator: boolean): Ride {
+  grace = new EffortGrace();
   return new Ride(
     trainer,
     simulator,
@@ -121,10 +126,7 @@ function mode(): WorkoutMode {
   return WORKOUT_OPTIONS.find((option) => option.id === selected)?.id ?? "endurance";
 }
 function automaticTarget(): number {
-  const previous = historyRecords.find(
-    (record) => record.completed && !record.simulator && record.averagePower !== null,
-  );
-  return suggestedTarget(mode(), previous?.averagePower ?? undefined);
+  return referenceFor(mode(), historyRecords);
 }
 function selectedWorkout(): Workout {
   if (training.customWorkout) return training.customWorkout;
@@ -243,7 +245,8 @@ function actionHint(status: RideStatus, active: boolean, connected: boolean): st
     return savedToDevice ? "Your ride is saved below." : "Download your ride below to keep it.";
   }
   if (ride?.busy) return "Waiting for the trainer…";
-  if (active) return "Esc to end · save automatically";
+  if (status === "paused") return "Paused · resume when ready";
+  if (active) return document.fullscreenElement ? "Autosave on" : "Esc to pause · autosave on";
   return connected ? "Start pedaling, then start your ride." : "Connect your trainer to begin.";
 }
 
@@ -380,10 +383,7 @@ function render(): void {
   text("control-unit", targetUnit);
   text("target", String(controlTarget));
   byId("target-detail").hidden = byId("intensity-help").hidden = controlMode !== "erg";
-  text(
-    "target-detail",
-    `Now ${target} W${workout.referenceWatts ? ` · ${Math.round((target / workout.referenceWatts) * 100)}% effort` : ""}`,
-  );
+  text("target-detail", `Target ${target} W`);
   text(
     "intensity-help",
     workout.referenceWatts
@@ -398,6 +398,7 @@ function render(): void {
     controlMode === "erg" ? target : 0,
     telemetry?.instantaneousSpeedKph,
     status === "riding",
+    status === "riding" && controlMode === "erg" && grace.update(elapsed, target),
   );
   if (controlMode !== "erg") {
     text("feedback-label", controlMode === "terrain" ? "Follow the road" : "Find your effort");
@@ -441,7 +442,7 @@ function render(): void {
     !ui.watts.checkValidity();
   ui.start.textContent = status === "paused" ? "Resume ride →" : "Start ride →";
   ui.pause.hidden = status !== "riding";
-  ui.pause.disabled = Boolean(ride?.busy);
+  ui.pause.disabled = false;
   ui.stop.hidden = !active;
   ui.stop.disabled = status === "stopping";
   ui.stop.textContent = status === "stopping" ? "Stopping…" : "■ End ride";
@@ -472,7 +473,13 @@ function render(): void {
   byId("target-help").hidden = controlMode !== "erg";
   ui.duration.disabled = status !== "ready" || mode() === "free";
   spice.update(workout, mode(), controlMode, status !== "ready", Boolean(training.customWorkout));
-  text("action-hint", actionHint(status, active, connected));
+  const invalidWatts = !ui.watts.checkValidity();
+  text(
+    "action-hint",
+    invalidWatts
+      ? "Choose 25–600 W in 5 W steps, or clear for Auto."
+      : actionHint(status, active, connected),
+  );
   text(
     "workout-duration",
     workout.seconds === null
@@ -486,15 +493,15 @@ function render(): void {
   text(
     "target-help",
     ui.watts.value.trim() === ""
-      ? `Auto · ${automaticTarget()} W at 100% intensity. Adjust as you ride.`
+      ? `Auto · ${automaticTarget()} W reference. Adjust intensity as you ride.`
       : "Your reference sets power at 100% intensity.",
   );
   byId("clear-custom").hidden = byId("custom-workout").hidden = !training.customWorkout;
   renderProfile(workout, stage.index, workoutElapsed, active);
-  renderLiveChart(ride?.samples ?? [], elapsed, controlMode, status);
+  if (active) renderLiveChart(ride?.samples ?? [], elapsed, controlMode, status);
   text("distance", `${(ride?.distanceKm ?? 0).toFixed(2)} km`);
   text("average", `${ride?.averagePower ?? "—"} W`);
-  text("work", `${Math.round(ride?.workKj ?? 0)} kJ`);
+  text("work", `${(ride?.workKj ?? 0).toFixed(1)} kJ`);
   const error =
     [
       appError,
@@ -645,8 +652,11 @@ function renderSummary(ended: boolean): void {
     document.querySelector(".history-panel")?.before(ui.summary);
   ui.summary.hidden = (!previousRecord && ride?.status !== "finished") || Boolean(ride?.active);
   ui.newRide.hidden = ride?.status !== "finished";
-  byId("download").hidden = !previousRecord;
-  if (!previousRecord) {
+  const hasRecord = previousRecord && (!ended || ride?.startedAt === previousRecord.startedAt);
+  byId("download").hidden = !hasRecord;
+  byId("review-result").hidden = !hasRecord;
+  updateRecap(ended && hasRecord ? (previousRecord ?? undefined) : undefined);
+  if (!previousRecord || !hasRecord) {
     text("summary-label", "NO RIDE DATA RECORDED");
     text("summary-title", "Ready for another try.");
     text("summary-detail", "This attempt ended before ride data was recorded.");
@@ -656,16 +666,16 @@ function renderSummary(ended: boolean): void {
   const currentRecord = ended && record.startedAt === ride?.startedAt;
   text(
     "summary-label",
-    savedToDevice
-      ? "SAVED ON THIS DEVICE"
-      : "DOWNLOAD TO KEEP THIS RIDE · BROWSER STORAGE UNAVAILABLE",
+    savedToDevice ? "SAVED ON THIS DEVICE" : "DOWNLOAD TO KEEP THIS RIDE · SAVE FAILED",
   );
   text(
     "summary-title",
     currentRecord
       ? record.simulator
-        ? "Your demo ride."
-        : "A ride worth showing up for."
+        ? "Demo results"
+        : record.completed
+          ? "Workout complete"
+          : "Ride summary"
       : "Your last saved ride",
   );
   text(
@@ -674,6 +684,9 @@ function renderSummary(ended: boolean): void {
   );
 }
 
+byId("review-result").addEventListener("click", () => {
+  if (previousRecord) training.analyze(previousRecord);
+});
 ui.connect.addEventListener("click", () => void connect(false));
 ui.demo.addEventListener("click", () => void connect(true));
 ui.disconnect.addEventListener(
@@ -826,12 +839,16 @@ document.addEventListener("keydown", (event) => {
   const currentRide = ride;
   if (
     event.key === "Escape" &&
-    currentRide?.active &&
+    currentRide?.status === "riding" &&
+    !(
+      event.target instanceof HTMLElement &&
+      event.target.closest("input,select,textarea,[contenteditable]")
+    ) &&
     !document.fullscreenElement &&
     !event.repeat
   ) {
     event.preventDefault();
-    void act(() => currentRide.finish());
+    void act(() => currentRide.pause());
   }
 });
 document.addEventListener("visibilitychange", () => {

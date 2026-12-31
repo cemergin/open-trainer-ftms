@@ -1,4 +1,4 @@
-import { pocketTolerance } from "../arcade";
+import { pocketTolerance } from "../effort";
 import { byId } from "./dom";
 
 export type PowerBand = "waiting" | "below" | "pocket" | "above";
@@ -13,6 +13,7 @@ export function powerFeedback(
   power: number | undefined,
   target: number,
   riding: boolean,
+  settling = false,
 ): PowerFeedback {
   if (!riding || power === undefined || !Number.isFinite(power) || target <= 0) {
     return {
@@ -34,16 +35,23 @@ export function powerFeedback(
       guidance: "Right on target. Keep that smooth rhythm.",
       position,
     };
+  if (settling)
+    return {
+      band: "waiting",
+      label: "ERG settling",
+      guidance: "Hold cadence while resistance adjusts.",
+      position,
+    };
   if (delta < 0)
     return {
       band: "below",
-      label: "Build a little",
-      guidance: `${Math.round(-delta)} W below target · keep pedaling smoothly.`,
+      label: "Below target",
+      guidance: `${Math.round(-delta)} W below target · hold a steady cadence.`,
       position,
     };
   return {
     band: "above",
-    label: "Ease a little",
+    label: "Above target",
     guidance: `${Math.round(delta)} W above target · let the trainer settle.`,
     position,
   };
@@ -54,8 +62,9 @@ export function renderFeedback(
   target: number,
   speed: number | undefined,
   riding: boolean,
+  settling = false,
 ): void {
-  const feedback = powerFeedback(power, target, riding);
+  const feedback = powerFeedback(power, target, riding, settling);
   const panel = byId("ride-feedback");
   panel.dataset.band = feedback.band;
   panel.style.setProperty("--power-position", `${feedback.position}%`);

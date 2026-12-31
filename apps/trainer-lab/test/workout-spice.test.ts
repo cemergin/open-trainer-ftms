@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createWorkout, type SpiceLevel, type WorkoutMode } from "../src/workout";
+import { createWorkout, currentStep, type SpiceLevel, type WorkoutMode } from "../src/workout";
 import { profileFromWorkout, workoutFromProfile } from "../src/workout-profile";
 import { SPICE_LEVEL_LABELS, spiceWorkout } from "../src/workout-spice";
 import { mountWorkoutSpice } from "../src/ui/workout-spice";
@@ -17,6 +17,37 @@ const variations = [1, 2, 3, 17, 42, 100, 999, 5000, 9999];
 const levels: SpiceLevel[] = ["mild", "spicy", "hot"];
 
 describe("preset workout variations", () => {
+  it.each([10, 12, 15, 20, 30])("ramps short and long efforts over %i minutes", (minutes) => {
+    const bookend = Math.min(300, (minutes * 60 - 300) / 2);
+    for (const mode of ["city", "intervals", "hills", "tempo", "mountain"] as const) {
+      const base = createWorkout(mode, minutes, 100);
+      const mixes = levels.map((level) => spiceWorkout(base, mode, 42, level));
+      for (const workout of [base, ...mixes]) {
+        expect(workout.steps[0]).toMatchObject({ seconds: bookend, watts: 50, endWatts: 80 });
+        expect(currentStep(workout, bookend / 2).step.watts).toBe(65);
+        expect(workout.steps.at(-1)).toMatchObject({ seconds: bookend, watts: 60, endWatts: 40 });
+        expect(currentStep(workout, minutes * 60 - bookend / 2).step.watts).toBe(50);
+        expect(workout.steps.reduce((sum, s) => sum + s.seconds, 0)).toBeCloseTo(minutes * 60);
+        if (mode === "city" || mode === "intervals") {
+          const first = currentStep(workout, bookend).step;
+          expect(first.watts).toBe(80);
+          expect(first.endWatts).toBeGreaterThan(first.watts);
+          expect(workout.steps.at(-2)?.endWatts).toBe(60);
+        }
+      }
+    }
+  });
+
+  it("keeps six, ten and fifteen city sprints at thirty minutes", () => {
+    const base = createWorkout("city", 30, 100);
+    expect(
+      levels.map(
+        (level) =>
+          spiceWorkout(base, "city", 42, level).steps.filter((s) => s.effort === "hard").length,
+      ),
+    ).toEqual([6, 10, 15]);
+  });
+
   it.each(durations)("keeps short city straights and longer bends over %i minutes", (minutes) => {
     const base = createWorkout("city", minutes, 100);
     const mixes = levels.map((level) => spiceWorkout(base, "city", 42, level));
@@ -39,7 +70,9 @@ describe("preset workout variations", () => {
         expect(bend.watts).toBeLessThan(straight.watts);
       }
     }
-    const peaks = mixes.map((w) => Math.max(...w.steps.map((s) => s.watts)));
+    const peaks = mixes.map((w) =>
+      Math.max(...w.steps.flatMap((s) => [s.watts, s.endWatts ?? s.watts])),
+    );
     const counts = mixes.map((w) => w.steps.length);
     for (const values of [peaks, counts])
       expect(values).toEqual([...new Set(values)].sort((a, b) => a - b));
@@ -144,9 +177,11 @@ describe("preset workout variations", () => {
       expect(main.map((step) => step.effort)).toEqual(
         Array.from({ length: 5 }, () => ["hard", "easy"]).flat(),
       );
-      expect(main.filter((step) => step.effort === "hard").every((step) => step.watts >= 100)).toBe(
-        true,
-      );
+      expect(
+        main
+          .filter((step) => step.effort === "hard")
+          .every((step) => (step.endWatts ?? step.watts) >= 100),
+      ).toBe(true);
       expect(
         main
           .filter((step) => step.effort === "easy")
@@ -205,7 +240,7 @@ describe("preset workout variations", () => {
     },
   );
 
-  it("preserves the original Spicy seed output when the level is omitted", () => {
+  it("matches the expected Spicy seed output when the level is omitted", () => {
     const originals = {
       recovery: [
         [100, 64, 63],
@@ -228,51 +263,51 @@ describe("preset workout variations", () => {
         [84, 98, 87],
       ],
       intervals: [
-        [84, 110, 118],
-        [64, 57, 58],
-        [95, 111, 118],
-        [81, 62, 61],
-        [85, 113, 124],
-        [98, 56, 56],
-        [83, 116, 124],
-        [72, 56, 59],
-        [68, 116, 124],
-        [70, 61, 59],
+        [63, 80, 118],
+        [49, 57, 58],
+        [70, 111, 118],
+        [61, 62, 61],
+        [63, 113, 124],
+        [72, 56, 56],
+        [62, 116, 124],
+        [55, 56, 59],
+        [52, 116, 124],
+        [53, 61, 60],
       ],
       hills: [
-        [56, 60, 84],
-        [60, 84, 119],
-        [51, 119, 60],
-        [62, 60, 60],
-        [73, 59, 93],
-        [63, 93, 125],
-        [67, 125, 59],
-        [73, 59, 59],
-        [75, 63, 84],
-        [75, 84, 112],
-        [74, 112, 63],
-        [71, 63, 63],
+        [43, 60, 84],
+        [46, 84, 119],
+        [40, 119, 60],
+        [47, 60, 60],
+        [54, 59, 93],
+        [48, 93, 125],
+        [50, 125, 59],
+        [54, 59, 59],
+        [55, 63, 84],
+        [55, 84, 112],
+        [54, 112, 63],
+        [54, 63, 60],
       ],
       mountain: [
-        [136, 76, 84],
-        [128, 84, 98],
-        [109, 98, 107],
-        [117, 107, 117],
-        [92, 117, 106],
-        [83, 106, 93],
-        [65, 93, 76],
-        [70, 76, 68],
+        [99, 76, 84],
+        [94, 84, 98],
+        [81, 98, 107],
+        [86, 107, 117],
+        [70, 117, 106],
+        [63, 106, 93],
+        [51, 93, 76],
+        [56, 76, 60],
       ],
       tempo: [
-        [92, 88, 87],
-        [69, 93, 92],
-        [104, 98, 96],
-        [88, 107, 108],
-        [92, 108, 110],
-        [107, 103, 101],
-        [91, 102, 103],
-        [78, 95, 95],
-        [79, 95, 97],
+        [68, 88, 87],
+        [53, 93, 92],
+        [77, 98, 96],
+        [66, 107, 108],
+        [69, 108, 110],
+        [79, 103, 101],
+        [68, 102, 103],
+        [59, 95, 95],
+        [61, 95, 97],
       ],
     };
     for (const mode of modes) {
@@ -343,15 +378,17 @@ function mountSpiceControls(): {
 describe("Spice level controls", () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  it("previews changes and remembers each preset's level, mix, and Off choice", () => {
+  it("applies the selected level immediately and remembers each mix when switching back from Classic", () => {
     const { controls, element, setMode, refresh } = mountSpiceControls();
     const hills = createWorkout("hills", 20, 100);
     element("level").value = "hot";
     element("level").dispatchEvent(new Event("change"));
     expect(refresh).toHaveBeenCalledOnce();
-    expect(controls.apply(hills, "hills", "erg")).toBe(hills);
-    element("toggle").checked = true;
-    element("toggle").dispatchEvent(new Event("change"));
+    expect(controls.apply(hills, "hills", "erg").spice).toEqual({
+      mode: "hills",
+      variation: 1,
+      level: "hot",
+    });
     element("shuffle").dispatchEvent(new Event("click"));
     expect(controls.apply(hills, "hills", "erg").spice).toEqual({
       mode: "hills",
@@ -362,12 +399,10 @@ describe("Spice level controls", () => {
     setMode("intervals");
     const intervals = createWorkout("intervals", 20, 100);
     controls.update(intervals, "intervals", "erg", false, false);
-    expect(element("level").value).toBe("spicy");
+    expect(element("level").value).toBe("classic");
     expect(element("toggle").checked).toBe(false);
     element("level").value = "mild";
     element("level").dispatchEvent(new Event("change"));
-    element("toggle").checked = true;
-    element("toggle").dispatchEvent(new Event("change"));
     expect(controls.apply(intervals, "intervals", "erg").spice).toEqual({
       mode: "intervals",
       variation: 1,
@@ -380,11 +415,11 @@ describe("Spice level controls", () => {
     expect(element("level").value).toBe("hot");
     expect(element("setting").dataset.level).toBe("hot");
     expect(element("index").textContent).toBe("Hot mix 2");
-    element("toggle").checked = false;
-    element("toggle").dispatchEvent(new Event("change"));
+    element("level").value = "classic";
+    element("level").dispatchEvent(new Event("change"));
     expect(controls.apply(hills, "hills", "erg")).toBe(hills);
-    element("toggle").checked = true;
-    element("toggle").dispatchEvent(new Event("change"));
+    element("level").value = "hot";
+    element("level").dispatchEvent(new Event("change"));
     expect(controls.apply(hills, "hills", "erg")).toEqual(hot);
   });
 

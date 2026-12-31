@@ -57,7 +57,7 @@ export function mountArcade(refresh: () => void): (ride: Ride | undefined) => vo
     display.city = cityForLap(city.value, race.lap);
     display.top = top;
     display.phase = reduced.matches ? 0 : Math.sin(phase);
-    display.boost = race.boostPercent > 0;
+    display.boost = current?.status === "riding" && race.boostPercent > 0;
     draw(display);
     painted = true;
     if (running && view) animation = requestAnimationFrame(tick);
@@ -98,7 +98,12 @@ export function mountArcade(refresh: () => void): (ride: Ride | undefined) => vo
     )
       return;
     const elapsed = ride?.elapsed ?? 0;
-    const next = circuit.update(ride?.samples ?? [], ride?.distanceKm ?? 0);
+    const next = circuit.update(
+      ride?.samples ?? [],
+      ride?.distanceKm ?? 0,
+      ride?.controlMode,
+      ride?.elapsed,
+    );
     const notice = changed ? "" : bonus(race, next);
     race = next;
     if (view) drawMap(elapsed, race.meters);
@@ -115,13 +120,16 @@ export function mountArcade(refresh: () => void): (ride: Ride | undefined) => vo
     byId("race-position").textContent = `P${position(elapsed, race.meters)} / 6`;
     byId("race-lap").textContent =
       `LAP ${race.lap} · ${race.estimated ? "~" : ""}${Math.floor(race.meters % circuitMeters)} M`;
+    const speed = byId("race-speed");
+    speed.hidden = !ride?.active;
+    speed.textContent = paused ? "ON HOLD" : `GAME ${race.gameSpeedKph?.toFixed(1) ?? "—"} km/h`;
     byId("race-score").textContent = `${String(race.points).padStart(5, "0")} PTS`;
     byId("lap-progress").style.width = `${(race.meters % circuitMeters) / 10}%`;
     byId("circuit-tip").textContent = ride?.active
       ? `◆ ${race.pickups} · Pedal to collect`
       : "Pedal for diamonds · +50 each";
     const bonusLabel = byId("boost");
-    bonusLabel.hidden = !ride?.active;
+    bonusLabel.hidden = !active;
     bonusLabel.textContent =
       race.boostPercent > 0
         ? `⚡ +${race.boostPercent}% SPEED`
@@ -134,7 +142,7 @@ export function mountArcade(refresh: () => void): (ride: Ride | undefined) => vo
     streak.textContent = `${race.streak}s streak · best ${race.best}s`;
     byId("race-result").textContent =
       ride?.status === "finished" && elapsed > 0
-        ? `${race.points} pts · ${race.pickups} diamonds · ${Math.floor(race.meters / circuitMeters)} laps${ride.controlMode === "erg" ? ` · ${formatTime(race.best)} best streak` : ""}`
+        ? `P${position(elapsed, race.meters)}/6 · ${race.points} pts · ${race.pickups} ${race.pickups === 1 ? "diamond" : "diamonds"} · ${(race.meters / 1000).toFixed(2)} km in game${ride.controlMode === "erg" ? ` · ${formatTime(race.best)} best streak` : ""}`
         : "";
     if (!view || !active || changed) {
       cancelAnimationFrame(animation);
@@ -148,7 +156,8 @@ export function mountArcade(refresh: () => void): (ride: Ride | undefined) => vo
         changed ||
         display.top !== top ||
         display.meters !== race.meters ||
-        display.city !== cityName)
+        display.city !== cityName ||
+        display.boost)
     )
       tick(performance.now());
   };

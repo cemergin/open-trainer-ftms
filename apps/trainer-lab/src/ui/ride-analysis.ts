@@ -30,8 +30,8 @@ export function showAnalysis(record: RideRecord, records: RideRecord[]): void {
 function renderAnalysis(record: RideRecord, compare?: RideRecord): void {
   byId("analysis-title").textContent = `${record.simulator ? "Demo · " : ""}${record.name}`;
   const ftp = byId("analysis-ftp", HTMLInputElement);
-  if (!ftp.checkValidity() || !ftp.value) return;
-  const analysis = analyzeRide(record, ftp.valueAsNumber);
+  const hasFtp = ftp.checkValidity() && Boolean(ftp.value);
+  const analysis = analyzeRide(record, hasFtp ? ftp.valueAsNumber : undefined);
   const metrics = byId("analysis-metrics");
   metrics.replaceChildren();
   const values = [
@@ -60,25 +60,30 @@ function renderAnalysis(record: RideRecord, compare?: RideRecord): void {
   }
   const zones = byId("analysis-zones");
   zones.replaceChildren();
-  analysis.zones.forEach((seconds, index) => {
-    const row = document.createElement("div");
-    row.className = "zone-row";
-    const label = document.createElement("span");
-    label.textContent = `Z${index + 1}`;
-    const track = document.createElement("div");
-    track.className = "zone-track";
-    const bar = document.createElement("i");
-    bar.style.width = `${(100 * seconds) / Math.max(1, analysis.measuredSeconds)}%`;
-    bar.dataset.zone = String(index + 1);
-    track.append(bar);
-    const value = document.createElement("span");
-    value.textContent = formatTime(Math.floor(seconds));
-    row.append(label, track, value);
-    zones.append(row);
-  });
+  if (!hasFtp)
+    zones.textContent = ftp.validity.valid
+      ? "Enter your FTP to show power zones."
+      : "Enter a whole number from 25 to 600 W.";
+  if (hasFtp)
+    analysis.zones.forEach((seconds, index) => {
+      const row = document.createElement("div");
+      row.className = "zone-row";
+      const label = document.createElement("span");
+      label.textContent = `Z${index + 1}`;
+      const track = document.createElement("div");
+      track.className = "zone-track";
+      const bar = document.createElement("i");
+      bar.style.width = `${(100 * seconds) / Math.max(1, analysis.measuredSeconds)}%`;
+      bar.dataset.zone = String(index + 1);
+      track.append(bar);
+      const value = document.createElement("span");
+      value.textContent = formatTime(Math.floor(seconds));
+      row.append(label, track, value);
+      zones.append(row);
+    });
   drawChart(record, compare);
   byId("analysis-note").textContent =
-    `${record.samples.length} samples · gaps stay empty · ${record.controlMode ?? "erg"} mode. Zones use the reference FTP above; 200 W is a placeholder, not a measured FTP.${compare ? ` Comparison: ${compare.name}, ${compare.averagePower ?? "—"} W average vs ${record.averagePower ?? "—"} W, ${formatTime(Math.floor(compare.seconds))} vs ${formatTime(Math.floor(record.seconds))}.` : ""}`;
+    `${record.samples.length} samples · gaps stay empty · ${record.controlMode ?? "erg"} mode. ${hasFtp ? `Zones based on ${ftp.value} W FTP.` : ""}${compare ? ` Comparison: ${compare.name}, ${compare.averagePower ?? "—"} W average vs ${record.averagePower ?? "—"} W, ${formatTime(Math.floor(compare.seconds))} vs ${formatTime(Math.floor(record.seconds))}.` : ""}`;
 }
 function drawChart(record: RideRecord, compare?: RideRecord): void {
   const container = byId("analysis-chart");

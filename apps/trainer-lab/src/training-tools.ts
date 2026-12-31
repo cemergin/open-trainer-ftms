@@ -63,8 +63,12 @@ export function mountTrainingTools(callbacks: {
     callbacks.refresh();
   });
   byId("edit-current").addEventListener("click", () => {
-    editor.load(currentRide?.workout ?? callbacks.selectedWorkout());
-    byId("editor-details", HTMLDetailsElement).open = true;
+    void callbacks.run(() => {
+      editor.load(currentRide?.workout ?? callbacks.selectedWorkout());
+      const panel = byId("editor-details", HTMLDetailsElement);
+      panel.open = true;
+      panel.scrollIntoView({ block: "start" });
+    });
   });
   byId("skip-interval").addEventListener(
     "click",
@@ -210,10 +214,11 @@ export function mountTrainingTools(callbacks: {
       byId("extend-interval", HTMLButtonElement).disabled = !available;
       const stage = ride?.workout ? currentStep(ride.workout, ride.workoutElapsed) : undefined;
       byId("cadence-cue").textContent = stage?.step.cadenceRpm
-        ? `Cadence cue: ${stage.step.cadenceRpm} rpm`
-        : "Find a comfortable cadence.";
+        ? `aim ${stage.step.cadenceRpm} rpm`
+        : "rpm";
       const heartRate = ride?.telemetry?.heartRateBpm;
-      byId("heart-rate").textContent = `${heartRate ?? "—"} bpm`;
+      byId("heart-rate").hidden = !ride?.active || heartRate === undefined;
+      byId("heart-rate").textContent = `♥ ${heartRate ?? "—"} bpm`;
       coach.update(ride);
       const wake = screenAwakeStatus();
       const wakeText = {

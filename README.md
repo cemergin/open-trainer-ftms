@@ -20,11 +20,11 @@ For a physical trainer, use HTTPS or localhost and a device that advertises Blue
 
 ## Sunset Circuit
 
-**Arcade** opens a pixel bike race. **Dashboard** shows the workout without the game. Switch views during a ride without pausing or changing the trainer target. Try **City sprints** with Spice on for short pushes and recovery bends. A 30-minute ride has 6 Mild, 10 Spicy or 15 Hot pushes.
+**Arcade** opens a pixel bike race. **Dashboard** shows the workout without the game. Switch views during a ride without pausing or changing the trainer target. Try **City sprints** with Spice on for short pushes and recovery bends. A 30-minute City sprints ride has 6 Mild, 10 Spicy or 15 Hot pushes.
 
 - You wear lime. Pedal to follow the racing line and collect diamonds hands-free. World tour changes scenery each kilometre between Miami, Tokyo, Istanbul and New York. Pick a single skyline to keep it through the ride. The map shows your lime dot and five rivals. Choose **Chase** or **Overhead** to swap cameras.
-- Race five virtual riders around 1 km laps. Earn one point per metre and 50 per gold diamond collected while pedaling. In ERG, every 10 consecutive seconds in the power pocket earns 100 more. After 10 seconds, hold the target for a 20% virtual speed boost. Resistance and Terrain give 1% per 10 W up to 20%.
-- If speed is missing, the game can estimate movement from power. A tilde marks this on the lap counter. Game estimates and bonuses never change the workout distance or trainer commands.
+- Race five virtual riders around 1 km laps. Earn one point per metre and 50 per gold diamond collected while pedaling. In ERG, every 10 consecutive seconds in the power pocket earns 100 more. After 10 seconds, hold the target for a 20% virtual speed boost. After a target change greater than 10%, you have five seconds to settle without losing the streak while pedaling with power. Resistance and Terrain give 1% per 10 W up to 20%.
+- ERG uses a virtual speed based on power, so changing gears at the same power gives no racing advantage. Without power it falls back to reported speed. Other modes use reported speed and estimate from power if needed. A tilde marks this on the lap counter. Game estimates and bonuses never change the workout distance or trainer commands.
 - Active time drives the race. Pausing freezes it. Checkpoints preserve the samples used to rebuild the score. The finish screen shows the result.
 
 See the [upgrade plan and hardware ride checklist](./UPGRADE.md).
@@ -48,11 +48,11 @@ Choose **15, 20, 30, 40, 45, or 60 minutes**, or take an open-ended **Free ride*
 
 Set reference watts once, then adjust the workout using **50–150% intensity**, in five-point steps. Intensity scales the whole ERG workout, including ramps; the current watt target stays visible. For example, a 100 W reference × a 125% effort × 110% intensity requests about **138 W**. Trainer ranges and increments still apply, with an app ceiling of **600 W**.
 
-**Auto** starts from a conservative preset and may lower it using a previous completed physical ride's average power. It does not measure or estimate FTP. With no ride history, the default 30-minute steady ride starts at 60 W, settles at 100 W, and cools down at 50 W. Presets are general workout patterns, not personalized training prescriptions.
+**Auto** uses the last completed real ERG ride with the same preset and a recorded reference. It remembers reductions and caps the suggestion at the preset default. It ignores warm-up averages and simulator rides. It does not measure or estimate FTP. With no ride history, the default 30-minute steady ride starts at 60 W, settles at 100 W, and cools down at 50 W. Presets are general workout patterns, not personalized training prescriptions.
 
 ### Season to taste
 
-Turn on **Spice things up** for a timed ERG preset:
+Choose a **Spice** level for a timed ERG preset:
 
 - **Mild** smooths the changes.
 - **Spicy** adds a balanced mix of hills, ramps, peaks, and recoveries.
@@ -84,7 +84,7 @@ Rolling hills and Mountain climb are power profiles. Choose **Terrain** under **
 - **Automatic pause:** reported cadence below 20 rpm starts a 20-second countdown. Pedaling at 20 rpm or more cancels it; absent cadence does not count as stopped pedaling. After pausing, choose **Resume ride** explicitly. Stale telemetry and detected browser suspension also pause the session.
 - **Keep the screen awake:** the app requests a screen wake lock during a session and displays its status. Keep the tab visible; browser support and permission still apply, and a closed computer cannot stay awake this way.
 
-**End ride**, or Escape, sends Stop and saves the partial ride. Pauses do not count toward activity time. The app cannot command a disconnected trainer or guarantee physical resistance release without an acknowledged Stop.
+**Escape** pauses an active ride outside fullscreen and form fields. **End ride** sends Stop and saves the partial ride. Pauses do not count toward activity time. The app cannot command a disconnected trainer or guarantee physical resistance release without an acknowledged Stop.
 
 ## Sensors, saved rides, and recovery
 
@@ -94,7 +94,7 @@ Rides and recovery data stay in this browser through the app's storage service. 
 
 - **Resume after an interruption:** checkpoints save every five seconds of recorded riding and on lifecycle/page-exit events. Return to the same browser and site, reconnect through the recovery card, then choose **Resume ride**. The workout, intensity, Spice mix, mode, source choices, samples, and interval edits return paused; time away is excluded. Pair external sensors again when needed.
 - **Past rides:** keep the latest **100 rides**, including partial rides. Analyze, compare, export, or delete them. Recover or archive an active checkpoint before deleting its ride. Demo records are labelled separately.
-- **Ride analysis:** review power zones against a reference FTP, peak power, cadence variation, and ERG time on target. Missing samples and gaps are excluded. Distance is estimated from trainer speed; work is mechanical kJ, not dietary calories.
+- **Ride analysis:** review peak power, cadence variation and ERG time on target. Enter your own FTP to see power zones. Missing samples and gaps are excluded. Distance is estimated from trainer speed; work is mechanical kJ, not dietary calories.
 - **Activity exports:** download CSV or FIT. FIT uses the [official Garmin JavaScript SDK](https://github.com/garmin/fit-javascript-sdk), includes measurements and lap/session/activity summaries, and uses active ride time; pause wall time is not reconstructed. Direct uploads to activity services and FIT workout exchange are not included.
 - **Backups:** **Export ride backup** saves versioned JSON with the recovery checkpoint. **Merge ride backup** validates the complete file before writing, preserves longer local records and an existing checkpoint, and reports failures without replacing saved data. Imports allow up to **20 MB and 100 rides**, subject to browser storage limits. Workout favorites are separate; export them from the studio.
 

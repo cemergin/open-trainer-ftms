@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { Circuit, type Race, inPocket, position } from "../src/arcade";
+import { Circuit, type Race, position } from "../src/arcade";
 import type { RideSample } from "../src/ride";
 import { cityForLap } from "../src/ui/circuit-map";
 import { usablePowerRange } from "../src/ride-control";
@@ -21,16 +21,9 @@ describe("Sunset Circuit", () => {
     const live = new Circuit();
     live.update(samples.slice(0, 5), 0.05);
     const race = live.update(samples, 0.1);
-    expect(race).toMatchObject({ meters: 100, points: 300, pickups: 2, streak: 10, best: 10 });
+    expect(race).toMatchObject({ meters: 60, points: 210, pickups: 1, streak: 10, best: 10 });
     expect(live.update(samples, 0.1)).toEqual(race);
     expect(new Circuit().update(samples, 0.1)).toEqual(race);
-  });
-  it("matches the displayed tolerance and excludes missing power or non-ERG samples", () => {
-    expect(inPocket(105, 100)).toBe(true);
-    expect(inPocket(189, 200)).toBe(false);
-    expect(inPocket(190, 200)).toBe(true);
-    expect(inPocket(0, 0)).toBe(false);
-    expect(inPocket(null, 100)).toBe(false);
   });
   it("breaks streaks after gaps and missed targets, keeping the best", () => {
     const ride = [
@@ -43,17 +36,64 @@ describe("Sunset Circuit", () => {
     ];
     expect(new Circuit().update(ride, 0.11)).toMatchObject({ best: 2, streak: 1 });
   });
-  it("estimates only when speed is missing, without altering logged distance", () => {
-    const samples = [
-      sample(1, { speed: null, watts: 120, distanceKm: 0 }),
-      sample(2, { speed: 0, distanceKm: 0 }),
-    ];
-    expect(new Circuit().update(samples, 0)).toMatchObject({ meters: 5, estimated: true });
-    expect(samples[0]?.distanceKm).toBe(0);
+  it("keeps ERG movement independent of trainer gearing and measured distance", () => {
+    const run = (speed: number | null, distanceKm: number): Race =>
+      new Circuit().update([sample(1, { speed, distanceKm })], distanceKm, "erg");
+    const low = run(5, 0.001);
+    expect(low).toMatchObject({ gameSpeedKph: 21.6, meters: 6, estimated: true });
+    expect(run(55, 0.015)).toEqual(low);
+    expect(run(null, 0)).toEqual(low);
+    expect(run(0, 0)).toEqual(low);
   });
+  it("calibrates the power curve and credits only the first fractional second", () => {
+    const race = (watts: number): Race => new Circuit().update([sample(0.25, { watts })], 0.02);
+    expect(race(100).meters).toBe(1.5);
+    expect(race(200).gameSpeedKph).toBeCloseTo(27.21, 2);
+    expect(race(800).gameSpeedKph).toBe(43.2);
+    expect(race(1800).gameSpeedKph).toBe(50);
+    expect(race(0).meters).toBe(0);
+    expect(new Circuit().update([], 0, "erg").gameSpeedKph).toBeNull();
+  });
+  it("falls back to wheel speed only without watts and never propels a stopped crank", () => {
+    const run = (patch: Partial<RideSample>): Race =>
+      new Circuit().update([sample(1, patch)], 0.01, "erg");
+    expect(run({ watts: null })).toMatchObject({
+      gameSpeedKph: 36,
+      meters: 10,
+      estimated: false,
+      streak: 0,
+    });
+    expect(run({ watts: null, speed: null })).toMatchObject({ gameSpeedKph: null, meters: 0 });
+    expect(run({ cadence: 0 })).toMatchObject({ gameSpeedKph: 0, meters: 0, streak: 0 });
+    expect(run({ cadence: null })).toMatchObject({ meters: 6, streak: 1 });
+    expect(run({ target: 0, watts: 0 })).toMatchObject({ meters: 0, boostPercent: 0 });
+  });
+  it("preserves earned streak through a target change without awarding unearned bonuses", () => {
+    const samples = Array.from({ length: 10 }, (_, i) => sample(i + 1));
+    const game = new Circuit();
+    game.update(samples, 0.1);
+    for (let i = 11; i <= 15; i++) samples.push(sample(i, { target: 200 }));
+    const paused = game.update(samples, 0.15);
+    expect(paused).toMatchObject({ streak: 10, best: 10, boostPercent: 0, gameSpeedKph: 21.6 });
+    expect(game.bonus).toBe(100);
+    expect(game.update(samples, 0.15)).toEqual(paused);
+    const resumed = [...samples, sample(16, { target: 200, watts: 200 })];
+    const live = game.update(resumed, 0.16);
+    expect(live).toMatchObject({ streak: 11, boostPercent: 20 });
+    expect(new Circuit().update(resumed, 0.16)).toEqual(live);
+    expect(new Circuit().update([...samples, sample(16, { target: 200 })], 0.16).streak).toBe(0);
+  });
+  it.each([{ cadence: 0 }, { watts: null }, { watts: 0 }])(
+    "resets streak during grace for %o",
+    (fields) => {
+      expect(
+        new Circuit().update([sample(1), sample(2, { target: 180, ...fields })], 0.02).streak,
+      ).toBe(0);
+    },
+  );
   it("collects automatically when pedaling but skips a coasting pickup", () => {
-    const first = sample(1, { distanceKm: 1 });
-    const coasting = sample(2, { distanceKm: 1.04 });
+    const first = sample(1, { target: 0, watts: null, distanceKm: 1 });
+    const coasting = sample(2, { target: 0, distanceKm: 1.04 });
     coasting.cadence = 0;
     expect(new Circuit().update([first, coasting], 1.04)).toMatchObject({
       pickups: 1,
@@ -75,20 +115,21 @@ it("rejects unsupported trainer grids before preview or dispatch", () => {
 
 it("keeps the diamond visible until the recorded crossing", () => {
   const game = new Circuit();
-  const samples = [sample(1, { distanceKm: 0.039 })];
+  const samples = [sample(1, { target: 0, watts: null, distanceKm: 0.039 })];
   expect(game.update(samples, 0.041).meters).toBeLessThan(40);
-  samples.push(sample(2, { distanceKm: 0.042 }));
+  samples.push(sample(2, { target: 0, watts: null, distanceKm: 0.042 }));
   expect(game.update(samples, 0.042).pickups).toBe(1);
-  samples.push(sample(3, { distanceKm: 0.045 }));
+  samples.push(sample(3, { target: 0, watts: null, distanceKm: 0.045 }));
   expect(game.update(samples, 0.045).pickups).toBe(1);
 });
-it("uses measured speed and sustained power to overtake without altering recorded distance", () => {
+it("uses sustained ERG power to overtake without altering recorded distance", () => {
   const samples = Array.from({ length: 20 }, (_, i) =>
     sample(i + 1, { distanceKm: (i + 1) * 0.004, speed: 14.4 }),
   );
   const race = new Circuit().update(samples, 0.08);
   expect(race.boostPercent).toBe(20);
-  expect(race.meters).toBeCloseTo(88);
+  expect(race.meters).toBeCloseTo(132);
+  expect(race.gameSpeedKph).toBeCloseTo(25.92);
   expect(position(20, race.meters)).toBeLessThan(position(20, 80));
   expect(samples.at(-1)?.distanceKm).toBe(0.08);
   expect(
@@ -113,4 +154,27 @@ it("rotates the tour every lap and honors a pinned city", () => {
     "Miami",
   ]);
   expect(cityForLap("Istanbul", 5)).toBe("Istanbul");
+});
+
+it("retains free effort speed and the estimated non-ERG fallback", () => {
+  const game = new Circuit();
+  const first = sample(1, { target: 0, watts: 120, speed: null, distanceKm: 0 });
+  const race = game.update([first], 0, "terrain");
+  expect(race.meters).toBeCloseTo(5.6);
+  expect(race.gameSpeedKph).toBeCloseTo(20.16);
+  expect(race.estimated).toBe(true);
+  expect(first.distanceKm).toBe(0);
+});
+it("holds each sample's speed until the next reading, then freezes during a pause or zero cadence", () => {
+  const game = new Circuit();
+  const samples = [sample(0.25)];
+  const moving = game.update(samples, 0.1, "erg", 0.75);
+  expect(moving.meters).toBeCloseTo(4.5);
+  expect(game.update(samples, 0.2, "erg", 0.75)).toEqual(moving);
+  samples.push(sample(1, { cadence: 0 }));
+  const stopped = game.update(samples, 0.2, "erg", 1);
+  expect(stopped.meters).toBeCloseTo(6);
+  expect(stopped.gameSpeedKph).toBe(0);
+  expect(game.update(samples, 0.3, "erg", 1.75)).toEqual(stopped);
+  expect(new Circuit().update(samples, 0.3, "erg", 1.75)).toEqual(stopped);
 });

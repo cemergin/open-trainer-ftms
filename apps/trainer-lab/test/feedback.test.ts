@@ -33,3 +33,12 @@ describe("power guidance", () => {
     }
   });
 });
+
+it("avoids asking the rider to chase ERG lag", () => {
+  expect(powerFeedback(90, 160, true, true)).toMatchObject({
+    band: "waiting",
+    label: "ERG settling",
+  });
+  expect(powerFeedback(160, 160, true, true).band).toBe("pocket");
+  expect(powerFeedback(undefined, 160, true, true).label).toBe("Waiting for power");
+});

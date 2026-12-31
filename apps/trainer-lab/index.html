@@ -92,7 +92,9 @@
             </div>
             <div class="ride-heading">
               <h2 id="step-name">Find your rhythm.</h2>
-              <span id="step-count">A little progress, every day.</span>
+              <div class="stage-info">
+                <span id="heart-rate" hidden></span><span id="step-count"></span>
+              </div>
             </div>
             <div class="circuit" id="circuit">
               <canvas
@@ -102,7 +104,7 @@
               <div class="hud">
                 <strong id="race-position"></strong>
                 <span id="race-lap"></span>
-                <span id="race-score"></span>
+                <span id="race-speed" hidden></span><span id="race-score"></span>
                 <span id="boost" hidden></span>
               </div>
               <div class="minimap">
@@ -139,7 +141,7 @@
                 <div>
                   <strong id="target">100</strong><span class="unit" id="control-unit">%</span>
                 </div>
-                <p id="target-detail" class="metric-caption">Now 60 W · reference 100 W</p>
+                <p id="target-detail" class="metric-caption">Target 60 W</p>
                 <div class="target-controls">
                   <button
                     id="power-down"
@@ -180,7 +182,7 @@
                 <span class="pocket-window"></span><span class="power-needle"></span>
               </div>
               <div class="gauge-labels">
-                <span>BUILD</span><span id="pocket-range">55–65 W</span><span>EASE</span>
+                <span>BELOW</span><span id="pocket-range">55–65 W</span><span>ABOVE</span>
               </div>
               <div class="feedback-bottom">
                 <p id="feedback-guidance">Ride to see how your power matches the target.</p>
@@ -189,7 +191,7 @@
               <div id="auto-pause" class="auto-pause-notice" hidden>
                 <div>
                   <strong>Auto-pause in</strong>
-                  <p role="status">Low cadence detected. Keep pedaling to continue.</p>
+                  <p role="status">Low cadence. Pause now if you need a break.</p>
                 </div>
                 <strong id="auto-pause-countdown" role="timer" aria-live="off">20s</strong>
               </div>
@@ -208,7 +210,7 @@
             <div class="secondary-metrics">
               <div>
                 <span class="metric-label">CADENCE</span><strong id="cadence">—</strong
-                ><small>rpm</small>
+                ><small id="cadence-cue">rpm</small>
               </div>
               <div>
                 <span class="metric-label">RIDE TIME</span><strong id="elapsed">00:00</strong
@@ -294,7 +296,6 @@
               <button id="extend-interval" class="button subtle" disabled>+1 minute</button>
               <label><input type="checkbox" id="audio-cues" />Audio cues</label>
               <label><input type="checkbox" id="spoken-cues" />Speak intervals</label>
-              <span id="cadence-cue"></span><span id="heart-rate">— bpm</span>
             </div>
             <span id="wake-status" role="status">Screen wake lock starts with your ride</span>
           </section>
@@ -350,6 +351,7 @@
               <div class="spice-controls">
                 <label for="spice-level" class="sr-only">Season to taste</label>
                 <select id="spice-level" aria-describedby="spice-help" disabled>
+                  <option value="classic">Classic</option>
                   <option value="mild">Mild</option>
                   <option value="spicy" selected>Spicy</option>
                   <option value="hot">Hot</option>
@@ -416,7 +418,7 @@
                     type="number"
                     min="25"
                     max="600"
-                    value="200" /></label
+                    placeholder="Optional" /></label
                 ><label
                   >Compare with<select id="compare-ride">
                     <option>No comparison</option>
@@ -458,10 +460,12 @@
             <p class="eyebrow" id="summary-label">SAVED ON THIS DEVICE</p>
             <h2 id="summary-title">A ride worth showing up for.</h2>
             <p id="summary-detail"></p>
+            <div id="ride-recap"></div>
             <p id="race-result"></p>
           </div>
           <div class="summary-actions">
-            <button id="download" class="button subtle">Download ride CSV ↓</button
+            <button id="review-result" class="button subtle">Analyze</button>
+            <button id="download" class="button subtle">CSV ↓</button
             ><button id="new-ride" class="button primary" hidden>Another ride →</button>
           </div>
         </section>
@@ -511,7 +515,10 @@
               arrows to collect gold diamonds. Every ten seconds in the ERG pocket earns 100 extra
               points. Pausing freezes the race.
             </li>
-            <li>Use Pause for a break, or End ride to stop and save. Escape also ends the ride.</li>
+            <li>
+              Use Pause for a break, or End ride to stop and save. Escape pauses a running ride. Use
+              End ride to finish.
+            </li>
           </ol>
           <p>
             The app needs an FTMS trainer supporting your selected control mode. If your trainer

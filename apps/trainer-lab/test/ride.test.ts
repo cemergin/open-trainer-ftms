@@ -1,5 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createMockTrainer, MockFtmsTransport } from "@open-trainer/ftms/testing";
+import {
+  createMockTrainer,
+  MockFtmsTransport,
+  FaultInjectionFtmsTransport,
+  type TransportFault,
+} from "@open-trainer/ftms/testing";
 import { FTMS_UUIDS } from "@open-trainer/ftms/raw";
 import { createTrainer } from "@open-trainer/ftms/transport";
 import type { Trainer, TrainerTelemetry } from "@open-trainer/ftms";
@@ -21,7 +26,10 @@ afterEach(async () => {
   for (const trainer of trainers) await trainer.disconnect();
   vi.useRealTimers();
 });
-async function setup(delay = 0): Promise<{
+async function setup(
+  delay = 0,
+  faults: TransportFault[] = [],
+): Promise<{
   trainer: Trainer;
   transport: MockFtmsTransport;
   ride: Ride;
@@ -29,7 +37,10 @@ async function setup(delay = 0): Promise<{
   setClock: (ms: number) => void;
 }> {
   const transport = new MockFtmsTransport({ controlResponseDelayMs: delay });
-  const trainer = createTrainer(transport, { commandTimeoutMs: 500 });
+  const trainer = createTrainer(
+    faults.length ? new FaultInjectionFtmsTransport(transport, faults) : transport,
+    { commandTimeoutMs: 500 },
+  );
   trainers.push(trainer);
   await trainer.connect();
   let clock = 0;
@@ -464,11 +475,20 @@ describe("workout-wide ride intensity", () => {
     expect(ride.target).toBe(245);
   });
 
+  it("records the ERG reference separately from the warmup target and intensity", async () => {
+    const { ride } = await setup();
+    await ride.start(createWorkout("endurance", 15, 100));
+    await ride.adjustIntensity(-10);
+    expect(ride.record()).toMatchObject({ referenceWatts: 100, intensity: 90 });
+    expect(ride.target).toBe(54);
+  });
+
   it.each(["resistance", "terrain"] as const)(
     "ignores intensity changes for %s control",
     async (controlMode) => {
       const { ride, transport } = await setup();
-      await ride.start(shortWorkout, { controlMode });
+      await ride.start({ ...shortWorkout, referenceWatts: 100 }, { controlMode });
+      expect(ride.record().referenceWatts).toBeUndefined();
       const commands = [...transport.commandHistory];
       await ride.adjustIntensity(10);
       expect(ride.intensity).toBe(100);
@@ -637,6 +657,93 @@ describe("ride lifecycle against the FTMS simulator", () => {
     expect(transport.commandHistory).toEqual([0x00, 0x08]);
     expect(ride.elapsed).toBe(0);
   });
+  it.each([
+    ["target", 0x05, [0x00, 0x08]],
+    ["Start", 0x07, [0x00, 0x05, 0x08]],
+  ] as const)(
+    "cancels a held %s before dispatch when End ride is pressed",
+    async (_, opcode, expected) => {
+      const { ride, transport, trainer } = await setup(0, [
+        { operation: "write", action: "delay", opcode, delayMs: 100 },
+      ]);
+      const start = ride.start(shortWorkout);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(ride.status).toBe("starting");
+      expect(trainer.control.current).toBe("owned");
+      const stop = ride.finish();
+      await vi.advanceTimersByTimeAsync(150);
+      await Promise.all([start, stop]);
+      expect(transport.commandHistory).toEqual(expected);
+      expect(ride.status).toBe("finished");
+      expect(ride.busy).toBe(false);
+      expect(ride.elapsed).toBe(0);
+    },
+  );
+
+  it("reports uncertain resistance release if End cancels a held Start and Stop times out", async () => {
+    const { ride, transport } = await setup(0, [
+      { operation: "write", action: "delay", opcode: 0x07, delayMs: 100 },
+      {
+        operation: "notification",
+        characteristic: FTMS_UUIDS.controlPoint,
+        action: "drop",
+        occurrence: 3,
+      },
+    ]);
+    const start = ride.start(shortWorkout);
+    await vi.advanceTimersByTimeAsync(0);
+    const stop = ride.finish();
+    await vi.advanceTimersByTimeAsync(650);
+    await Promise.all([start, stop]);
+    expect(transport.commandHistory).toEqual([0x00, 0x05, 0x08]);
+    expect(ride.status).toBe("interrupted");
+    expect(ride.error).toContain("resistance release was not confirmed");
+  });
+
+  it("never requests control again if End loses the pending acquisition", async () => {
+    const { ride, transport } = await setup(25);
+    const start = ride.start(shortWorkout);
+    const stop = ride.finish();
+    transport.loseControl();
+    await vi.advanceTimersByTimeAsync(100);
+    await Promise.all([start, stop]);
+    expect(transport.commandHistory).toEqual([0x00]);
+    expect(ride.status).toBe("interrupted");
+    expect(ride.error).toContain("control was lost");
+  });
+
+  it("does not take control after a trainer pause cancels the initial acquisition", async () => {
+    const { ride, transport } = await setup(25);
+    const start = ride.start(shortWorkout);
+    transport.emitNotification(FTMS_UUIDS.machineStatus, Uint8Array.of(0x02, 0x02));
+    await vi.advanceTimersByTimeAsync(25);
+    await start;
+    expect(ride.status).toBe("paused");
+    const stop = ride.finish();
+    await vi.advanceTimersByTimeAsync(100);
+    await stop;
+    expect(transport.commandHistory).toEqual([0x00]);
+    expect(ride.status).toBe("interrupted");
+    expect(ride.error).toContain("resistance release was not confirmed");
+  });
+
+  it("lets manual Pause cancel a pending adjustment and applies it on explicit Resume", async () => {
+    const { ride, transport } = await setup(0, [
+      { operation: "write", action: "delay", opcode: 0x05, occurrence: 2, delayMs: 100 },
+    ]);
+    await ride.start(shortWorkout);
+    const adjustment = ride.adjustIntensity(10);
+    const pause = ride.pause();
+    await vi.advanceTimersByTimeAsync(150);
+    await Promise.all([adjustment, pause]);
+    expect(transport.commandHistory).toEqual([0x00, 0x05, 0x07, 0x08]);
+    expect(ride.status).toBe("paused");
+    expect(ride.target).toBe(60);
+    await ride.resume();
+    expect(ride.target).toBe(66);
+    expect(ride.status).toBe("riding");
+  });
+
   it("does not send a late Start after ending during a power command", async () => {
     const { ride, transport } = await setup(25);
     const start = ride.start(shortWorkout);

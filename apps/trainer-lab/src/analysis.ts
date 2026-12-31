@@ -1,4 +1,4 @@
-import { inPocket } from "./arcade";
+import { inPocket } from "./effort";
 import type { RideRecord } from "./ride";
 export interface RideAnalysis {
   measuredSeconds: number;

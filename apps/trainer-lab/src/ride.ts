@@ -55,6 +55,7 @@ export interface RideRecord {
   workoutElapsed?: number;
   controlTarget?: number;
   intensity?: number;
+  referenceWatts?: number;
   sourceChanges?: { seconds: number; sources: SensorSourceSnapshot }[];
 }
 
@@ -84,6 +85,7 @@ export class Ride {
   #lowCadenceSince: number | undefined;
   #resumedAt = 0;
   #suspensionDetected = false;
+  #restoredPaused = false;
   #epoch = 0;
   #pending: Promise<void> | undefined;
   readonly #subscriptions: Unsubscribe[];
@@ -188,6 +190,7 @@ export class Ride {
     this.intensity = intensity;
     this.target = this.controlMode === "erg" ? target : 0;
     this.controlTarget = this.#desiredTarget();
+    this.#restoredPaused = true;
     this.status = "paused";
     this.error = "Ride recovered and paused. Resume when you are ready to pedal.";
   }
@@ -225,6 +228,7 @@ export class Ride {
       this.error = `This trainer does not support the recovered ${this.controlMode} ride.`;
       return;
     }
+    this.#restoredPaused = false;
     this.status = "starting";
     await this.#operate(async (epoch) => {
       if (this.trainer.control.current !== "owned") await this.trainer.acquireControl();
@@ -237,7 +241,8 @@ export class Ride {
   }
 
   async pause(reason = ""): Promise<void> {
-    if (this.status !== "riding" || this.busy) return;
+    if (this.status !== "riding") return;
+    ++this.#epoch;
     this.status = "paused";
     await this.#operate(async (epoch) => {
       await this.trainer.pause();
@@ -249,11 +254,15 @@ export class Ride {
     if (!this.active || this.status === "stopping") return;
     const epoch = ++this.#epoch;
     this.status = "stopping";
-    await this.#pending;
-    if (epoch !== this.#epoch) return;
     try {
-      if (this.trainer.control.current !== "owned") await this.trainer.acquireControl();
+      // Once we own control, enqueue Stop immediately. The FTMS queue can cancel
+      // writes still waiting for Bluetooth and serialize those already dispatched.
+      if (this.#restoredPaused && this.trainer.control.current === "unavailable")
+        await this.trainer.acquireControl();
+      else if (this.trainer.control.current === "requesting") await this.#pending;
       if (epoch !== this.#epoch) return;
+      if (this.trainer.control.current !== "owned")
+        throw new Error("Trainer control is unavailable.");
       await this.#stopHardware();
       if (epoch === this.#epoch) this.status = "finished";
     } catch (error) {
@@ -364,6 +373,10 @@ export class Ride {
     };
   }
 
+  async #autoPause(reason: string): Promise<void> {
+    if (!this.busy) await this.pause(reason);
+  }
+
   async tick(): Promise<void> {
     if (this.status !== "riding" || !this.workout) return;
     const now = this.now();
@@ -371,13 +384,13 @@ export class Ride {
     this.#lastTick = now;
     if (delta > 5) this.#suspensionDetected = true;
     if (this.#suspensionDetected) {
-      await this.pause(
+      await this.#autoPause(
         "Ride paused because the browser or computer went to sleep. Resume when ready.",
       );
       return;
     }
     if (now - this.#resumedAt > 6000 && !this.telemetry) {
-      await this.pause(
+      await this.#autoPause(
         "No fresh trainer data. Ride paused; check the Bluetooth connection before resuming.",
       );
       return;
@@ -386,7 +399,7 @@ export class Ride {
     if (cadence !== undefined && cadence < 20) {
       this.#lowCadenceSince ??= now;
       if (now - this.#lowCadenceSince >= AUTO_PAUSE_DELAY_MS) {
-        await this.pause(
+        await this.#autoPause(
           "Pedaling stopped for 20 seconds. Ride paused; start pedaling, then press Resume ride.",
         );
         return;
@@ -415,6 +428,9 @@ export class Ride {
       controlMode: this.controlMode,
       controlTarget: this.controlTarget,
       intensity: this.intensity,
+      ...(this.controlMode === "erg" && this.workout?.referenceWatts !== undefined
+        ? { referenceWatts: this.workout.referenceWatts }
+        : {}),
       ...(this.routeId ? { routeId: this.routeId } : {}),
       distanceKm: this.distanceKm,
       averagePower: this.averagePower,

@@ -351,6 +351,10 @@ function validRideControls(value: Record<string, unknown>): boolean {
       (typeof value.routeId === "string" && value.routeId.length <= 100)) &&
     (value.workoutElapsed === undefined || nonnegative(value.workoutElapsed)) &&
     (value.controlTarget === undefined || finite(value.controlTarget)) &&
+    (value.referenceWatts === undefined ||
+      (finite(value.referenceWatts) &&
+        value.referenceWatts >= 25 &&
+        value.referenceWatts <= 600)) &&
     validWorkoutIntensity(value.intensity, value.controlMode)
   );
 }

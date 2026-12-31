@@ -31,8 +31,14 @@ export function mountWorkoutSpice(
     refresh();
   });
   level.addEventListener("change", () => {
+    if (level.value === "classic") {
+      enabled.delete(currentMode());
+      refresh();
+      return;
+    }
     if (level.value !== "mild" && level.value !== "spicy" && level.value !== "hot") return;
     levels.set(currentMode(), level.value);
+    enabled.add(currentMode());
     refresh();
   });
   shuffle.addEventListener("click", () => {
@@ -59,7 +65,7 @@ export function mountWorkoutSpice(
         : (levels.get(mode) ?? "spicy");
       toggle.checked = Boolean(workout.spice);
       toggle.disabled = locked || !available;
-      level.value = effectiveLevel;
+      level.value = toggle.checked ? effectiveLevel : "classic";
       level.disabled = toggle.disabled;
       shuffle.disabled = toggle.disabled || !toggle.checked;
       byId("spice-setting").dataset.active = String(toggle.checked);
@@ -71,7 +77,7 @@ export function mountWorkoutSpice(
       byId("spice-help").textContent = !available
         ? "Choose a timed ERG preset to use Spice."
         : mode === "city"
-          ? `${pushes} sprints with recovery bends. Spice changes the count.`
+          ? `${pushes} ${pushes === 1 ? "sprint" : "sprints"} · ${Math.round(workout.steps.filter((step) => step.effort === "hard").reduce((sum, s) => sum + s.seconds, 0))}s of work · easy bends between`
           : workout.spice
             ? `${workout.steps.length} intervals · ${effectiveLevel === "mild" ? "Smooth changes" : effectiveLevel === "hot" ? "Sharp peaks and valleys" : "Rolling efforts"}`
             : "Remix the hills and recoveries. Same duration.";

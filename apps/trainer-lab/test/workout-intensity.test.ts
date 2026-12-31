@@ -44,5 +44,5 @@ it("keeps high-reference presets editable within the same limits used by recover
       expect(profileFromWorkout(workout).blocks[0]?.steps).toEqual(workout.steps);
     }
   }
-  expect(createWorkout("intervals", 30, 485).steps[1]?.watts).toBe(600);
+  expect(createWorkout("intervals", 30, 485).steps[1]).toMatchObject({ watts: 388, endWatts: 600 });
 });

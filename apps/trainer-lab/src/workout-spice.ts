@@ -1,5 +1,6 @@
 import {
   citySprints,
+  joinWorkoutSteps,
   type SpiceLevel,
   type Workout,
   type WorkoutMode,
@@ -46,7 +47,7 @@ export function spiceWorkout(
   return {
     ...workout,
     name: `${workout.name} · ${SPICE_LEVEL_LABELS[level]} mix ${variation}`,
-    steps: [{ ...warmup }, ...middle, { ...cooldown }],
+    steps: joinWorkoutSteps(warmup, middle, cooldown),
     spice: { mode, variation, level },
   };
 }

@@ -149,6 +149,7 @@ body:not(.arcade) .circuit,
 body.riding .setup-panel,
 body.ended .setup-panel,
 body.ended .ride-panel,
+body.ended .ride-bottom,
 body.ended .switch {
   display: none;
 }
@@ -729,5 +730,112 @@ body.riding.arcade .up-next > div > * {
   }
   #city-name {
     font-size: 8px;
+  }
+}
+
+/* Glanceable ride signals */
+.stage-info {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font: 600 12px var(--font-mono);
+  color: var(--color-text-secondary);
+}
+.stage-info #heart-rate {
+  color: var(--color-chart-heart-rate);
+  font-size: 18px;
+}
+#race-speed {
+  color: var(--color-cyan);
+  margin-left: auto;
+}
+.hud:has(#race-speed:not([hidden])) #race-score {
+  margin-left: 0;
+}
+#target-detail {
+  font-size: 17px;
+  color: var(--color-text);
+  font-weight: 650;
+  margin: 0;
+}
+body.riding .metric-label {
+  font-size: 11px;
+  letter-spacing: 0.6px;
+}
+body.riding .secondary-metrics strong {
+  font-size: 28px;
+  font-weight: 650;
+}
+body.riding .secondary-metrics small,
+body.riding .feedback-bottom p {
+  font-size: 12px;
+}
+body.riding #up-next-detail {
+  font-size: 14px;
+  color: var(--color-text-secondary);
+}
+body.riding #power-caption {
+  display: none;
+}
+body.riding .target-metric strong {
+  line-height: 1.15;
+}
+body.riding .target-controls {
+  margin-top: 10px;
+}
+body.riding #pause,
+body.riding #stop {
+  min-width: 132px;
+  min-height: 48px;
+  font-size: 15px;
+}
+body.riding #pause {
+  background: var(--color-accent);
+  color: var(--color-text-on-accent);
+}
+#ride-recap {
+  display: flex;
+  gap: 24px;
+  flex-wrap: wrap;
+  margin: 18px 0;
+}
+#ride-recap:empty {
+  display: none;
+}
+#ride-recap strong {
+  font-size: 21px;
+}
+#ride-recap .metric-label {
+  text-transform: uppercase;
+}
+#analysis-zones {
+  color: var(--color-text-secondary);
+  font-size: 14px;
+}
+#base-power:invalid {
+  color: var(--color-warning);
+}
+@media (max-width: 1080px) {
+  body.riding #action-hint {
+    display: none;
+  }
+  .stage-info {
+    font-size: 11px;
+  }
+}
+@media (max-width: 600px) {
+  .stage-info {
+    display: grid;
+    gap: 4px;
+  }
+  #race-speed {
+    font-size: 9px;
+  }
+  .hud > * {
+    padding: 4px 3px;
+    font-size: 9px;
+  }
+  #ride-recap {
+    gap: 12px;
   }
 }

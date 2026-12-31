@@ -108,17 +108,17 @@ const PROFILES: Record<Exclude<WorkoutMode, "free" | "city">, readonly ProfileSt
   ],
 };
 
-export function suggestedTarget(mode: WorkoutMode, priorAveragePower?: number): number {
+export function suggestedTarget(mode: WorkoutMode, previousReference?: number): number {
   const option = WORKOUT_OPTIONS.find((option) => option.id === mode);
   if (!option) throw new Error("Choose an available workout.");
   const fallback = option.suggestedWatts;
   if (
-    priorAveragePower === undefined ||
-    !Number.isFinite(priorAveragePower) ||
-    priorAveragePower <= 0
+    previousReference === undefined ||
+    !Number.isFinite(previousReference) ||
+    previousReference <= 0
   )
     return fallback;
-  return Math.min(fallback, Math.max(25, Math.floor(priorAveragePower / 5) * 5));
+  return Math.min(fallback, Math.max(25, Math.floor(previousReference / 5) * 5));
 }
 
 export function createWorkout(mode: WorkoutMode, minutes: number, watts: number): Workout {
@@ -140,20 +140,53 @@ export function createWorkout(mode: WorkoutMode, minutes: number, watts: number)
       referenceWatts: watts,
     };
   const seconds = minutes * 60;
-  const bookend = Math.min(300, seconds / 6);
+  const intense = mode !== "endurance" && mode !== "recovery";
+  // Reserve five minutes for the main set, even at the ten-minute minimum.
+  const bookend = Math.min(300, intense ? Math.floor((seconds - 300) / 2) : seconds / 6);
   const middle = seconds - bookend * 2;
-  const steps = [step("Warm up", bookend, 0.6, "easy")];
+  const warmup = step("Warm up", bookend, intense ? 0.5 : 0.6, "easy");
+  const cooldown = step("Cool down", bookend, intense ? 0.6 : 0.5, "easy");
+  if (intense) {
+    warmup.endWatts = trainerWatts(watts * 0.8);
+    cooldown.endWatts = trainerWatts(watts * 0.4);
+  }
+  const steps: WorkoutStep[] = [];
   if (mode === "city") {
     steps.push(...citySprints(middle, trainerWatts(watts * 1.25)));
   } else {
     const profile = PROFILES[mode];
-    for (const [name, factor, effort] of profile)
-      steps.push(step(name, middle / profile.length, factor, effort));
+    let start = 0;
+    for (const [index, [name, factor, effort]] of profile.entries()) {
+      const end =
+        index === profile.length - 1 ? middle : Math.round((middle * (index + 1)) / profile.length);
+      steps.push(step(name, end - start, factor, effort));
+      start = end;
+    }
   }
-  steps.push(step("Cool down", bookend, 0.5, "easy"));
   const option = WORKOUT_OPTIONS.find((option) => option.id === mode);
   if (!option) throw new Error("Choose an available workout.");
-  return { name: option.name, steps, seconds, referenceWatts: watts };
+  return {
+    name: option.name,
+    steps: joinWorkoutSteps(warmup, steps, cooldown),
+    seconds,
+    referenceWatts: watts,
+  };
+}
+
+/** Ease into a first push and land the last recovery on the cooldown target. */
+export function joinWorkoutSteps(
+  warmup: WorkoutStep,
+  middle: WorkoutStep[],
+  cooldown: WorkoutStep,
+): WorkoutStep[] {
+  const steps = [...middle];
+  const first = steps[0];
+  const last = steps.at(-1);
+  if (first?.effort === "hard" && warmup.endWatts !== undefined)
+    steps[0] = { ...first, watts: warmup.endWatts, endWatts: first.endWatts ?? first.watts };
+  if (last?.effort === "easy" && cooldown.endWatts !== undefined)
+    steps[steps.length - 1] = { ...last, endWatts: cooldown.watts };
+  return [{ ...warmup }, ...steps, { ...cooldown }];
 }
 
 /** Longer sessions add more streets instead of stretching each sprint. */
