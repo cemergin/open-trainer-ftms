@@ -102,3 +102,20 @@ The viewing distance sets the type hierarchy. The comparison with a physical tim
 | Results           | `ui/recap.ts`, `ui/ride-analysis.ts`                                  | Render the same measured ride data in the compact recap and detailed analysis.                                                                                                 |
 
 Add a city in `ui/circuit-map.ts`. The selector and lap sequence share that list. Add a skyline and a cameo to the typed renderers and update the route test. Choose surface, palette, hill amplitude and bend in `ui/road.ts`. Use the same projection for paint, props and riders so tyres stay on the pavement. The visual profile is independent of the FTMS simulation grade. Draw on a 480 × 216 logical grid with half-unit road and quarter-unit rider detail. The scenery cache holds only one skyline. Reserve the upper corners for race data and the lower left for the map.
+
+## Visual review loop
+
+Open [Arcade review](https://cemergin.github.io/open-trainer-ftms/visual-review.html) or use `/visual-review.html` on the development server. It uses the production drawing code with a fixed kit and no trainer. Select a city and a moment, then run five seconds at 90 rpm and a scripted 7 m/s. Compare at the same viewport and refresh rate. Rate the six criteria and record one concrete issue before exporting. Change the weakest area first. Repeat the same scene and inspect the city sheet for regressions.
+
+The synthetic speed test measures RMS deviation from 7 m/s at 60 Hz with uniform quarter-second updates, excluding startup. It checks interpolation, independent of the browser frame timer. The timing panel measures browser callbacks and CPU time spent submitting draws. GPU completion and real trainer variability are outside that measurement. Edge density describes texture and can increase with visual noise. Use visual judgment for the design scores.
+
+| Criterion  | First pass / 5 | Revised / 5 | What to inspect                                                                      |
+| ---------- | -------------- | ----------- | ------------------------------------------------------------------------------------ |
+| Definition | 4              | 4           | Read a two-digit bib at race size. Distant riders deliberately simplify.             |
+| Detail     | 3              | 4           | The surface should be recognizable even if the skyline is covered.                   |
+| Beauty     | 3              | 4           | Broken reflections should lead to the horizon without bands across the frame.        |
+| Style      | 4              | 4           | Check the narrow silhouette, pixel edges and restrained kit accents together.        |
+| Taste      | 3              | 4           | Check sight lines to the diamond and separation from rivals in a pass.               |
+| Animation  | 2              | 4           | Check wheel travel separately from cadence and steady motion between sensor samples. |
+
+These ratings are a design review of this iteration. The timing and geometry checks are independently reproducible. The first Miami pack run measured 5.23 m/s RMS deviation. Interpolating one measured update behind the ride clock reduced the regular-input result to under 0.01 m/s. The visual delay is typically a quarter of a second. Points, commands and recorded distances still follow the original ride samples. Check Tokyo at the lap line and Cairo just before a pickup after changing the camera or the rider.

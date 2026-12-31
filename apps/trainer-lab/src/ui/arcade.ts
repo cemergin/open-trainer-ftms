@@ -1,3 +1,4 @@
+import { FrameClock } from "./animation";
 import { loadKit } from "../services";
 import { mountKitEditor } from "./kit-editor";
 import { Circuit, boostSeconds, circuitMeters, position, type Race } from "../arcade";
@@ -34,6 +35,9 @@ export function mountArcade(refresh: () => void): (ride: Ride | undefined) => vo
   let until = 0;
   let lastPickup = -1;
   let previousTime = 0;
+  let lastSample = 0;
+  const distanceClock = new FrameClock();
+  const timeClock = new FrameClock();
   let animation = 0;
   let painted = false;
   let phase = 0;
@@ -50,13 +54,18 @@ export function mountArcade(refresh: () => void): (ride: Ride | undefined) => vo
   function tick(time: number): void {
     animation = 0;
     const running = current?.status === "riding" && !reduced.matches;
-    const dt = Math.min(0.08, (time - previousTime) / 1000);
+    const dt = Math.max(0, Math.min(0.08, (time - previousTime) / 1000));
     previousTime = time;
-    const weight = running ? 1 - Math.exp(-dt * 11) : 1;
+
     const rpm = current?.telemetry?.instantaneousCadenceRpm ?? 0;
     if (running) phase += (dt * rpm * Math.PI) / 30;
-    display.meters += (race.meters - display.meters) * weight;
-    display.elapsed += ((current?.elapsed ?? 0) - display.elapsed) * weight;
+    const elapsed = current?.elapsed ?? 0;
+    const interval = elapsed - lastSample;
+    display.meters = running
+      ? distanceClock.sample(race.meters, interval, dt)
+      : distanceClock.settle(race.meters);
+    display.elapsed = running ? timeClock.sample(elapsed, interval, dt) : timeClock.settle(elapsed);
+    lastSample = elapsed;
     display.still = reduced.matches;
     display.city = cityForLap(city.value, race.lap);
     display.pedalReach = reduced.matches ? 1 : Math.cos(phase);
@@ -95,6 +104,9 @@ export function mountArcade(refresh: () => void): (ride: Ride | undefined) => vo
       until = 0;
       phase = 0;
       lastPickup = -1;
+      distanceClock.settle(0);
+      timeClock.settle(0);
+      lastSample = 0;
     }
     if (!ride && !changed && painted && display.city === cityForLap(city.value, 1)) return;
     const elapsed = ride?.elapsed ?? 0;

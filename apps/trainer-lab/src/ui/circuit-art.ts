@@ -148,21 +148,34 @@ export function createScene(canvas: HTMLCanvasElement): (frame: Frame) => void {
     cameo(rect, frame.city, frame.elapsed);
   }
   function gems(frame: Frame, { project }: View): void {
-    const next = Math.ceil(frame.meters / pickupSpacing);
+    const next = Math.floor(frame.meters / pickupSpacing) + 1;
     for (let offset = 3; offset >= 0; offset--) {
       const i = next + offset;
-      if (i === 0) continue;
+
       const ahead = i * pickupSpacing - frame.meters;
       const [x, y, s] = project(ahead, racingLine(i * pickupSpacing));
       if ((i * pickupSpacing) % circuitMeters === 0) {
-        const [cx] = project(ahead, 0);
-        for (let j = -10; j < 10; j++)
-          for (let row = 0; row < 2; row++)
-            rect(cx + j * 6 * s, y + row * 4 * s, 6 * s, 4 * s, (j + row) % 2 ? light : ink);
+        for (let row = 0; row < 2; row++) {
+          const [cx, cy, scale] = project(ahead - row * 0.72, 0);
+          const [, near] = project(ahead - (row + 1) * 0.72, 0);
+          const tile = (scale * 182) / 2.4 / 12;
+          for (let j = -12; j < 12; j++)
+            rect(cx + j * tile, cy, tile, near - cy, (j + row) % 2 ? light : ink);
+        }
       }
       const t = frame.still ? 0 : frame.elapsed * 3 + i;
-      const height = y - (9 + Math.sin(t)) * s;
+      // Lift the final diamond clear of the moving helmet. The road
+      // shadow stays on the actual pickup point as the icon rises.
+      const lift = Math.max(0, 1 - ahead / 16);
+      const height = y - (9 + Math.sin(t) + 38 * lift) * s;
       const width = 0.76 + Math.cos(t * 1.6) * 0.24;
+      if (lift > 0) {
+        for (const side of [-1, 1]) {
+          const offset = side * s * 15;
+          rect(x + offset - 2 * s, y - 2 * s, 4 * s, s, "#ffcd6180");
+          rect(x + offset - s, y - 3 * s, 2 * s, s, light);
+        }
+      }
       rect(x - 5 * s, y, 10 * s, s, "#10132a88");
       for (let j = -6; j <= 6; j++) {
         const w = (7 - Math.abs(j)) * s * width;
@@ -190,11 +203,22 @@ export function createScene(canvas: HTMLCanvasElement): (frame: Frame) => void {
     // The tyre stays planted as the shoulders move through each bend.
     const lean = (view.project(ahead + 4, lane)[0] - x) / 350;
     const bike: Paint = (u, v, w, h, c) => rect(u + (y - v) * lean, v, w, h, c);
-    for (let layer = 0; layer < 3; layer++) {
-      const half = (10 - layer * 2.5) * size;
-      rect(x - half, y - (layer + 1) * size, half * 2, (3 + layer) * size, "#110f2c45");
+    // A soft contact shadow follows the wheelbase and catches the sunset.
+    for (let row = 0; row < 10; row++) {
+      const t = row / 10;
+      const half = (3 + Math.sin(t * Math.PI) * 6) * size;
+      rect(
+        x + size * (10 - 14 * t) - half,
+        y + size * (t * 6 - 5),
+        half * 2,
+        0.62 * size,
+        "#110f2c66",
+      );
     }
-    cyclist(bike, x, y, size * 1.13, kit, phase, pedalReach);
+    rect(x - 2 * size, y - 0.4 * size, 4 * size, 0.9 * size, "#100d26bd");
+    // Rotate the wheels with travel, independently of crank cadence.
+    const angle = ((view.meters + ahead) * 2 * Math.PI) / 2.1;
+    cyclist(bike, x, y, size * 1.13, kit, phase, pedalReach, angle);
   }
 
   let lastBib = 0;
@@ -216,10 +240,14 @@ export function createScene(canvas: HTMLCanvasElement): (frame: Frame) => void {
       const kit = kits[i];
       if (!kit || ahead > 130 || ahead < -2) continue;
       const angle = frame.elapsed * 8 + i;
+      const line = [-1, 1, -0.26, -0.8, 0.75][i] ?? 0;
+      // Move to the shoulder for a pass, leaving room for the player's bike.
+      const passing = Math.max(0, 1 - Math.abs(ahead) / 12);
+      const lane = line + (Math.sign(line) * 1.18 - line) * passing * passing;
       racer(
         view,
         ahead,
-        [-1, 1, 0, -1, 1][i] ?? 0,
+        lane,
         kit,
         frame.still ? 0 : Math.sin(angle),
         frame.still ? 1 : Math.cos(angle),
@@ -231,8 +259,12 @@ export function createScene(canvas: HTMLCanvasElement): (frame: Frame) => void {
       for (const side of [-1, 1]) {
         for (let i = 0; i < 6; i++) {
           const tail = (frame.meters * 2 + i * 7) % 32;
-          const offset = (6 + i * 1.1) * side * s;
-          rect(x + offset, y - 11 * s + tail, i % 2 ? 1 : 1.5, 3 + i * 2, i % 3 ? cyan : light);
+          const offset = (7 + i * 0.8 + tail * 0.1) * side * s;
+          const px = x + offset + 3 * s;
+          const py = y - 10 * s + tail;
+          const color = i % 3 ? cyan : light;
+          for (const [k, alpha] of ["55", "99", "dd"].entries())
+            rect(px + side * k * 0.75, py + k * 2, 0.85, 2, color + alpha);
         }
       }
     }
@@ -248,7 +280,7 @@ export function createScene(canvas: HTMLCanvasElement): (frame: Frame) => void {
         const a = (k * Math.PI) / 6;
         const r = s * (8 + t * 13);
         const px = x + Math.cos(a) * r;
-        const py = y - (14 + t * 7) * s + Math.sin(a) * r;
+        const py = y - (38 + t * 3) * s + Math.sin(a) * r;
         const length = 4 * (1 - t);
         rect(px - length, py, length * 2, 1, "#ffee80");
         rect(px, py - length, 1, length * 2, light);

@@ -307,8 +307,6 @@ body:not(.riding) #rider-bib {
     10px 0 var(--color-ribbon),
     20px 0 #a399c6;
   margin-inline: 16px 24px;
-}
-.setup-panel h2:after {
   float: right;
 }
 

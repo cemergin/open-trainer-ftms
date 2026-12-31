@@ -101,6 +101,10 @@ Rides and recovery data stay in this browser through the app's storage service. 
 
 Clearing browser data removes local records. Download backups to keep them or move them to another browser.
 
+## Arcade visual review
+
+[Open the visual evaluator](https://cemergin.github.io/open-trainer-ftms/visual-review.html) to replay the same four moments in any of the 18 cities, compare pedal positions and measure drawing time. Rate the six criteria and export a review before switching scenes. See [the comparison procedure](./DESIGN.md#visual-review-loop). The evaluator uses a fixed rider and scripted motion. It never connects to a trainer.
+
 ## Trainer Lab
 
 [Open Trainer Lab](https://cemergin.github.io/open-trainer-ftms/lab.html) for diagnostics and development. Use the section shortcuts and sticky Stop control during a test. Freeze the chart to inspect a trace while packet collection continues. The command panel separates queue time from transport latency.

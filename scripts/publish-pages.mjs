@@ -53,7 +53,7 @@ function requireCleanSource(expectedCommit) {
 }
 
 function verifyOutput() {
-  for (const page of ["index.html", "lab.html"]) {
+  for (const page of ["index.html", "lab.html", "visual-review.html"]) {
     const path = join(dist, page);
     if (!existsSync(path)) throw new Error(`The build is missing ${page}.`);
     const html = readFileSync(path, "utf8");

@@ -91,23 +91,48 @@ export interface View {
   meters: number;
 }
 
-function verge(p: Paint, t: Road, y: number, distance: number, s: number): void {
-  const stripe = Math.floor(distance * 0.5);
+// Keep highlights broken up. Continuous high-contrast stripes strobe at speed.
+function verge(p: Paint, t: Road, y: number, d: number, s: number): void {
   const coast = t.surface === "coast";
-  if (coast && y < 111) {
-    p(0, y, 480, 0.5, y > 109 ? "#ffd8bf" : stripe % 2 ? "#388fba" : "#4dabc6");
-    return;
+  const sand = coast || t.surface === "desert";
+  const water = coast && y < 111;
+  p(0, y, 480, 0.5, water ? "#469ac3" : t.shoulder);
+  const wave = Math.sin(y * 2.7);
+  if (water) {
+    const shore = 109 + wave;
+    if (y > shore) p(0, y, 480, 0.5, "#ffdec3");
   }
-  p(0, y, 480, 0.5, stripe % 4 === 0 ? t.verge : t.shoulder);
-  if (t.surface === "canal" || coast) {
-    const x = (Math.sin(stripe * 13) + 1) * 204;
-    p(x, y, 52 * s, 0.5, "#ffdda460");
-    p(480 - x, y, 38 * s, 0.5, "#8ef7ff70");
+  if (s < 0.08) return;
+  const seed = Math.floor(d * 1.6);
+  const shimmer = (1 + Math.sin(seed * 83)) * 208;
+  const hue = water ? "#ffdfb7" : t.verge;
+  p(shimmer, y, 40 * s, 0.5, hue + "99");
+  p(460 - shimmer, y, 24 * s, 0.5, hue + "88");
+  if (sand && !water) {
+    const drift = 80 + Math.sin(d / 8) * 55;
+    p(0, y, drift, 0.5, hue + "5c");
+    p(420 - drift / 2, y, 75 + drift / 2, 0.5, hue + "69");
   }
-  if (t.surface === "desert") {
-    const dune = (Math.sin(distance / 11) + 1) * 65;
-    p(0, y, dune, 0.5, t.verge);
-    p(380 + dune / 2, y, 110, 0.5, "#f8b972");
+}
+
+// Reflections on wet roads, raised canal paths and small pools of light.
+function shoulder(p: Paint, t: Road, c: number, y: number, s: number, d: number): void {
+  const wet = t.surface === "night" || t.surface === "canal";
+  const offset = Math.sin(Math.floor(d * 3) * 17) * 7;
+  for (const side of [-1, 1]) {
+    const edge = c + s * side * 201;
+    const light = t.trim;
+    const outside = (from: number, w: number, ink: string): void =>
+      p(edge + (side === 1 ? from : -from - w) * s, y, w * s, 0.5, ink);
+    outside(0, 19, "#17122e45");
+    outside(0, 2.5, "#ffeddb80");
+    if (wet) {
+      outside(19, 4, "#100e2b");
+      outside(23, 1.5, "#ffdda68f");
+      outside(30 + offset, 7, light + "5f");
+      outside(46 - offset, 13, light + "31");
+      outside(72 + offset * 2, 15, "#fff4ed18");
+    }
   }
 }
 
@@ -117,7 +142,14 @@ function pavement(p: Paint, t: Road, c: number, y: number, h: number, s: number,
   p(c - h - 19 * s, y, 2 * h + 38 * s, 0.5, "#191939");
   p(c - h - 9 * s, y, 2 * h + 18 * s, 0.5, band % 2 ? t.trim : light);
   p(c - h, y, 2 * h, 0.5, t.road);
-  if (band % 2) p(c - h, y, 2 * h, 0.5, "#ffffff09");
+  if (s < 0.27) p(c - h, y, 2 * h, 0.5, "#fcdcea21");
+  if (band % 2) p(c - h, y, 2 * h, 0.5, "#ffffff06");
+  if (s > 0.18) {
+    const grit = Math.floor(d * 6);
+    const offset = Math.sin(grit * 117) * 0.92;
+    p(c + h * offset, y, 3 * s, 0.5, "#ffeed527");
+    p(c - h * offset, y, 4 * s, 0.5, "#100d2f2b");
+  }
   if (t.surface === "stone" || t.surface === "canal") {
     const joint = Math.floor(d * 2);
     if (d * 2 - joint < 0.09) p(c - h, y, 2 * h, 0.5, "#100d272e");
@@ -127,7 +159,7 @@ function pavement(p: Paint, t: Road, c: number, y: number, h: number, s: number,
   for (const side of [-1, 1]) {
     const edge = c + side * h;
     p(edge - side * 5 * s, y, 1.5 * s, 0.5, "#f6dafea4");
-    p(c + side * h * 0.79, y, 0.12 * h, 0.5, "#130c291a");
+    p(c + (side * 0.79 - 0.06) * h, y, 0.12 * h, 0.5, "#130c291a");
     if (t.surface === "night") {
       p(edge - side * 12 * s, y, s * 2, 0.5, t.trim);
       if (band % 3) p(c + side * h * 0.6, y, 3 * s, 0.5, t.trim + "44");
@@ -142,6 +174,7 @@ export function drawRoad(p: Paint, view: View): void {
     // Sample the center of each half-unit scanline.
     const [middle, scale, distance] = view.row(y + 0.25);
     verge(p, view.track, y, distance, scale);
+    if (scale > 0.12) shoulder(p, view.track, middle, y, scale, distance);
     pavement(p, view.track, middle, y, scale * 182, scale, distance);
   }
 }
@@ -159,6 +192,8 @@ export function roadside(p: Paint, view: View, city: City): void {
       const x = center + side * 224 * s;
       if (x < -25 * s || x > 480 + 25 * s) continue;
       const sprite: Paint = (u, v, w, h, color) => p(x + u * s, y + v * s, w * s, h * s, color);
+      // Anchor the props and break up the symmetry of paired shoulders.
+      sprite(side < 0 ? -22 : -9, 1, 34, 1.5, "#18133745");
       sprite(-14, 0, 32, 3, "#18133766");
       sprite(-9, 0, 19, 1.5, "#141333a6");
       view.track.props(sprite, city, index, side);

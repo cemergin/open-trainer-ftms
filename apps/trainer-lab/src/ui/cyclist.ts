@@ -92,7 +92,9 @@ function wheel(p: Paint, phase: number, reach: number): void {
   p(-1, 12, 2, 1, rim);
 }
 
-function bicycle(p: Paint, bike: string, phase: number, reach: number): void {
+function bicycle(p: Paint, bike: string, angle: number): void {
+  const phase = Math.sin(angle);
+  const reach = Math.cos(angle);
   wheel((x, y, w, h, c) => p(15 + x * 0.85, 31 + y * 0.85, w * 0.85, h * 0.85, c), phase, reach);
   p(12, 25, 5, 18, ink);
   p(13, 25, 3, 16, bike);
@@ -258,9 +260,9 @@ function cockpit(p: Paint, kit: RiderKit): void {
   }
 }
 
-function chase(p: Paint, kit: RiderKit, phase: number, reach: number): void {
+function chase(p: Paint, kit: RiderKit, phase: number, reach: number, wheelAngle: number): void {
   leg(p, kit, -phase, -reach, false);
-  bicycle(p, kit.bike, phase, reach);
+  bicycle(p, kit.bike, wheelAngle);
   leg(p, kit, phase, reach, true);
   taper(p, 2, 28, 5.6, 2, 31, 6.4, kit.shorts);
   taper(p, 2, 31, 6.4, 2, 34, 5, kit.shorts);
@@ -288,6 +290,7 @@ export function cyclist(
   kit: RiderKit,
   phase: number,
   pedalReach = 0,
+  wheelAngle = Math.atan2(phase, pedalReach),
 ): void {
   const unit = size / 2;
   const pixel: Paint = (a, b, w, h, c) =>
@@ -309,5 +312,5 @@ export function cyclist(
     pixel(4, 2, 10, 5, kit.helmet);
     return;
   }
-  chase(pixel, kit, phase, pedalReach);
+  chase(pixel, kit, phase, pedalReach, wheelAngle);
 }

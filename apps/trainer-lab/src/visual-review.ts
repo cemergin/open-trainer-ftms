@@ -1,0 +1,209 @@
+import { defaultKit } from "./rider-kit";
+import { downloadText } from "./services";
+import { createScene, type Frame } from "./ui/circuit-art";
+import { cities, cityForLap } from "./ui/circuit-map";
+import { cyclist } from "./ui/cyclist";
+import { byId } from "./ui/dom";
+import { FrameClock } from "./ui/animation";
+import "./visual-review.css";
+
+const stage = byId("stage", HTMLCanvasElement);
+const draw = createScene(stage);
+const city = byId("location", HTMLSelectElement);
+const moment = byId("moment", HTMLSelectElement);
+const play = byId("play", HTMLButtonElement);
+const meters = [0, 39, 112, 989];
+const rubric = {
+  Definition: "Read both digits on the moving rider at normal size. Check stair steps and edges.",
+  Detail: "Recognize the kit, wheels, landmark and road surface independently.",
+  Beauty: "Look for depth, balanced light, a clear horizon and a strong focal point.",
+  Style: "Check the consistency of the pixel grid, material colors and cycling silhouette.",
+  Taste: "Make sure scenery leaves room for the rider, diamonds and race information.",
+  Animation: "Watch pedal arcs, road flow, spoke motion, passing riders and the pickup burst.",
+};
+
+function frame(t = 0, distance = 0): Frame {
+  const start = meters[moment.selectedIndex] ?? 0;
+  const angle = t * 3 * Math.PI;
+  const m = start + distance;
+  return {
+    meters: m,
+    elapsed: start / 7 + t,
+    city: cityForLap(city.value, 1),
+    still: false,
+    phase: Math.sin(angle),
+    pedalReach: Math.cos(angle),
+    kit: defaultKit,
+    boost: moment.selectedIndex === 2,
+    pickupAge: m >= 40 && start === 39 ? (m - 40) / 7 : -1,
+  };
+}
+
+function poses(): void {
+  const bounds: number[] = [];
+  for (let i = 0; i < 8; i++) {
+    const pose = document.createElement("canvas");
+    pose.width = 168;
+    pose.height = 210;
+    const ctx = pose.getContext("2d");
+    if (!ctx) return;
+    const angle = (i * Math.PI) / 4;
+    let bottom = 0;
+    cyclist(
+      (x, y, w, h, c) => {
+        bottom = Math.max(bottom, y + h);
+        ctx.fillStyle = c;
+        ctx.fillRect(Math.round(x), Math.round(y), Math.ceil(w), Math.ceil(h));
+      },
+      64,
+      198,
+      6,
+      defaultKit,
+      Math.sin(angle),
+      Math.cos(angle),
+    );
+    bounds.push(bottom);
+    byId("poses").append(pose);
+  }
+  byId("geometry").textContent =
+    "Rear tyre drift across 8 poses · " +
+    (Math.max(...bounds) - Math.min(...bounds)).toFixed(1) +
+    " px";
+}
+
+function contactSheet(): void {
+  const full = document.createElement("canvas");
+  const paint = createScene(full);
+  for (const name of cities) {
+    const card = document.createElement("figure");
+    const caption = document.createElement("figcaption");
+    caption.textContent = name;
+    const c = document.createElement("canvas");
+    c.width = 640;
+    c.height = 288;
+    paint({ ...frame(), city: name });
+    c.getContext("2d")?.drawImage(full, 0, 0, 640, 288);
+    card.append(c, caption);
+    byId("sheet").append(card);
+  }
+}
+
+// Compare per-frame travel against a steady 7 m/s ride, excluding startup.
+function ripple(): number {
+  const steps = [];
+  const clock = new FrameClock();
+  let x = 0;
+  for (let i = 0; i < 180; i++) {
+    const next = clock.sample(Math.floor(i / 15) * 1.75, 0.25, 1 / 60);
+    if (i >= 60) steps.push((next - x) * 60);
+    x = next;
+  }
+  return Math.sqrt(steps.reduce((sum, speed) => sum + (speed - 7) ** 2, 0) / steps.length);
+}
+
+function inspect(): void {
+  draw(frame());
+  const ctx = stage.getContext("2d");
+  if (!ctx) return;
+  const w = stage.width,
+    h = stage.height;
+  const pixels = ctx.getImageData(0, 0, w, h).data;
+  let edges = 0,
+    count = 0;
+  for (let y = 0; y < h; y += 4) {
+    for (let x = 4; x < w; x += 4) {
+      const index = (y * w + x) * 4;
+      const delta = (offset: number): number =>
+        (pixels[index + offset] ?? 0) - (pixels[index + offset - 16] ?? 0);
+      if (Math.abs(0.213 * delta(0) + 0.715 * delta(1) + 0.072 * delta(2)) > 32) edges++;
+      count++;
+    }
+  }
+  byId("resolution").textContent = "Canvas · " + String(w) + " × " + String(h);
+  byId("contrast").textContent =
+    "Strong horizontal luma changes · " +
+    ((100 * edges) / count).toFixed(1) +
+    "% of sampled pairs (context only)";
+  byId("motion").textContent = "Speed ripple at 7 m/s · " + ripple().toFixed(2) + " m/s RMS";
+  byId("cost").textContent = "Run playback to measure frame timing.";
+}
+
+function playback(): void {
+  for (const control of [play, city, moment]) control.disabled = true;
+  const clock = new FrameClock();
+  let last = 0,
+    start = 0;
+  const frames: number[] = [],
+    draws: number[] = [];
+  function tick(now: number): void {
+    if (!start) start = last = now;
+    const t = (now - start) / 1000;
+    const dt = (now - last) / 1000;
+    if (dt > 0) frames.push(dt * 1000);
+    last = now;
+    const x = clock.sample(Math.floor(t * 4) * 1.75, 0.25, Math.min(0.08, dt));
+    const before = performance.now();
+    draw(frame(t, x));
+    draws.push(performance.now() - before);
+    if (t < 5) requestAnimationFrame(tick);
+    else {
+      for (const control of [play, city, moment]) control.disabled = false;
+      const p95 = (a: number[]): number =>
+        a.sort((a, b) => a - b)[Math.floor(0.95 * a.length)] ?? 0;
+      draw(frame());
+      byId("cost").textContent =
+        "5 s · " +
+        (frames.length / t).toFixed(1) +
+        " fps · p95 frame interval " +
+        p95(frames).toFixed(1) +
+        " ms · p95 draw CPU " +
+        p95(draws).toFixed(1) +
+        " ms";
+    }
+  }
+  requestAnimationFrame(tick);
+}
+
+const form = byId("score", HTMLFormElement);
+function reviews(): void {
+  for (const [name, criterion] of Object.entries(rubric)) {
+    const label = document.createElement("label");
+    const text = document.createElement("span");
+    const select = document.createElement("select");
+    select.name = name;
+    select.required = true;
+    select.add(new Option("Rate", ""));
+    for (const value of ["1", "2", "3", "4", "5"]) select.add(new Option(value, value));
+    text.textContent = criterion;
+    label.append(name, text, select);
+    byId("rubric").append(label);
+  }
+  form.onchange = () => {
+    const ratings = Array.from(form.querySelectorAll("select")).filter((el) => el.value);
+    const first = ratings.sort((a, b) => Number(a.value) - Number(b.value))[0];
+    byId("next").textContent = first ? "Review first · " + first.name : "";
+  };
+  form.onsubmit = (event) => {
+    event.preventDefault();
+    const report = {
+      capturedAt: new Date().toISOString(),
+      viewport: [innerWidth, innerHeight],
+      city: city.value,
+      scene: moment.value,
+      measurements: document.querySelector("aside")?.innerText,
+      review: Object.fromEntries(new FormData(form)),
+    };
+    downloadText(JSON.stringify(report, null, 2), "arcade-review.json", "application/json");
+  };
+}
+for (const name of cities) city.add(new Option(name, name));
+city.onchange = moment.onchange = () => {
+  form.reset();
+  byId("next").textContent = "";
+  inspect();
+};
+play.onclick = playback;
+poses();
+inspect();
+reviews();
+contactSheet();
