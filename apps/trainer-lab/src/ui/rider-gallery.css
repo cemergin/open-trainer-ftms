@@ -1,0 +1,178 @@
+.pose-gallery {
+  padding: 0;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-panel);
+  background: var(--color-background);
+  color: var(--color-text);
+  width: min(1150px, 96vw);
+  max-width: 96vw;
+  max-height: 92dvh;
+  overscroll-behavior: contain;
+  font: var(--text-body)/1.25 var(--font-body);
+}
+.pose-gallery::backdrop {
+  background: #100f14dc;
+}
+.pose-gallery button {
+  cursor: pointer;
+}
+.pose-gallery button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.pose-tools {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--color-background);
+  padding: var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+}
+.pose-top,
+.pose-controls,
+.pose-controls label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.pose-tools h2 {
+  font-size: 30px;
+  letter-spacing: -0.045em;
+  margin: 0;
+}
+.pose-tools small {
+  font: var(--text-caption) var(--font-mono);
+  color: var(--color-accent);
+}
+.pose-tools p {
+  margin: 0;
+  color: var(--color-warning);
+}
+.pose-controls {
+  justify-content: start;
+  margin-top: var(--space-3);
+  flex-wrap: wrap;
+}
+.pose-controls label {
+  font: var(--text-caption) var(--font-mono);
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
+.pose-controls input {
+  width: clamp(90px, 18vw, 220px);
+  accent-color: var(--color-accent);
+}
+.pose-controls [data-use] {
+  margin-left: auto;
+}
+.pose-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: var(--space-2);
+  padding: var(--space-4);
+}
+.pose-grid.comparing {
+  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+  justify-items: center;
+}
+.pose-card {
+  position: relative;
+  width: 100%;
+  max-width: min(412px, max(245px, calc(71dvh - 150px)));
+}
+.pose-card[hidden] {
+  display: none;
+}
+.pose-pick,
+.pose-pin {
+  border: none;
+  border-radius: var(--radius-control);
+  color: var(--color-ink);
+  background: var(--color-paper);
+}
+.pose-pick {
+  display: block;
+  width: 100%;
+  padding: 0;
+  overflow: hidden;
+  text-align: left;
+}
+.pose-pick canvas {
+  width: 100%;
+  display: block;
+  image-rendering: pixelated;
+}
+.pose-pick span {
+  display: block;
+  font: 600 var(--text-small) var(--font-body);
+  padding: 10px;
+  border-top: 1px solid var(--color-paper-line);
+}
+.pose-pick:hover span {
+  background: var(--color-paper-line);
+}
+.pose-pick[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 3px var(--color-accent);
+}
+.pose-pick[aria-pressed="true"] span {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+}
+.pose-pin {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 32px;
+  height: 32px;
+  font: 22px/1 var(--font-body);
+  padding: 0;
+  background: transparent;
+}
+.pose-pin[aria-pressed="true"] {
+  color: var(--color-accent);
+  background: var(--color-ink);
+}
+.pose-gallery :focus-visible {
+  outline: 2px solid var(--color-cyan);
+  outline-offset: 2px;
+}
+@media (max-width: 850px) {
+  .pose-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .pose-controls .button {
+    padding-inline: 10px;
+  }
+}
+@media (max-width: 560px) {
+  .pose-grid {
+    grid-template-columns: repeat(2, 1fr);
+    padding: 8px;
+  }
+  .pose-controls label {
+    order: 4;
+    width: 100%;
+  }
+  .pose-controls input {
+    flex: 1;
+  }
+  .pose-grid.comparing {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .pose-pick span {
+    font-size: 11px;
+    padding: 7px;
+  }
+  .pose-tools {
+    padding: 10px;
+  }
+}
+.pose-gallery select {
+  color-scheme: dark;
+  cursor: pointer;
+}
+.pose-pin:hover {
+  background: var(--color-ink);
+  color: var(--color-accent);
+}

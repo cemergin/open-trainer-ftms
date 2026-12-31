@@ -1,8 +1,14 @@
+import { styleRider } from "./rider-style";
+import { riderPose, type RiderPose } from "../rider-poses";
 import { helmet } from "./rider-head";
 import { material, studioLight, type RiderLight } from "./rider-material";
 import { bike, mmPerUnit, legPose, projectRider as project, type Point } from "./rider-geometry";
 import type { RiderKit } from "../rider-kit";
 type Paint = (x: number, y: number, w: number, h: number, color: string) => void;
+
+// Draw the bib and shorts in local coordinates, registered to the saddle.
+const saddleY = project(bike.saddle)[1];
+const seatOffset = saddleY - 26;
 
 const ink = "#100e29",
   white = "#fffbe6",
@@ -35,12 +41,12 @@ function bib(p: Paint, kit: RiderKit, high: Point, waist: Point): void {
   for (const side of [0, 1]) {
     const digit = side ? kit.number % 10 : Math.floor(kit.number / 10);
     digits[digit]?.forEach((bits, row) => {
-      const t = 0.284 + row * 0.088;
+      const t = 0.265 + row * 0.092;
       const [cx, cy] = mix(high, waist, t);
       const width = 1 - 0.04 * row;
       const x = cx + (side ? 0.25 : -3.75) * width;
-      if (bits === 5) p(x, cy, width, 1.21, pigment);
-      p(x + (offsetByBits[bits] ?? 0) * width, cy, (widthByBits[bits] ?? 1) * width, 1.21, pigment);
+      if (bits === 5) p(x, cy, width, 1.32, pigment);
+      p(x + (offsetByBits[bits] ?? 0) * width, cy, (widthByBits[bits] ?? 1) * width, 1.32, pigment);
     });
   }
 }
@@ -181,7 +187,7 @@ function bicycle(p: Paint, color: string, angle: number, crank: number): void {
   p(cap[0] - 0.7, cap[1] - 1.36, 1.58, 0.86, ink);
   stroke(p, project(bike.saddle), seat, 1.6, ink);
   stroke(p, head, stem, 1.7, ink);
-  stroke(p, [3, 26], [5, 26], 2.7, ink);
+  stroke(p, [3, saddleY], [5, saddleY], 2.7, ink);
   tube(project(bike.axle, -60), seat, 0.8);
   wheel(p, axle, angle);
   tube(project(bike.axle, 48), seat, 0.88);
@@ -202,10 +208,10 @@ function bicycle(p: Paint, color: string, angle: number, crank: number): void {
   p(1.8, 49.52, 1.6, 0.55, white);
   p(2.12, 52, 1.7, 1.7, ink);
   p(2.53, 52.56, 0.85, 0.66, rim);
-  p(1.56, 28.74, 3, 1.68, ink);
-  p(0.64, 28.41, 4.8, 2.45, "#ff345b40");
-  p(1.86, 29, 2.35, 0.98, red);
-  p(2.22, 29, 1.3, 0.42, white);
+  p(1.56, saddleY + 2.74, 3, 1.68, ink);
+  p(0.64, saddleY + 2.41, 4.8, 2.45, "#ff345b40");
+  p(1.86, saddleY + 3, 2.35, 0.98, red);
+  p(2.22, saddleY + 3, 1.3, 0.42, white);
 }
 
 function shoe(p: Paint, heel: Point, toe: Point, pedal: Point, kit: RiderKit): void {
@@ -234,14 +240,14 @@ function leg(
   side: number,
 ): void {
   const pose = legPose(phase, reach);
-  const offset = side * 103;
-  const hip = project(bike.hip, offset);
+  const offset = side * 112;
+  const hip = project(bike.hip, side * 88);
   const knee = project(pose.knee, offset + side * 12);
   const ankle = project(pose.ankle, offset);
   const pedal = project(pose.pedal, offset);
   stroke(p, project(bike.bottom, side * 52), pedal, 1.4, ink);
   stroke(p, project(bike.bottom, side * 52), pedal, 0.45, rim);
-  const hem = mix(hip, knee, 0.64);
+  const hem = mix(hip, knee, 0.6);
   section(
     p,
     light,
@@ -274,11 +280,11 @@ function leg(
   section(
     p,
     light,
-    mix(knee, ankle, 0.63),
+    mix(knee, ankle, 0.54),
     ankle,
     [
-      [0, 1.51],
-      [0.8, 1.1],
+      [0, 1.65],
+      [0.65, 1.1],
       [1, 1.3],
     ],
     white,
@@ -298,14 +304,22 @@ function leg(
     0.41,
     kneeTone.half,
   );
-  const [x, y] = mix(knee, ankle, 0.68);
-  // A curved calf shadow and a narrow contrast band above the sock.
-  const calf = mix(knee, ankle, 0.3);
-  const tendon = mix(knee, ankle, 0.56);
-  stroke(p, [calf[0] + 0.72, calf[1]], [tendon[0] + 0.08, tendon[1]], 0.65, shade);
-  stroke(p, [calf[0] - 1.48, calf[1] - 1.4], [calf[0] - 1.3, calf[1] + 1.1], 0.48, shine);
-  p(x - 1.42, y, 2.84, 0.6, kit.jersey);
-  p(x + 0.32, y + 0.9, 0.5, 1.2, steel);
+  // A sharp crescent of shade runs from the gastrocnemius to the sock.
+  // Keep the light on the same side as the jersey through a turn.
+  for (let row = 0; row < 18; row++) {
+    const t = row / 17;
+    const [x, y] = mix(knee, ankle, 0.13 + 0.41 * t);
+    const width = 0.16 + 0.68 * (1 - t);
+    p(x - light.side * (1.04 - t * t) - width / 2, y, width, 0.5, kneeTone.shadow);
+    p(x + light.side * (1.3 - 0.58 * t) - 0.18, y, 0.08 + 0.4 * (1 - t), 0.5, kneeTone.glint);
+  }
+  for (let i = -5; i <= 5; i++) {
+    const [x, y] = mix(knee, ankle, 0.58 - 0.001 * i * i);
+    const u = x + i * 0.28 - 0.14;
+    p(u, y, 0.3, 0.47, ink);
+    p(u, y + 0.54, 0.3, 0.58, kit.jersey);
+    p(u, y + 1.35, 0.3, 0.29, ink);
+  }
   shoe(p, project(pose.heel, offset), project(pose.toe, offset), pedal, kit);
   section(
     p,
@@ -344,36 +358,40 @@ function leg(
   }
 }
 
-const waist: Point = [2.65, 22.7];
-const waistRadius = 5.86;
+const waist: Point = [2.44, 23.85];
+const waistRadius = 6.05;
 
 // Project the pocket openings and gripper on the same curved waist.
 // Side panels turn away from the viewer, with the near hip rolling a
 // little lower on the downstroke. Cover the flat base of the torso.
 function waistband(p: Paint, light: RiderLight, kit: RiderKit, phase: number): void {
   const fabric = material(kit.jersey, light.cool);
-  const columns = 33;
+  const columns = 49;
   const step = (2 * waistRadius) / columns;
   for (let i = 0; i < columns; i++) {
     const u = ((i + 0.5) * 2) / columns - 1;
     const x = waist[0] - waistRadius + i * step;
-    const curve = Math.sqrt(1 - u * u);
-    const hem = waist[1] - 1.02 + 1.83 * curve + u * (0.13 + 0.22 * phase);
-    const top = hem - 2.58 - 0.47 * curve;
+    const curve = 1 - 0.66 * u * u;
+    const hem = waist[1] - 1.4 + 2.14 * curve + u * (0.19 + 0.36 * phase);
+    // Sink the pockets into the body colour. Only the folds catch light,
+    // so the jersey reads as one garment from the collar to the gripper.
     const facing = u * light.side;
-    const panel = facing < -0.58 ? fabric.shadow : facing < -0.15 ? fabric.half : kit.jersey;
-    const edge = facing < -0.5 ? fabric.half : fabric.glint;
-    const seam = i === 9 || i === 22;
-    p(x, top, step, hem - top, fabric.shadow);
-    p(x, top + 0.15, step, hem - top - 0.82, seam ? fabric.shadow : panel);
-    if (!seam) p(x, top + 0.15, step, 0.29, edge);
-    p(x, hem - 0.58, step, 0.38, edge);
-    p(x, hem - 0.2, step, Math.max(0.41, waist[1] + 0.78 - hem), ink);
-    if (i >= 25 && i <= 28) p(x, top + 0.85, step, 0.56, i === 25 ? white : ink);
+    const seam = i === 15 || i === 33;
+    const top = waist[1] - 2.62 + 0.7 * curve + 0.24 * u;
+    const fill = facing < -0.75 ? fabric.shadow : facing < -0.28 ? fabric.half : kit.jersey;
+    p(x, top, step, hem - top, fill);
+    if (i === 0 || i === columns - 1) p(x, top, step, hem - top, ink);
+    if (seam) p(x, top, step, hem - top - 0.48, shade);
+    if (facing > 0.68 && i !== 0 && i !== columns - 1)
+      p(x, top, step, hem - top - 0.6, fabric.light);
+    if (i > 15 && i < 30) p(x, top, step, 0.24, fabric.light);
+    p(x, hem - 0.48, step, 0.54, fabric.shadow);
+    p(x, hem, step, Math.max(0.38, waist[1] + 0.89 - hem), ink);
+    if (i >= 36 && i <= 41) p(x, hem - 1.43, step, 0.46, i === 36 ? white : ink);
   }
 }
 
-function back(p: Paint, light: RiderLight, kit: RiderKit, sway: number, phase: number): void {
+function back(p: Paint, light: RiderLight, kit: RiderKit, sway: number, pose: RiderPose): void {
   const high: Point = [6.65 + sway, 10.25];
   section(
     p,
@@ -383,10 +401,10 @@ function back(p: Paint, light: RiderLight, kit: RiderKit, sway: number, phase: n
     [
       [0, 3.1],
       [0.09, 5.9],
-      [0.23, 7.4],
-      [0.36, 7.3],
-      [0.62, 5.95],
-      [0.8, 5.38],
+      [0.23, 7.22],
+      [0.36, 7.12],
+      [0.62, 6.32],
+      [0.8, 5.96],
       [1, waistRadius],
     ],
     kit.jersey,
@@ -439,57 +457,112 @@ function back(p: Paint, light: RiderLight, kit: RiderKit, sway: number, phase: n
       "#fff2be94",
     );
   }
-  // The sunlit side panel sweeps into the waist.
-  stroke(p, [0.6 + sway, 14.6], [-0.82, 18.85], 0.88, white);
-  stroke(p, [0.98 + sway, 15.2], [0.04, 18.8], 0.54, shade);
-  stroke(p, [4 + sway, 11.3], [1.4 + sway, 14.6], 0.52, shine);
-  stroke(p, [10 + sway, 11.3], [11.4 + sway, 14.2], 0.52, shade);
-  stroke(p, [11.4 + sway, 14.2], [8.55, 19.9], 0.8, shade);
-  stroke(p, [4 + sway, 12.3], [8 + sway, 11.8], 0.65, "#fff7c89c");
-  // Contrasting sweeps follow the shoulder seam.
-  stroke(p, [1.2 + sway, 13.7], [4.7 + sway, 10.85], 0.54, jersey.glint);
-  stroke(p, [10.4 + sway, 11.05], [13.3 + sway, 14.6], 0.72, jersey.shadow);
-  stroke(p, [10.8 + sway, 10.9], [13.55 + sway, 14.3], 0.4, jersey.glint);
-  // Tapered mesh panels follow the rider’s back, leaving the print clear.
-  for (let i = 0; i < 6; i++) {
-    const t = 0.31 + i * 0.08;
+  jerseyTrim(p, kit, high, sway, pose.profile);
+  // Keep spot shadows clear of the printed number.
+  for (let row = 0; row < 16; row++) {
+    const t = 0.25 + row * 0.031;
     const [x, y] = mix(high, waist, t);
-    const edge = 6.13 - i * 0.27;
-    p(x + edge - 0.65, y, 1.15, 0.65, "#17162b77");
-    p(x - edge, y, 0.64, 0.58, "#fffdddcd");
+    const r = 4.07 - 0.045 * row;
+    p(x - r, y, 2 * r, 0.48, kit.jersey);
   }
-  stroke(p, [1.05 + sway, 13.48], [4.72 + sway, 11.74], 0.46, ink);
-  stroke(p, [9.27 + sway, 12.04], [11.75 + sway, 13.5], 0.53, white);
   bib(p, kit, high, waist);
-  waistband(p, light, kit, phase);
 }
 
-function arm(p: Paint, light: RiderLight, kit: RiderKit, side: number, sway: number): void {
-  const shoulder: Point = [6.12 + sway + side * 6.28, 11.96 + side * (0.55 + sway * 0.4)];
-  const elbow: Point = [4.4 + side * 10.34 + sway * 0.42, 20.92 + side * (0.47 + sway * 0.35)];
+function jerseyTrim(
+  p: Paint,
+  kit: RiderKit,
+  high: Point,
+  sway: number,
+  profile: RiderPose["profile"],
+): void {
+  if (profile === "Arcade") {
+    for (const d of [-1, 1]) {
+      stroke(p, [6.3 + sway + d * 2.6, 10.8], [6.3 + sway + d * 5.86, 12.2], 0.75, white);
+    }
+    return;
+  }
+  if (profile === "Manga" || profile === "Neon") {
+    // A high contrast shoulder yoke or a pair of sweeping side inserts.
+    for (let i = 0; i < 17; i++) {
+      const t = i / 16;
+      const [x, y] = mix(high, waist, 0.07 + t * 0.73);
+      if (profile === "Manga" && i < 5) {
+        const r = 4.8 + 0.53 * i;
+        p(x - r, y, 2 * r, 0.7, i === 4 ? white : ink);
+      } else if (profile === "Neon") {
+        for (const d of [-1, 1]) {
+          const edge = x + d * (4.6 + 0.94 * Math.sin(Math.PI * t));
+          p(edge - 0.79, y, 1.58, 0.7, ink);
+          p(edge - 0.36, y, 0.72, 0.7, kit.bike);
+        }
+      }
+    }
+    return;
+  }
+  if (profile === "Cartoon") {
+    for (let row = 0; row < 9; row++) {
+      const [x, y] = mix(high, waist, 0.11 + row * 0.025);
+      const r = 5.9 - row * 0.6;
+      p(x - r, y, r * 2, 0.43, row === 8 ? ink : white);
+    }
+    return;
+  }
+  // Paired lightning-shaped racing panels curve around the ribcage.
+  // The inner white keyline keeps them legible on dark kits too.
+  for (const d of [-1, 1]) {
+    for (let i = 0; i <= 24; i++) {
+      const t = i / 24;
+      const [x, y] = mix(high, waist, 0.11 + 0.66 * t);
+      const flare = Math.max(0, 1 - Math.abs(t - 0.29) * 3.25);
+      const edge = 5.18 + 1.86 * flare + 0.74 * (1 - t);
+      const width = 0.22 + (t < 0.46 ? t * 3.35 : (1 - t) * 1.75);
+      const outer = x + d * edge;
+      p(outer - (d > 0 ? width : 0), y, width, 0.48, ink);
+      p(outer - d * width - 0.21, y, 0.42, 0.45, white);
+      if (i > 7 && i < 15) p(outer - d * 0.5 - 0.2, y, 0.4, 0.45, kit.bike);
+    }
+    stroke(p, [6.3 + sway + d * 2.45, 11.12], [6.3 + sway + d * 5.3, 12.9], 0.66, ink);
+    stroke(p, [6.3 + sway + d * 2.45, 11.58], [6.3 + sway + d * 4.85, 13.07], 0.36, white);
+  }
+}
+
+function arm(
+  p: Paint,
+  light: RiderLight,
+  kit: RiderKit,
+  side: number,
+  sway: number,
+  pose: RiderPose,
+): void {
+  const shoulder: Point = [
+    6.12 + sway + side * 6.28 * pose.width,
+    11.96 + pose.drop * 0.87 + side * (0.55 + sway * 0.4),
+  ];
+  // The near forearm runs down to the hood. On the far side the bar
+  // and most of the forearm are hidden behind the rider’s flank.
+  const elbow: Point = [
+    6.18 + side * (9.44 + pose.spread) + sway * 0.46,
+    20.1 + pose.drop * 0.42 + side * (0.54 + sway * 0.52),
+  ];
   const hand = project(bike.hood, side * 182);
   const cuff = mix(shoulder, elbow, 0.59);
   stroke(p, project(bike.stem), hand, 1.25, ink);
   stroke(p, hand, [hand[0] - 1.3, hand[1] + 3.4], 1.75, ink);
   stroke(p, [hand[0] - 1.3, hand[1] + 3.4], [hand[0] - 2.8, hand[1] + 3.25], 1.3, ink);
-  const wrist = mix(elbow, hand, 0.84);
-  // The forearm turns away over the hoods. In this view the far
-  // elbow is almost end-on, with a rounded silhouette at the bend.
   const flesh = material(kit.skin, light.cool);
-  for (let j = 0; j <= 12; j++) {
-    const t = j / 12,
-      [x, y] = mix(elbow, wrist, t);
-    const r = 1.35 + 0.22 * Math.sin(Math.PI * t) - 0.48 * t;
-    p(x - 0.44, y - r - 0.38, 0.88, 2 * r + 0.76, ink);
-  }
-  for (let j = 0; j < 13; j++) {
-    const t = j / 12,
-      [x, y] = mix(elbow, wrist, t);
-    const r = 1.31 + 0.18 * Math.sin(Math.PI * t) - 0.52 * t;
-    p(x - 0.31, y - r, 0.62, r * 2, flesh.half);
-    p(x - 0.31, y - r, 0.62, r * 1.36, kit.skin);
-    p(x - 0.31, y - r, 0.62, 0.34, flesh.light);
-  }
+  section(
+    p,
+    light,
+    elbow,
+    hand,
+    [
+      [0, 1.24],
+      [0.28, 1.41],
+      [0.73, 0.99],
+      [1, 0.86],
+    ],
+    kit.skin,
+  );
   section(
     p,
     light,
@@ -516,17 +589,14 @@ function arm(p: Paint, light: RiderLight, kit: RiderKit, side: number, sway: num
     ],
     kit.jersey,
   );
-  // Round the exposed tip of the elbow below the sleeve.
-  for (let row = 0; row < 5; row++) {
-    const r = 1.23 * Math.sqrt(1 - ((row + 0.4) / 5) ** 2);
-    const y = elbow[1] + 0.35 + row * 0.29;
-    p(elbow[0] - r - 0.4, y, 2 * r + 0.8, 0.45, ink);
-    if (row < 4) p(elbow[0] - r, y, 2 * r, 0.32, row < 2 ? kit.skin : flesh.half);
-  }
+  const [ex, ey] = elbow;
+  stroke(p, [ex - 0.86, ey - 0.28], [ex + 0.47, ey + 0.61], 0.52, flesh.shadow);
+  stroke(p, [ex + 0.47, ey + 0.61], [ex + 1.07, ey - 0.06], 0.38, flesh.half);
   for (let j = -5; j <= 5; j++) {
     const x = cuff[0] + j * 0.31 - 0.15,
       y = cuff[1] - 0.4 - j * side * 0.085;
-    p(x, y - 0.6, 0.36, 1.37, ink);
+    p(x, y - 0.92, 0.36, 1.54, ink);
+    p(x, y - 0.78, 0.36, 0.37, kit.bike);
     p(x, y - 0.18, 0.36, 0.47, white);
   }
   const cap = mix(shoulder, cuff, 0.36);
@@ -547,33 +617,16 @@ function arm(p: Paint, light: RiderLight, kit: RiderKit, side: number, sway: num
   p(hand[0] - 0.55, hand[1] + 1.25, 0.66, 0.84, rim);
 }
 
-function chase(
-  p: Paint,
-  light: RiderLight,
-  kit: RiderKit,
-  phase: number,
-  reach: number,
-  wheelAngle: number,
-): void {
-  // The upper body follows the downstroke with a small phase lag.
-  const sway = phase * 0.72 - reach * 0.26;
-  const compression = 0.28 * reach * reach;
-  // Keep the hands planted. The back and collar settle together on each stroke.
-  const torso: Paint = (x, y, w, h, c) =>
-    p(x, y + compression * Math.max(0, (22.7 - y) / 12.45), w, h, c);
-  leg(p, light, kit, -phase, -reach, -1);
-  bicycle(p, kit.bike, wheelAngle, Math.atan2(phase, reach));
-  arm(p, light, kit, -1, sway);
-  leg(p, light, kit, phase, reach, 1);
+function seat(p: Paint, light: RiderLight, kit: RiderKit, phase: number): void {
   section(
     p,
     light,
-    [2.65, 21.8],
+    [2.44, 21.8],
     [2, 27.8],
     [
-      [0, 5.3],
-      [0.35, 6.25],
-      [0.68, 6.16],
+      [0, 5.7],
+      [0.35, 6.14],
+      [0.68, 6.31],
       [1, 4.4],
     ],
     kit.shorts,
@@ -604,14 +657,64 @@ function chase(
   stroke(p, [4.78, 26.75], [2.18, 27.46], 0.65, shade);
   p(-0.45, 27.85, 4.32, 0.91, ink);
   p(0.63, 28.18, 2.21, 0.48, rim);
-  arm(p, light, kit, 1, sway);
-  back(torso, light, kit, sway, phase);
-  helmet(
-    (x, y, w, h, c) => p(6.3 + x + sway * 0.91, y + compression, w, h, c),
-    light,
-    kit.helmet,
-    kit.skin,
-  );
+}
+
+function chase(
+  p: Paint,
+  light: RiderLight,
+  kit: RiderKit,
+  phase: number,
+  reach: number,
+  wheelAngle: number,
+): void {
+  // The upper body follows the downstroke with a small phase lag.
+  const pose = riderPose(kit.pose);
+  const sway = (phase * 0.72 - reach * 0.26) * pose.roll + pose.reach;
+  const compression = 0.28 * reach * reach + pose.drop;
+  // Foreshorten the back from collar to hip. Leave the pocket hem
+  // registered to the shorts as the shoulders dip over the bars.
+  const torsoY = (y: number): number => {
+    const t = Math.min(1, Math.max(0, (waist[1] - y) / (waist[1] - 10.25)));
+    return y + seatOffset * (1 - t) + compression * t;
+  };
+  const torso: Paint = (x, y, w, h, c) => {
+    const top = torsoY(y);
+    // Bow the back toward the bars, softening the diagonal at the hips.
+    const t = Math.min(1, Math.max(0, (y - 10.25) / (waist[1] - 10.25)));
+    const width = 1 + (pose.width - 1) * (1 - t);
+    const center = 6.3 + sway;
+    p(
+      center + (x - center) * width - 0.47 * Math.sin(Math.PI * t),
+      top,
+      w * width,
+      torsoY(y + h) - top,
+      c,
+    );
+  };
+  leg(p, light, kit, -phase, -reach, -1);
+  bicycle(p, kit.bike, wheelAngle, Math.atan2(phase, reach));
+  arm(p, light, kit, -1, sway, pose);
+  leg(p, light, kit, phase, reach, 1);
+  const hips: Paint = (x, y, w, h, c) => p(x, y + seatOffset, w, h, c);
+  seat(hips, light, kit, phase);
+  arm(p, light, kit, 1, sway, pose);
+  back(torso, light, kit, sway, pose);
+  waistband(hips, light, kit, phase);
+  // Lean from the base of the neck. The shell and jaw move as one.
+  const headY = (v: number): number =>
+    11.4 + (v - 11.4) * pose.scale - pose.neck * Math.min(1, Math.max(0, (11.4 - v) / 3.3));
+  const head: Paint = (x, y, w, h, c) => {
+    const tilt = Math.min(1, Math.max(0, (11.4 - y) / 6.28));
+    const top = headY(y);
+    p(
+      6.3 + x * pose.scale + sway * 0.91 + pose.lean * tilt,
+      top + compression,
+      w * pose.scale,
+      headY(y + h) - top,
+      c,
+    );
+  };
+  helmet(head, light, kit.helmet, kit.skin);
 }
 
 export function cyclist(
@@ -666,5 +769,12 @@ export function cyclist(
     return;
   }
   const angle = Math.atan2(phase, pedalReach);
-  chase(pixel, light, kit, Math.sin(angle), Math.cos(angle), wheelAngle);
+  chase(
+    styleRider(pixel, riderPose(kit.pose).profile, kit, light.cool),
+    light,
+    kit,
+    Math.sin(angle),
+    Math.cos(angle),
+    wheelAngle,
+  );
 }

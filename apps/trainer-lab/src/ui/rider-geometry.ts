@@ -8,19 +8,19 @@ export const bike = {
   axle: [0, 338],
   front: [995, 338],
   bottom: [410, 270],
-  saddle: [200, 960],
+  saddle: [200, 1004],
   seat: [258, 772],
   head: [856, 814],
   stem: [935, 900],
-  hood: [1020, 885],
-  hip: [211, 1030],
+  hood: [1020, 847],
+  hip: [211, 1074],
 } as const;
 // One crank just past the top of the stroke keeps the shoes separated
 // in a stationary preview. The same angle starts the cadence animation.
 export const startAngle = -Math.PI / 3;
 export const mmPerUnit = 27.5;
-export const thighLength = 446;
-export const shinLength = 438;
+export const thighLength = 468;
+export const shinLength = 460;
 
 export function legPose(
   sin: number,

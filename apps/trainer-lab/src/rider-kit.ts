@@ -1,3 +1,4 @@
+import { isPose } from "./rider-poses";
 export const kitFields = {
   jersey: "Jersey",
   shorts: "Shorts",
@@ -7,7 +8,7 @@ export const kitFields = {
 };
 
 export type KitField = keyof typeof kitFields;
-export type RiderKit = Record<KitField, string> & { number: number };
+export type RiderKit = Record<KitField, string> & { number: number; pose?: number };
 
 export const defaultKit: RiderKit = {
   jersey: "#d6fa54",
@@ -49,6 +50,7 @@ export function isKitField(field: string): field is KitField {
 export function isRiderKit(value: unknown): value is RiderKit {
   if (!value || typeof value !== "object") return false;
   const kit = value as Partial<RiderKit>;
+  if (kit.pose !== undefined && !isPose(kit.pose)) return false;
   const bib = kit.number;
   if (typeof bib !== "number" || !Number.isInteger(bib) || bib < 1 || bib > 99) return false;
   return Object.keys(kitFields)

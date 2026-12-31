@@ -1,5 +1,6 @@
-import { defaultKit } from "./rider-kit";
-import { downloadText } from "./services";
+import { poseName, riderPose } from "./rider-poses";
+import { openGallery } from "./ui/rider-gallery";
+import { loadKit, saveKit, downloadText } from "./services";
 import { createScene, type Frame } from "./ui/circuit-art";
 import { cities, cityForLap } from "./ui/circuit-map";
 import { startAngle } from "./ui/rider-geometry";
@@ -8,11 +9,13 @@ import { byId } from "./ui/dom";
 import { FrameClock } from "./ui/animation";
 import "./visual-review.css";
 
+let kit = loadKit();
 const stage = byId("stage", HTMLCanvasElement);
 const draw = createScene(stage);
 const city = byId("location", HTMLSelectElement);
 const moment = byId("moment", HTMLSelectElement);
 const play = byId("play", HTMLButtonElement);
+const gallery = byId("gallery", HTMLButtonElement);
 const meters = [0, 39, 112, 989, 8, 64, 6.35, 20.8];
 const rubric = {
   Definition: "Read both digits on the moving rider at normal size. Check stair steps and edges.",
@@ -35,13 +38,14 @@ function frame(t = 0, distance = 0): Frame {
     still: false,
     phase: Math.sin(angle),
     pedalReach: Math.cos(angle),
-    kit: defaultKit,
+    kit,
     boost: moment.selectedIndex === 2,
     pickupAge: m >= 40 && start === 39 ? (m - 40) / 7 : -1,
   };
 }
 
 function poses(): void {
+  byId("poses").replaceChildren();
   const bounds: number[] = [];
   for (let i = 0; i < 8; i++) {
     const pose = document.createElement("canvas");
@@ -65,7 +69,7 @@ function poses(): void {
       136,
       396,
       12,
-      defaultKit,
+      kit,
       Math.sin(angle),
       Math.cos(angle),
     );
@@ -79,6 +83,7 @@ function poses(): void {
 }
 
 function contactSheet(): void {
+  byId("sheet").replaceChildren();
   const full = document.createElement("canvas");
   const paint = createScene(full);
   for (const name of cities) {
@@ -136,7 +141,7 @@ function inspect(): void {
 }
 
 function playback(): void {
-  for (const control of [play, city, moment]) control.disabled = true;
+  for (const control of [play, city, moment, gallery]) control.disabled = true;
   const clock = new FrameClock();
   let last = 0,
     start = 0;
@@ -154,7 +159,7 @@ function playback(): void {
     draws.push(performance.now() - before);
     if (t < 5) requestAnimationFrame(tick);
     else {
-      for (const control of [play, city, moment]) control.disabled = false;
+      for (const control of [play, city, moment, gallery]) control.disabled = false;
       const p95 = (a: number[]): number =>
         a.sort((a, b) => a - b)[Math.floor(0.95 * a.length)] ?? 0;
       draw(frame());
@@ -197,6 +202,7 @@ function reviews(): void {
       viewport: [innerWidth, innerHeight],
       city: city.value,
       scene: moment.value,
+      rider: kit,
       measurements: document.querySelector("aside")?.innerText,
       review: Object.fromEntries(new FormData(form)),
     };
@@ -214,3 +220,22 @@ poses();
 inspect();
 reviews();
 contactSheet();
+
+function showPose(saved: boolean): void {
+  byId("current-rider").textContent =
+    poseName(riderPose(kit.pose)) +
+    (saved ? "" : " · Preview only. Browser storage is unavailable.");
+}
+showPose(true);
+gallery.onclick = () =>
+  openGallery(kit, (pose) => {
+    kit = { ...loadKit(), pose };
+    showPose(saveKit(kit));
+    form.reset();
+    byId("next").textContent = "";
+    poses();
+    inspect();
+    contactSheet();
+  });
+
+if (location.hash === "#riders") gallery.click();

@@ -223,4 +223,4 @@ export {
 
 export type { SensorSourceSnapshot, SensorMetricSource } from "./sensors";
 
-export { saveKit, loadKit } from "./kit-storage";
+export { saveKit, loadKit, savePins, loadPins } from "./kit-storage";

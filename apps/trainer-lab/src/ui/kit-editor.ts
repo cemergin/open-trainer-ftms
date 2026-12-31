@@ -1,3 +1,4 @@
+import { openGallery } from "./rider-gallery";
 import { bibLabel, defaultKit, isKitField, kitFields, palette, type RiderKit } from "../rider-kit";
 import { saveKit } from "../services";
 import { startAngle } from "./rider-geometry";
@@ -65,8 +66,11 @@ export function mountKitEditor(initial: RiderKit, apply: (kit: RiderKit) => void
     form.querySelectorAll<HTMLInputElement>('input[type="radio"]').forEach((input) => {
       input.checked = isKitField(input.name) && draft[input.name] === input.value;
     });
+    byId("kit-poses").textContent =
+      "Pose " + String(draft.pose ?? 1).padStart(2, "0") + " · Browse 50";
     preview(draft);
   }
+  byId("kit-poses").onclick = () => openGallery(draft, (pose) => show({ ...draft, pose }));
   label();
   opener.onclick = () => {
     show(saved);

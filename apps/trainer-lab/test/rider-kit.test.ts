@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { bibLabel, defaultKit, isRiderKit, rivalKits, palette } from "../src/rider-kit";
-import { saveKit, loadKit } from "../src/services/kit-storage";
+import { saveKit, loadKit, savePins, loadPins } from "../src/services/kit-storage";
 import { rivals } from "../src/arcade";
 
 afterEach(() => vi.unstubAllGlobals());
@@ -62,4 +62,22 @@ it("falls back safely when storage is blocked, corrupt or full", () => {
   vi.stubGlobal("localStorage", undefined);
   expect(loadKit()).toEqual(defaultKit);
   expect(saveKit(defaultKit)).toBe(false);
+});
+
+it("stores only known poses and keeps the pre-gallery kit format valid", () => {
+  const data = new Map<string, string>();
+  vi.stubGlobal("localStorage", {
+    getItem: (key: string) => data.get(key),
+    setItem: (key: string, value: string) => data.set(key, value),
+  });
+  expect(isRiderKit(defaultKit)).toBe(true);
+  for (const pose of [0, 1.5, "5", 51, null])
+    expect(isRiderKit({ ...defaultKit, pose })).toBe(false);
+  expect(saveKit({ ...defaultKit, pose: 50 })).toBe(true);
+  expect(savePins(new Set([3, 19, 51]))).toBe(true);
+  expect([...loadPins()]).toEqual([3, 19]);
+  expect(loadKit()).toEqual({ ...defaultKit, pose: 50 });
+  vi.stubGlobal("localStorage", undefined);
+  expect(loadPins().size).toBe(0);
+  expect(savePins(new Set())).toBe(false);
 });

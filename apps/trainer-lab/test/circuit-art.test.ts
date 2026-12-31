@@ -1,4 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
+import { bike, projectRider } from "../src/ui/rider-geometry";
 import { cyclist } from "../src/ui/cyclist";
 import { defaultKit } from "../src/rider-kit";
 import { createScene } from "../src/ui/circuit-art";
@@ -27,7 +28,7 @@ function scene(): {
     fillRect(x: number, y: number, w: number, h: number) {
       if (![x, y, w, h].every(Number.isFinite)) throw new Error("Invalid pixel");
       if (y < 97) colors.add(ctx.fillStyle);
-      else foreground.add(ctx.fillStyle);
+      else if (typeof ctx.fillStyle === "string") foreground.add(ctx.fillStyle);
     },
     drawImage: restore,
     save: vi.fn(),
@@ -165,10 +166,12 @@ it("keeps the close-up helmet narrower than the shoulders and joins the neck to 
       Math.sin(angle),
       Math.cos(angle),
     );
-    // The rear of the shell follows the centre of the swaying collar.
+    // Keep the rightward head lean within the width of the neck.
     const sway = 0.72 * Math.sin(angle) - 0.26 * Math.cos(angle);
     const shoulderCentre = 136 + 6 * (6.3 + sway);
-    expect(Math.abs((left + right) / 2 - shoulderCentre)).toBeLessThan(5);
+    const lean = (left + right) / 2 - shoulderCentre;
+    expect(lean).toBeGreaterThan(5);
+    expect(lean).toBeLessThan(12);
     expect(right - left).toBeLessThan(67);
     expect(right - left).toBeGreaterThan(63);
     for (let j = 53; j <= 84; j++) expect(neck.has(j)).toBe(true);
@@ -180,10 +183,11 @@ it("wraps the jersey hem continuously around both hips through all eight poses",
   for (let i = 0; i < 8; i++) {
     const angle = (i * Math.PI) / 4;
     // Sample the bottom of the jersey between its side seams at 6x.
+    const saddle = 396 + (projectRider(bike.saddle)[1] - 62) * 6;
     const hem = new Map<number, number>();
     cyclist(
       (x, y, w, h, c) => {
-        if (y < 150 || y > 166 || y + h < 163 || c !== "#100e29") return;
+        if (y < saddle - 23 || y > saddle - 7 || y + h < saddle - 10 || c !== "#100e29") return;
         for (let u = Math.round(x); u < Math.round(x + w); u++) {
           hem.set(u, y);
         }
@@ -206,4 +210,63 @@ it("wraps the jersey hem continuously around both hips through all eight poses",
   }
   expect(Math.min(...slopes)).toBeLessThan(0);
   expect(Math.max(...slopes)).toBeGreaterThan(0);
+});
+
+it("only draws speed strokes during a moving boost", () => {
+  const { render, foreground } = scene();
+  const frame = {
+    city: "Miami" as const,
+    meters: 112,
+    elapsed: 16,
+    phase: 0,
+    kit: defaultKit,
+    still: false,
+    speedKph: 28,
+    boost: true,
+  };
+  function hasStreaks(changes: Partial<typeof frame>): boolean {
+    foreground.clear();
+    render({ ...frame, ...changes });
+    return [...foreground].some((c) => c.startsWith("#c3fbff"));
+  }
+  expect(hasStreaks({})).toBe(true);
+  expect(hasStreaks({ still: true })).toBe(false);
+  expect(hasStreaks({ boost: false })).toBe(false);
+  expect(hasStreaks({ speedKph: 0 })).toBe(false);
+});
+
+it("renders 50 distinct silhouettes and kits inside the rider editor at every crank quarter", () => {
+  const prints = new Set<string>();
+  for (let pose = 1; pose <= 50; pose++) {
+    for (let i = 0; i < 8; i++) {
+      const angle = (i * Math.PI) / 4;
+      let top = Infinity,
+        bottom = 0,
+        left = Infinity,
+        right = 0;
+      const marks: string[] = [];
+      cyclist(
+        (x, y, w, h, c) => {
+          if (!(w > 0 && h > 0)) throw new Error("Empty mark on rider " + String(pose));
+          left = Math.min(x, left);
+          right = Math.max(x + w, right);
+          top = Math.min(y, top);
+          bottom = Math.max(y + h, bottom);
+          if (!i && y < 110) marks.push([Math.round(x), Math.round(y), c].join(","));
+        },
+        90,
+        261,
+        8,
+        { ...defaultKit, pose },
+        Math.sin(angle),
+        Math.cos(angle),
+      );
+      expect(top, "Crown of " + String(pose)).toBeGreaterThan(0);
+      expect(left).toBeGreaterThan(0);
+      expect(right).toBeLessThan(224);
+      expect(Math.abs(bottom - 261)).toBeLessThan(1);
+      if (!i) prints.add(marks.join(";"));
+    }
+  }
+  expect(prints.size).toBe(50);
 });

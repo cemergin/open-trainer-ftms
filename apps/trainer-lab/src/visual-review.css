@@ -129,3 +129,8 @@ button {
 .inspect-rider:has(:checked) + #poses canvas {
   width: min(50%, 340px);
 }
+#current-rider {
+  font: var(--text-small) var(--font-mono);
+  margin-bottom: 12px;
+  color: var(--color-text-secondary);
+}

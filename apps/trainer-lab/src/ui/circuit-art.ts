@@ -1,3 +1,4 @@
+import { sprintLines } from "./sprint-lines";
 import { riderLight, roadLight, edgeFalloff } from "./lens-light";
 import { cornerLean, tyreContacts, wheelSpan, wheelRotation } from "./bike-motion";
 import { racingShadow } from "./racing-shadows";
@@ -288,19 +289,7 @@ export function createScene(canvas: HTMLCanvasElement): (frame: Frame) => void {
     }
     const lane = racingLine(frame.meters);
     const [x, y, s] = view.project(0, lane);
-    if (frame.boost && !frame.still) {
-      for (const side of [-1, 1]) {
-        for (let i = 0; i < 6; i++) {
-          const tail = (frame.meters * 2 + i * 7) % 32;
-          const offset = (7 + i * 0.8 + tail * 0.1) * side * s;
-          const px = x + offset + 3 * s;
-          const py = y - 10 * s + tail;
-          const color = i % 3 ? cyan : light;
-          for (const [k, alpha] of ["55", "99", "dd"].entries())
-            rect(px + side * k * 0.75, py + k * 2, 0.85, 2, color + alpha);
-        }
-      }
-    }
+    if (frame.boost && !frame.still) sprintLines(rect, x, y, frame.meters, frame.speedKph ?? 0);
     racer(
       view,
       0,
