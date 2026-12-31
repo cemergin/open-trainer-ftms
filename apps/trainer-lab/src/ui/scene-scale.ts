@@ -8,7 +8,18 @@ export const cameraDepth = 2.4;
 export const riderScale = (2 * mmPerUnit * unitsPerMetre) / (1000 * cameraDepth);
 export const crownHeight = 31.55 * riderScale;
 
+// Occluding edge in sprite units, plus real depth for the side wall.
+export interface SideWall {
+  inset: number;
+  base: number;
+  top: number;
+  depth: number;
+  shade: string;
+  trim: string;
+}
+
 export interface RoadProp {
+  wall: SideWall | undefined;
   draw: (p: Paint, time: number) => void;
   height: number;
   width: number;
@@ -22,8 +33,9 @@ export function prop(
   rows: number,
   columns: number,
   metres: number,
+  wall?: SideWall,
 ): RoadProp {
   const height = metres * unitsPerMetre;
   const unit = height / rows;
-  return { draw, height, width: columns * unit, unit };
+  return { draw, wall, height, width: columns * unit, unit };
 }

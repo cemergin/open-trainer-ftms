@@ -32,12 +32,12 @@ function ferry(p: Paint, x: number, y: number, tint: string): void {
   for (let i = 0; i < 4; i++) p(x - 10 + i * 2, y + 1.5 + i, 16 - i * 3, 0.5, tint + "99");
 }
 
-// Draw once per city into the skyline cache, behind the moving glints.
+// The waterfront pans faster than the skyline behind it.
 // Keep the centre clear for the sun, the pickup line and distant riders.
-export function waterfront(p: Paint, track: View["track"], y: number): void {
-  for (let i = 0; i < 60; i++) {
+export function waterfront(p: Paint, track: View["track"], y: number, margin = 0): void {
+  for (let i = -margin; i < 60 + margin; i++) {
     const x = i * 8;
-    const h = 1 + ((i * 7) % 5) * 0.4;
+    const h = 1 + ((i * 7 + 30) % 5) * 0.4;
     p(x, y - h, 8, h + 1, ink);
     p(x, y - h, 6, 0.5, "#fda3aa85");
     p(x + 1, y - h - 0.45, 1.25, 0.75, i % 3 ? cream : track.trim);

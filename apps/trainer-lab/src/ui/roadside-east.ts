@@ -323,18 +323,51 @@ const palmTree = prop(palm, 67, 40, 5.6);
 const globe = prop(pearl, 65, 16, 2.72);
 const dock = prop(pier, 41, 22, 1.37);
 const props: Partial<Record<City, readonly [RoadProp, RoadProp, RoadProp]>> = {
-  London: [prop(booth, 46, 32, 2.5), streetLamp, prop(roundel, 49, 30, 2.16)],
-  "Hong Kong": [
-    prop((p) => neon(p, true), 57, 30, 2.24),
-    pairedLanterns,
-    prop((p) => neon(p, false), 57, 30, 2.24),
+  London: [
+    prop(booth, 46, 32, 2.5, { inset: 4, base: 1, top: 41, depth: 1.15, shade: shade, trim: red }),
+    streetLamp,
+    prop(roundel, 49, 30, 2.16),
   ],
-  Shanghai: [globe, prop(deco, 65, 24, 2.5), pairedLanterns],
+  "Hong Kong": [
+    prop((p) => neon(p, true), 57, 30, 2.24, {
+      inset: 0,
+      base: 21,
+      top: 54,
+      depth: 0.5,
+      shade: shade,
+      trim: pink,
+    }),
+    pairedLanterns,
+    prop((p) => neon(p, false), 57, 30, 2.24, {
+      inset: 0,
+      base: 21,
+      top: 54,
+      depth: 0.5,
+      shade: shade,
+      trim: pink,
+    }),
+  ],
+  Shanghai: [
+    globe,
+    prop(deco, 65, 24, 2.5, { inset: 0, base: 3, top: 38, depth: 0.6, shade: ink, trim: gold }),
+    pairedLanterns,
+  ],
   Moscow: [prop(spire, 63, 18, 3.1), prop(fir, 58, 28, 4.35), streetLamp],
   Sydney: [dock, boards, prop(beachFlag, 52, 32, 2.68)],
   Rio: [prop(parasol, 34, 36, 2.22), palmTree, boards],
   Singapore: [prop(supertree, 62, 34, 4.42), palmTree, globe],
-  "San Francisco": [prop(cableCar, 52, 28, 2.33), dock, streetLamp],
+  "San Francisco": [
+    prop(cableCar, 52, 28, 2.33, {
+      inset: 0,
+      base: 16,
+      top: 49,
+      depth: 1.2,
+      shade: ink,
+      trim: gold,
+    }),
+    dock,
+    streetLamp,
+  ],
   Cairo: [prop(obelisk, 65, 20, 3.85), palmTree, streetLamp],
 };
 export function eastProp(city: City, index: number, side: number): RoadProp | undefined {

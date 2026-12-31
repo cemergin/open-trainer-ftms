@@ -433,15 +433,53 @@ function gasLight(p: Paint): void {
   }
 }
 const props: Partial<Record<City, readonly [RoadProp, RoadProp]>> = {
-  Miami: [prop(palm, 67, 40, 5.4), prop(lifeguard, 54, 36, 3.25)],
-  Tokyo: [prop(ramen, 58, 32, 2.04), prop(lantern, 62, 26, 2.36)],
-  Istanbul: [prop(mosaicLamp, 65, 34, 2.55), prop(simit, 41, 34, 2.04)],
-  "New York": [prop(traffic, 62, 32, 3.18), prop(taxi, 27, 36, 1.49)],
-  "Los Angeles": [prop(star, 58, 32, 2.2), prop(palm, 67, 40, 5.8)],
-  Amsterdam: [prop(mill, 54, 38, 3.4), prop(tulips, 41, 34, 2.12)],
+  Miami: [
+    prop(palm, 67, 40, 5.4),
+    prop(lifeguard, 54, 36, 3.25, {
+      inset: 2,
+      base: 14,
+      top: 34,
+      depth: 1.8,
+      shade: plum,
+      trim: jade,
+    }),
+  ],
+  Tokyo: [
+    prop(ramen, 58, 32, 2.04, { inset: 0, base: 20, top: 56, depth: 0.42, shade: ink, trim: mint }),
+    prop(lantern, 62, 26, 2.36),
+  ],
+  Istanbul: [
+    prop(mosaicLamp, 65, 34, 2.55),
+    prop(simit, 41, 34, 2.04, { inset: 2, base: 4, top: 16, depth: 1.15, shade: plum, trim: red }),
+  ],
+  "New York": [
+    prop(traffic, 62, 32, 3.18),
+    prop(taxi, 27, 36, 1.49, { inset: 1, base: 4, top: 15, depth: 2.2, shade: plum, trim: gold }),
+  ],
+  "Los Angeles": [
+    prop(star, 58, 32, 2.2, { inset: 0, base: 20, top: 56, depth: 0.45, shade: ink, trim: gold }),
+    prop(palm, 67, 40, 5.8),
+  ],
+  Amsterdam: [
+    prop(mill, 54, 38, 3.4),
+    prop(tulips, 41, 34, 2.12, { inset: 2, base: 4, top: 16, depth: 1.22, shade: ink, trim: jade }),
+  ],
   Athens: [prop(cypress, 62, 24, 4.4), prop(amphora, 37, 34, 1.22)],
-  Bangkok: [prop(shrine, 62, 32, 2.85), prop(fruit, 41, 34, 2.1)],
-  Paris: [prop(gasLight, 64, 32, 3.4), prop(bistro, 41, 34, 2.34)],
+  Bangkok: [
+    prop(shrine, 62, 32, 2.85),
+    prop(fruit, 41, 34, 2.1, { inset: 2, base: 4, top: 16, depth: 1.1, shade: plum, trim: pink }),
+  ],
+  Paris: [
+    prop(gasLight, 64, 32, 3.4),
+    prop(bistro, 41, 34, 2.34, {
+      inset: 2,
+      base: 4,
+      top: 16,
+      depth: 1.35,
+      shade: plum,
+      trim: gold,
+    }),
+  ],
 };
 
 export function westProp(city: City, index: number, side: number): RoadProp | undefined {

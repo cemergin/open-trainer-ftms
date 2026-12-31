@@ -472,21 +472,39 @@ export function cyclist(
   const pixel: Paint = (a, b, w, h, c) =>
     rect(x + a * unit, y + (b - 62) * unit, w * unit, h * unit, c);
   if (size < 0.8) {
-    pixel(-2, 37, 4, 25, ink);
-    pixel(9, 32, 4, 24, ink);
-    pixel(-4, 29, 13, 10, ink);
-    pixel(-5, 36, 5, 13 - phase * 6, kit.shorts);
-    pixel(7, 36, 5, 13 + phase * 6, kit.shorts);
-    pixel(-5, 49 - phase * 6, 5, 3, white);
-    pixel(7, 49 + phase * 6, 5, 3, white);
-    pixel(-3, 12, 20, 12, ink);
-    pixel(-2, 13, 18, 8, kit.jersey);
-    pixel(-3, 20, 12, 12, kit.jersey);
-    pixel(-2, 17, 8, 8, ink);
-    pixel(0, 19, 4, 4, white);
-    pixel(1, 0, 12, 12, ink);
-    pixel(2, 1, 10, 6, kit.helmet);
-    pixel(4, 1, 4, 2, white);
+    // Even a distant rider has separate wheels, a hunched back and a
+    // swept helmet. Keep these silhouettes clean at a handful of pixels.
+    for (const [cx, cy] of [
+      [10, 44],
+      [0, 49],
+    ] as const) {
+      pixel(cx - 2, cy - 12, 4, 25, ink);
+      pixel(cx - 3, cy - 8, 6, 17, ink);
+      pixel(cx - 1, cy - 9, 2, 17, steel);
+    }
+    stroke(pixel, [0, 49], [3, 26], 1.85, kit.bike);
+    stroke(pixel, [10, 44], [12, 23], 1.45, kit.bike);
+    for (const d of [-1, 1]) {
+      const x = 3 + 5 * d;
+      const knee = 38 + phase * d * 5;
+      pixel(x - 2, 26, 5, knee - 26, kit.shorts);
+      pixel(x - 1, knee, 3, 9, kit.skin);
+      pixel(x - 1, knee + 8, 4, 4, white);
+      pixel(4 + d * 10, 15, 3, 9, ink);
+      pixel(4 + d * 10, 16, 2, 6, kit.skin);
+    }
+    pixel(-4, 21, 14, 8, ink);
+    pixel(-3, 22, 12, 5, kit.shorts);
+    pixel(-4, 12, 18, 10, ink);
+    pixel(-3, 12, 16, 6, kit.jersey);
+    pixel(-2, 16, 12, 6, kit.jersey);
+    pixel(2, 14, 5, 4, ink);
+    pixel(-2, 20, 11, 1.6, white);
+    pixel(3, 6, 7, 6, ink);
+    pixel(1, 2, 12, 6, ink);
+    pixel(3, 0, 9, 3, ink);
+    pixel(2, 3, 10, 3, kit.helmet);
+    pixel(4, 1, 7, 2, white);
     return;
   }
   const angle = Math.atan2(phase, pedalReach);

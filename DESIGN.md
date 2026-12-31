@@ -111,6 +111,12 @@ The viewing distance sets the type hierarchy. The comparison with a physical tim
 
 Add a city in `ui/circuit-map.ts`. The selector and lap sequence share that list. Add a skyline and a cameo to the typed renderers and update the route test. Choose surface, palette, hill amplitude and bend in `ui/road.ts`. Use the same projection for paint, props and riders so tyres stay on the pavement. The visual profile is independent of the FTMS simulation grade. Draw on a 480 × 216 logical grid with half-unit road and quarter-unit rider detail. The scenery cache holds only one skyline. Reserve the upper corners for race data and the lower left for the map.
 
+## Forced perspective in Arcade
+
+The 2.5D chase camera keeps a level horizon. The lens in `ui/road.ts` halves projected scale at 9.5 m ahead, which separates the player from the pack and speeds up the apparent motion at the edges. The road, props and cyclists still use one metre scale. Use `ui/track-geometry.ts` for receding walls and `ui/track-architecture.ts` for the rail and arch geometry. The winged sun is decorative. The checkered road surface marks the lap line.
+
+The camera follows part of the automatic racing line. The waterfront shifts faster than the skyline, while the rider keeps full contrast and distant objects pick up haze. Movement depends on distance so a paused ride or restored session retains its composition. Reduced motion disables the added camera shifts and gull takeoff. Select **Under the arch** and **Corner exit** in the review to inspect the near plane and the bend. Check the pack at rest, the near edge of passing signs and the ring around the player.
+
 ## Visual review loop
 
 Open [Arcade review](https://cemergin.github.io/open-trainer-ftms/visual-review.html) or use `/visual-review.html` on the development server. It uses the production drawing code with a fixed kit and no trainer. Select a city and a moment, then run five seconds at 90 rpm and a scripted 7 m/s. Compare at the same viewport and refresh rate. Rate the six criteria and record one concrete issue before exporting. Change the weakest area first. Repeat the same scene and inspect the city sheet for regressions.

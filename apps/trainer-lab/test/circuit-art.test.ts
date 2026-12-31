@@ -63,7 +63,9 @@ it("paints every skyline and restores the cached scenery at four times logical r
   }
   expect(snapshots.size).toBe(cities.length);
   expect(cache).toHaveBeenCalledTimes(cities.length);
-  expect(restore).toHaveBeenCalledTimes(cities.length);
+  // The initial frame also uses the overscanned cache to avoid a zoom
+  // discontinuity on the second frame after switching cities.
+  expect(restore).toHaveBeenCalledTimes(2 * cities.length);
 });
 
 it("repaints every custom rider color independently of the cached skyline", () => {

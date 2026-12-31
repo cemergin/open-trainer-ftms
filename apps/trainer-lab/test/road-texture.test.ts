@@ -35,12 +35,13 @@ it("keeps surface marks at a fixed world position as the camera moves", () => {
     roadTexture((x, y, w, _, color) => {
       if (color !== "#0c0c303d") return;
       const [cx, scale, distance] = view.row(y);
-      if (distance > 6 && distance < 12)
+      // Compare the same open interval after inverse projection roundoff.
+      if (distance > 6 + 1e-6 && distance < 12 - 1e-6)
         points.push([distance, (x - cx) / scale, w / scale].map((n) => Math.round(n * 10000)));
     }, view);
     return points;
   }
   const start = patches(0);
-  expect(start.length).toBeGreaterThan(30);
+  expect(start).toHaveLength(35);
   expect(patches(5.5)).toEqual(start);
 });

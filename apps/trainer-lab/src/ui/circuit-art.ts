@@ -1,3 +1,7 @@
+import { racingShadow } from "./racing-shadows";
+import { railBird } from "./course-birds";
+import { atmospheric } from "./aerial-perspective";
+import { balustrade, portal, gateShadow, gateDistance } from "./track-architecture";
 import { waterfront } from "./waterfront";
 import { circuitMeters, racingLine, pickupSpacing, rivalGap, rivals } from "../arcade";
 import { rivalKits, type RiderKit } from "../rider-kit";
@@ -147,18 +151,23 @@ export function createScene(canvas: HTMLCanvasElement): (frame: Frame) => void {
   backdrop.height = horizon * resolution;
   const cache = backdrop.getContext("2d");
   let lastCity: City | undefined;
-  function background(frame: Frame): void {
+  function background(frame: Frame, { camera }: View): void {
     if (!cache || lastCity !== frame.city) {
       if (frame.city === "Miami") miami();
       else drawSkyline(ctx, frame.city);
-      waterfront(rect, roads[frame.city], frame.city === "Miami" ? 81 : 78);
       lastCity = frame.city;
       cache?.drawImage(canvas, 0, 0);
-    } else ctx.drawImage(backdrop, 0, 0, W, horizon);
+    }
+    // Overscan on both sides keeps the skyline continuous through a bend.
+    const pan = snap(camera.skyline);
+    if (cache) ctx.drawImage(backdrop, pan - 14, 0, W + 28, horizon);
+    const quay: Paint = (x, y, w, h, c) => rect(x + camera.quay, y, w, h, c);
+    waterfront(quay, roads[frame.city], frame.city === "Miami" ? 81 : 78, 4);
     if (frame.still) return;
     const time = frame.ambient ?? frame.elapsed;
-    glimmer(rect, time, frame.city);
-    cameo(rect, frame.city, time);
+    const sky: Paint = (x, y, w, h, c) => rect((x * (W + 28)) / W + pan - 14, y, w, h, c);
+    glimmer(sky, time, frame.city);
+    cameo(sky, frame.city, time);
   }
   function gems(frame: Frame, { project }: View): void {
     const next = Math.floor(frame.meters / pickupSpacing) + 1;
@@ -212,12 +221,16 @@ export function createScene(canvas: HTMLCanvasElement): (frame: Frame) => void {
     kit: RiderKit,
     phase: number,
     pedalReach: number | undefined,
+    haloTime?: number,
   ): void {
     const [x, y, depth] = view.project(ahead, lane);
     const size = depth * riderScale;
     // The tyre stays planted as the shoulders move through each bend.
     const lean = (view.project(ahead + 4, lane)[0] - x) / 350;
-    const bike: Paint = (u, v, w, h, c) => rect(u + (y - v) * lean, v, w, h, c);
+    const pigment = atmospheric(rect, ahead);
+    const bike: Paint = (u, v, w, h, c) => pigment(u + (y - v) * lean, v, w, h, c);
+    racingShadow(rect, view, ahead, lane, phase);
+    if (haloTime !== undefined) riderHalo(rect, x, y, size, haloTime);
     // A soft contact shadow follows the wheelbase and catches the sunset.
     for (let row = 0; row < 10; row++) {
       const t = row / 10;
@@ -277,8 +290,15 @@ export function createScene(canvas: HTMLCanvasElement): (frame: Frame) => void {
         }
       }
     }
-    riderHalo(rect, x, y, s * riderScale, frame.still ? 0 : (frame.ambient ?? frame.elapsed));
-    racer(view, 0, lane, frame.kit, frame.phase, frame.pedalReach);
+    racer(
+      view,
+      0,
+      lane,
+      frame.kit,
+      frame.phase,
+      frame.pedalReach,
+      frame.still ? 0 : (frame.ambient ?? frame.elapsed),
+    );
     if (
       frame.pickupAge !== undefined &&
       !frame.still &&
@@ -298,11 +318,20 @@ export function createScene(canvas: HTMLCanvasElement): (frame: Frame) => void {
     }
   }
   return (frame) => {
-    background(frame);
-    const view = projection(frame.city, frame.meters);
+    const view = projection(frame.city, frame.meters, frame.still);
+    background(frame, view);
     const time = frame.still ? 0 : (frame.ambient ?? frame.elapsed);
     drawRoad(rect, view, time);
+    const gate = gateDistance(frame.meters);
+    if (gate > -1.55 && gate < 110) gateShadow(rect, view, gate);
     roadside(rect, view, frame.city, time);
+    balustrade(rect, view);
+    if (gate < 110) {
+      ctx.globalAlpha = Math.min(1, (110 - gate) / 40);
+      portal(atmospheric(rect, gate), view, gate);
+      ctx.globalAlpha = 1;
+    }
+    if (view.track.surface === "coast") railBird(rect, view, frame.still);
     objects(frame, view);
   };
 }

@@ -1,3 +1,6 @@
+import { sideWall } from "./track-geometry";
+import { atmospheric } from "./aerial-perspective";
+import { chaseCamera } from "./chase-camera";
 import { roadTexture } from "./road-texture";
 import { cameraDepth, type RoadProp } from "./scene-scale";
 import { vergeAccents, vergeRow } from "./road-verge";
@@ -69,16 +72,20 @@ export const roads = {
 } as const satisfies Record<City, Road>;
 
 const horizon = 97;
-export function projection(city: City, meters: number): View {
+// A short lens exaggerates the difference between near and far objects.
+// Keep the player scale at s = 1 and use this same lens in the inverse.
+const lens = 9.5;
+export function projection(city: City, meters: number, still = false): View {
   const track = roads[city];
   const curve = meters / (50 - track.bend / 10);
   const bend = Math.sin(curve + 0.6) * track.bend;
+  const camera = chaseCamera(meters, bend, still);
   const hill = Math.sin(meters / 32 + 0.9) * track.rise;
   function center(ahead: number): number {
-    return 240 + bend * (ahead / (ahead + 18)) ** 2;
+    return 240 - camera.lateral * (lens / (ahead + lens)) + bend * (ahead / (ahead + 18)) ** 2;
   }
   function project(ahead: number, lane: number): [number, number, number] {
-    const s = 12 / (12 + ahead);
+    const s = lens / (lens + ahead);
     const y = horizon + 100 * s + hill * s * (1 - s);
     return [center(ahead) + lane * s * 119, y, cameraDepth * s];
   }
@@ -87,12 +94,13 @@ export function projection(city: City, meters: number): View {
   function row(y: number): [number, number, number] {
     const height = y - horizon;
     const s = (2 * height) / (100 + hill + Math.sqrt((100 + hill) ** 2 - 4 * hill * height));
-    const ahead = 12 / s - 12;
+    const ahead = lens / s - lens;
     return [center(ahead), s, meters + ahead];
   }
-  return { project, row, track, meters };
+  return { project, row, track, meters, camera };
 }
 export interface View {
+  camera: ReturnType<typeof chaseCamera>;
   project: (ahead: number, lane: number) => [number, number, number];
   row: (y: number) => [number, number, number];
   track: Road;
@@ -176,16 +184,18 @@ export function roadside(p: Paint, view: View, city: City, time = 0): void {
     for (const side of [-1, 1]) {
       const item = view.track.props(city, index, side);
       const ahead = station + spacing * 0.5 + side * 1.4 - view.meters;
-      if (!item || ahead < -2.5) continue;
+      if (!item || ahead < -3.6 - (item.wall?.depth ?? 0)) continue;
       const [center, y, size] = view.project(ahead, 0);
       const depth = size / cameraDepth;
       const half = (item.width * depth) / 2;
       const x = center + side * (211 * depth + half);
-      if (x + half < 0 || x - half > 480) continue;
+      if (!item.wall && (x + half < 0 || x - half > 480)) continue;
       const unit = item.unit * depth;
+      const paint = atmospheric(p, ahead);
       const sprite: Paint = (u, v, w, h, color) =>
-        p(x + u * unit, y + v * unit, w * unit, h * unit, color);
+        paint(x + u * unit, y + v * unit, w * unit, h * unit, color);
       groundShadow(p, item, x, y, side, depth);
+      sideWall(paint, view, item, side, ahead);
       item.draw(sprite, time + index * 2 + side);
     }
     vergeAccents(p, view, station, time);
