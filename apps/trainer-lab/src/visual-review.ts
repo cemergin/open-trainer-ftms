@@ -7,6 +7,7 @@ import { startAngle } from "./ui/rider-geometry";
 import { cyclist } from "./ui/cyclist";
 import { byId } from "./ui/dom";
 import { FrameClock } from "./ui/animation";
+import { roads } from "./ui/road";
 import "./visual-review.css";
 
 let kit = loadKit();
@@ -81,6 +82,49 @@ function poses(): void {
     "Rear tyre drift across 8 poses · " +
     (Math.max(...bounds) - Math.min(...bounds)).toFixed(1) +
     " px";
+}
+
+function roadsideDetails(): void {
+  for (const name of cities) {
+    const items = new Set(Array.from({ length: 3 }, (_, i) => roads[name].props(name, i, -1)));
+    const link = document.createElement("a");
+    link.href = "?city=" + encodeURIComponent(name) + "&moment=Slipstream";
+    const canvas = document.createElement("canvas");
+    canvas.width = 720;
+    canvas.height = 324;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    const sky = ctx.createLinearGradient(0, 0, 0, 300);
+    sky.addColorStop(0, "#635a98");
+    sky.addColorStop(1, "#ffbf9e");
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, 720, 324);
+    ctx.fillStyle = "#564976";
+    ctx.fillRect(0, 278, 720, 46);
+    const width = 720 / items.size;
+    [...items].forEach((item, index) => {
+      if (!item) return;
+      const cx = width * (index + 0.5);
+      const scale = item.unit * Math.min((width - 34) / item.width, 270 / item.height);
+      ctx.fillStyle = "#30264e";
+      ctx.beginPath();
+      ctx.ellipse(cx, 294, (0.38 * item.width * scale) / item.unit, 6, 0, 0, 2 * Math.PI);
+      ctx.fill();
+      item.draw((x, y, w, h, c) => {
+        const left = Math.round(x * scale),
+          top = Math.round(y * scale);
+        ctx.fillStyle = c;
+        ctx.fillRect(
+          cx + left,
+          294 + top,
+          Math.max(1, Math.round((x + w) * scale) - left),
+          Math.max(1, Math.round((y + h) * scale) - top),
+        );
+      }, 1);
+    });
+    link.append(canvas, name);
+    byId("objects").append(link);
+  }
 }
 
 function contactSheet(): void {
@@ -227,6 +271,8 @@ poses();
 inspect();
 reviews();
 contactSheet();
+roadsideDetails();
+if (location.hash === "#roadside") byId("roadside").scrollIntoView();
 
 function showPose(saved: boolean): void {
   byId("current-rider").textContent =

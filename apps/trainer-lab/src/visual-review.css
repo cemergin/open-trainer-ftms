@@ -42,7 +42,7 @@ output,
   font: 11px var(--font-mono);
 }
 .bench,
-#sheet {
+.contact-sheet {
   display: grid;
   gap: 14px;
   grid-template-columns: 2fr 1fr;
@@ -68,9 +68,12 @@ canvas {
 #poses canvas {
   width: 12.5%;
 }
-#sheet {
+.contact-sheet {
   grid-template-columns: repeat(3, 1fr);
   margin-top: 12px;
+}
+#roadside {
+  margin-top: 24px;
 }
 figure {
   margin: 0;
@@ -107,7 +110,7 @@ button {
   aside {
     gap: 6px;
   }
-  #sheet {
+  .contact-sheet {
     grid-template-columns: repeat(2, 1fr);
   }
 }

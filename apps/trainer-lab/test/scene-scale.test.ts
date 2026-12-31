@@ -67,3 +67,24 @@ it("leaves the rider ring on the pavement and both tyres inside it", () => {
     expect(bottom).toBeGreaterThan(197);
   }
 });
+
+it("animates marquee bulbs, fabric, steam and lanterns reproducibly at ride time", () => {
+  const samples = [
+    ["Los Angeles", 0],
+    ["Sydney", 2],
+    ["Paris", 1],
+    ["Singapore", 2],
+  ] as const;
+  for (const [city, index] of samples) {
+    const item = roads[city].props(city, index, -1);
+    if (!item) throw new Error("Missing " + city);
+    const render = (time: number): unknown[] => {
+      const pixels: unknown[] = [];
+      item.draw((...stroke) => pixels.push(stroke), time);
+      return pixels;
+    };
+    const still = render(0);
+    expect(render(1), city).not.toEqual(still);
+    expect(render(0), city).toEqual(still);
+  }
+});
