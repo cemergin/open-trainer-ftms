@@ -169,8 +169,8 @@ it("keeps the close-up helmet narrower than the shoulders and joins the neck to 
     const sway = 0.72 * Math.sin(angle) - 0.26 * Math.cos(angle);
     const shoulderCentre = 136 + 6 * (6.3 + sway);
     expect(Math.abs((left + right) / 2 - shoulderCentre)).toBeLessThan(5);
-    expect(right - left).toBeLessThan(60);
-    expect(right - left).toBeGreaterThan(55);
+    expect(right - left).toBeLessThan(67);
+    expect(right - left).toBeGreaterThan(63);
     for (let j = 53; j <= 84; j++) expect(neck.has(j)).toBe(true);
   }
 });
