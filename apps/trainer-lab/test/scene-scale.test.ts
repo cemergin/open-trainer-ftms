@@ -68,12 +68,13 @@ it("leaves the rider ring on the pavement and both tyres inside it", () => {
   }
 });
 
-it("animates marquee bulbs, fabric, steam and lanterns reproducibly at ride time", () => {
+it("animates marquee bulbs, fabric, steam, lanterns and snowy firs reproducibly at ride time", () => {
   const samples = [
     ["Los Angeles", 0],
     ["Sydney", 2],
     ["Paris", 1],
     ["Singapore", 2],
+    ["Moscow", 1],
   ] as const;
   for (const [city, index] of samples) {
     const item = roads[city].props(city, index, -1);
@@ -87,4 +88,28 @@ it("animates marquee bulbs, fabric, steam and lanterns reproducibly at ride time
     expect(render(1), city).not.toEqual(still);
     expect(render(0), city).toEqual(still);
   }
+});
+
+it("keeps the Moscow fir rooted while its crown sways through a gust", () => {
+  const fir = roads.Moscow.props("Moscow", 1, -1);
+  if (!fir) throw new Error("Missing Moscow fir");
+  const roots = new Set<string>();
+  const crowns: number[] = [];
+  for (let frame = -40; frame <= 100; frame++) {
+    let top = 0,
+      tip = 0;
+    const base: number[] = [];
+    fir.draw((x, y, w, h) => {
+      if (y + h >= 0) base.push(x, w);
+      if (y < top) {
+        top = y;
+        tip = x + w / 2;
+      }
+    }, frame / 10);
+    roots.add(base.join(","));
+    crowns.push(tip);
+  }
+  expect(roots.size).toBe(1);
+  expect(roots.has("")).toBe(false);
+  expect(Math.max(...crowns) - Math.min(...crowns)).toBeGreaterThan(2);
 });

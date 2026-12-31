@@ -3,6 +3,7 @@ import type { City } from "./circuit-map";
 import { prop, type RoadProp } from "./scene-scale";
 import type { Paint } from "./road";
 import { lanternGlass, lettering, lifeRing, oval } from "./roadside-details";
+import { snowyFir } from "./snowy-fir";
 import { palm } from "./palm";
 const ink = "#181334",
   shade = "#423467",
@@ -294,32 +295,6 @@ function spire(p: Paint): void {
     p(-0.5 + i * 0.78, -25.5 - i * 0.6, 1, 1, gold);
   }
   oval(p, 0, -25, 1, 1, gold);
-}
-function fir(p: Paint): void {
-  p(-1.8, -20, 3.6, 20, ink);
-  p(-1.6, -13, 1, 13, "#99536a");
-  oval(p, 0, -1, 5, 1, "#92c5e1");
-  // The overhanging upper boughs cast their own shadows over lower tiers.
-  for (let tier = 4; tier >= 0; tier--) {
-    const size = 6 + tier * 2;
-    for (let i = 0; i < size; i++) {
-      const y = -58 + tier * 7 + i * 1.55;
-      p(-i, y, 2 * i + 1, 3, ink);
-      p(-i, y, 1.55 * i + 0.8, 1.7, "#1b5264");
-      p(-i, y, i * 0.74 + 0.9, 1.65, "#298790");
-      const drift = i % 4;
-      p(-i, y, 2 + drift * 0.8, 1.8, "#aff5ff");
-      p(-i, y, 1.5, 1, cream);
-      p(-i * 0.65, y + 0.5, 1.1, 1.6, "#5da3bc");
-      p(i * 0.35, y + 1, 1.5, 1.2, "#548dad");
-      p(0.6 - i * 0.25, y + 0.65, 1.45, 0.85, i % 3 ? "#317385" : "#96bce0");
-      p(i - 1, y, 1.5, 1.4, "#739fc7");
-      if (i % 3 === 2) {
-        p(-i * 0.35, y + 1, 2, 1, "#6998bf");
-        oval(p, i * 0.65, y + 1, 0.87, 0.95, tier % 2 ? pink : gold);
-      }
-    }
-  }
 }
 function winterLamp(p: Paint): void {
   post(p, 46);
@@ -635,7 +610,7 @@ const props: Partial<Record<City, readonly [RoadProp, RoadProp, RoadProp]>> = {
     prop(deco, 65, 24, 2.5, { inset: 0, base: 3, top: 38, depth: 0.6, shade: ink, trim: gold }),
     pairedLanterns,
   ],
-  Moscow: [prop(spire, 63, 18, 3.1), prop(fir, 58, 28, 4.35), prop(winterLamp, 65, 20, 3.15)],
+  Moscow: [prop(spire, 63, 18, 3.1), prop(snowyFir, 58, 28, 4.35), prop(winterLamp, 65, 20, 3.15)],
   Sydney: [dock, boards, prop(beachFlag, 52, 32, 2.68)],
   Rio: [prop(parasol, 34, 36, 2.22), palmTree, boards],
   Singapore: [prop(supertree, 62, 34, 4.42), palmTree, prop(gardenLanterns, 65, 16, 2.72)],
