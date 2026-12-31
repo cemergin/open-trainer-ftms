@@ -85,8 +85,50 @@ function poses(): void {
 }
 
 function roadsideDetails(): void {
+  const drawCards = new Map<Element, (time: number) => void>();
+  const visible = new Set<Element>();
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  const toggle = byId("toggle-scenery", HTMLButtonElement);
+  let playing = !reduced.matches;
+  let request = 0,
+    previous = 0,
+    time = 1;
+  // Only animate cards on screen. Freeze the clock when the gallery is hidden.
+  function tick(now: number): void {
+    if (now - previous >= 1000 / 24) {
+      time += Math.min(100, now - previous) / 1000;
+      previous = now;
+      for (const card of visible) drawCards.get(card)?.(time);
+    }
+    request = requestAnimationFrame(tick);
+  }
+  function sync(): void {
+    toggle.textContent = playing ? "Pause motion" : "Play motion";
+    cancelAnimationFrame(request);
+    if (playing && visible.size && !document.hidden) {
+      previous = performance.now();
+      request = requestAnimationFrame(tick);
+    }
+  }
+  const observer = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      if (entry.isIntersecting) visible.add(entry.target);
+      else visible.delete(entry.target);
+    }
+    sync();
+  });
+  toggle.onclick = () => {
+    playing = !playing;
+    sync();
+  };
+  reduced.onchange = () => {
+    playing = !reduced.matches;
+    sync();
+  };
+  document.addEventListener("visibilitychange", sync);
+  sync();
   for (const name of cities) {
-    const items = new Set(Array.from({ length: 3 }, (_, i) => roads[name].props(name, i, -1)));
+    const items = [...new Set(Array.from({ length: 3 }, (_, i) => roads[name].props(name, i, -1)))];
     const link = document.createElement("a");
     link.href = "?city=" + encodeURIComponent(name) + "&moment=Slipstream";
     const canvas = document.createElement("canvas");
@@ -97,31 +139,39 @@ function roadsideDetails(): void {
     const sky = ctx.createLinearGradient(0, 0, 0, 300);
     sky.addColorStop(0, "#635a98");
     sky.addColorStop(1, "#ffbf9e");
-    ctx.fillStyle = sky;
-    ctx.fillRect(0, 0, 720, 324);
-    ctx.fillStyle = "#564976";
-    ctx.fillRect(0, 278, 720, 46);
-    const width = 720 / items.size;
-    [...items].forEach((item, index) => {
-      if (!item) return;
-      const cx = width * (index + 0.5);
-      const scale = item.unit * Math.min((width - 34) / item.width, 270 / item.height);
-      ctx.fillStyle = "#30264e";
-      ctx.beginPath();
-      ctx.ellipse(cx, 294, (0.38 * item.width * scale) / item.unit, 6, 0, 0, 2 * Math.PI);
-      ctx.fill();
-      item.draw((x, y, w, h, c) => {
-        const left = Math.round(x * scale),
-          top = Math.round(y * scale);
-        ctx.fillStyle = c;
-        ctx.fillRect(
-          cx + left,
-          294 + top,
-          Math.max(1, Math.round((x + w) * scale) - left),
-          Math.max(1, Math.round((y + h) * scale) - top),
+    const width = 720 / items.length;
+    const render = (time: number): void => {
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, 720, 324);
+      ctx.fillStyle = "#564976";
+      ctx.fillRect(0, 278, 720, 46);
+      items.forEach((item, index) => {
+        if (!item) return;
+        const cx = width * (index + 0.5);
+        const scale = item.unit * Math.min((width - 34) / item.width, 270 / item.height);
+        ctx.fillStyle = "#30264e";
+        ctx.beginPath();
+        ctx.ellipse(cx, 294, (0.38 * item.width * scale) / item.unit, 6, 0, 0, 2 * Math.PI);
+        ctx.fill();
+        item.draw(
+          (x, y, w, h, c) => {
+            const left = Math.round(x * scale),
+              top = Math.round(y * scale);
+            ctx.fillStyle = c;
+            ctx.fillRect(
+              cx + left,
+              294 + top,
+              Math.max(1, Math.round((x + w) * scale) - left),
+              Math.max(1, Math.round((y + h) * scale) - top),
+            );
+          },
+          time + index * 2,
         );
-      }, 1);
-    });
+      });
+    };
+    render(time);
+    drawCards.set(canvas, render);
+    observer.observe(canvas);
     link.append(canvas, name);
     byId("objects").append(link);
   }

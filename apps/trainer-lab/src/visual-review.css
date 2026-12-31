@@ -73,6 +73,11 @@ canvas {
   margin-top: 12px;
 }
 #roadside {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding-block: 6px;
+  background: var(--color-background);
   margin-top: 24px;
 }
 figure {

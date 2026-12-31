@@ -25,7 +25,7 @@ it("keeps all city art within its projected verge footprint through a wind cycle
       if (!item) throw new Error("Missing " + city);
       let top = 0,
         halfWidth = 0;
-      for (const time of [0, 1, 2, 3, 4]) {
+      for (const time of [-3, -1, 0, 0.25, 1, 2, 3, 4, 7.5, 28.2]) {
         item.draw((x, y, w, h) => {
           if (!(w > 0 && h > 0)) throw new Error("Invalid stroke in " + city);
           top = Math.max(top, -y * item.unit);
@@ -68,25 +68,18 @@ it("leaves the rider ring on the pavement and both tyres inside it", () => {
   }
 });
 
-it("animates marquee bulbs, fabric, steam, lanterns and snowy firs reproducibly at ride time", () => {
-  const samples = [
-    ["Los Angeles", 0],
-    ["Sydney", 2],
-    ["Paris", 1],
-    ["Singapore", 2],
-    ["Moscow", 1],
-  ] as const;
-  for (const [city, index] of samples) {
-    const item = roads[city].props(city, index, -1);
+it.each(cities)("animates each %s prop reproducibly from the scene clock", (city) => {
+  const items = new Set(Array.from({ length: 3 }, (_, i) => roads[city].props(city, i, -1)));
+  for (const item of items) {
     if (!item) throw new Error("Missing " + city);
     const render = (time: number): unknown[] => {
-      const pixels: unknown[] = [];
-      item.draw((...stroke) => pixels.push(stroke), time);
-      return pixels;
+      const strokes: unknown[] = [];
+      item.draw((...stroke) => strokes.push(stroke), time);
+      return strokes;
     };
     const still = render(0);
-    expect(render(1), city).not.toEqual(still);
-    expect(render(0), city).toEqual(still);
+    expect(render(1), item.draw.name).not.toEqual(still);
+    expect(render(0), item.draw.name).toEqual(still);
   }
 });
 

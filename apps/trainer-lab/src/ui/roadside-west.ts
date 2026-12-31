@@ -3,6 +3,7 @@ import type { City } from "./circuit-map";
 import { prop, type RoadProp } from "./scene-scale";
 import type { Paint } from "./road";
 import { lanternGlass, lettering, lifeRing, oval } from "./roadside-details";
+import { glint, lampGlow, reflection, tassel } from "./roadside-motion";
 import { palm } from "./palm";
 const ink = "#171331",
   plum = "#492153",
@@ -49,6 +50,7 @@ function lifeguard(p: Paint, time: number): void {
   for (const x of [-11, -4, 3]) {
     p(x, -30, 5.6, 6.6, jade);
     p(x, -30, 5.6, 2, leaf);
+    reflection(p, x, -30, 5.6, 6, time * 1.3 + x * 0.16);
     p(x - 1, -31, 1, 9, cream);
     for (let j = 0; j < 4; j++) p(x + j, -26 - j, 1.44, 1, mint);
   }
@@ -94,7 +96,7 @@ function lifeguard(p: Paint, time: number): void {
   }
   for (let j = 0; j < 4; j++) p(-8, -11 + j * 3, 6, 1, cream);
 }
-function lantern(p: Paint): void {
+function lantern(p: Paint, time: number): void {
   post(p, 62);
   p(-12, -61, 24, 3, ink);
   p(-8, -55, 16, 35, ink);
@@ -122,13 +124,13 @@ function lantern(p: Paint): void {
   p(-6, -21, 12, 1, ink);
   for (const x of [-5, 4]) {
     p(x, -18, 1.5, 2, red);
-    p(x - 0.6, -16, 2.6, 4.5, red);
-    p(x, -16, 0.68, 4, gold);
+    tassel(p, x + 0.7, -16, time * 2.5 + x * 0.14);
   }
   p(-7, -22, 14, 2, gold);
   for (const x of [-4, 3]) p(x, -20, 1.2, 4, gold);
   p(-12, -46, 0.86, 12, blush);
   p(-8, -50, 1.4, 5, cream);
+  lampGlow(p, 0, -38, time * 2);
 }
 function lightbox(p: Paint, c: string): void {
   post(p, 58);
@@ -168,6 +170,7 @@ function ramen(p: Paint, time: number): void {
   oval(p, 2, -39.5, 1.35, 1.35, "#ff9929");
   p(-10, -37.8, 20, 0.85, cream);
   for (let i = -6; i <= 6; i += 3) p(i, -35.8, 1.45, 1.45, cream);
+  glint(p, 5, -37, time * 2);
   for (const x of [-7, -2]) {
     for (let i = 0; i < 10; i++)
       p(x + Math.sin(i * 0.61 + time * 2) * 1.32, -40 - i, 1.55, 1.18, mint);
@@ -194,6 +197,7 @@ function star(p: Paint, time: number): void {
     }
   }
   oval(p, 0, -39, 2, 2, cream);
+  glint(p, -3, -41, time * 2.6);
   for (let i = 0; i < 9; i++) {
     const x = i * 3 - 12;
     const bright = Math.cos(time * 2 - i * 0.7) > 0.3;
@@ -201,7 +205,7 @@ function star(p: Paint, time: number): void {
     for (const side of [-14, 13]) p(side - 0.3, x - 39, 1.5, 1.5, bright ? cream : red);
   }
 }
-function mosaicLamp(p: Paint): void {
+function mosaicLamp(p: Paint, time: number): void {
   post(p, 62);
   p(-14, -60, 28, 2, ink);
   p(-14, -60, 28, 0.8, gold);
@@ -229,11 +233,15 @@ function mosaicLamp(p: Paint): void {
     p(x - 0.55, -30, 1.1, 5, plum);
     oval(p, x, -26, 1.6, 2, gold);
     p(x - 0.75, -27, 0.7, 1.5, cream);
+    const phase = time * 1.7 + x * 0.13;
+    glint(p, x - 1.75, -41.4, phase);
+    glint(p, x + 1.75, -37.4, phase + Math.PI);
+    lampGlow(p, x, -39, phase);
   }
   oval(p, 0, -62, 3, 3, gold);
   oval(p, -0.8, -63, 1.1, 1, cream);
 }
-function traffic(p: Paint): void {
+function traffic(p: Paint, time: number): void {
   post(p, 62);
   p(-9, -58, 18, 39, gold);
   p(-7, -57, 14, 37, ink);
@@ -251,7 +259,10 @@ function traffic(p: Paint): void {
     p(-1.5, y + 2.62, 3, 0.7, "#38172f68");
     for (let j = -2; j < 3; j++) p(-3, y + j * 1.16, 6, 0.35, "#20133344");
   }
-  p(-6, -34, 12, 12, "#66ffd819");
+  // Keep the signal green, with a slight bloom on the lens.
+  const bloom = 5.2 + 0.9 * Math.sin(time * 2.3);
+  p(-bloom, -28 - bloom, 2 * bloom, 2 * bloom, "#66ffd831");
+  glint(p, -2, -30, time * 1.6);
   p(-8.6, -56, 0.7, 36, cream);
   p(7.5, -56, 1.5, 36, "#a34a47");
   p(-16, -62, 32, 6, jade);
@@ -260,7 +271,7 @@ function traffic(p: Paint): void {
   lettering(p, "5 AV", -61.4, 0.76, cream);
   for (const x of [-14, 13]) p(x, -60, 1, 1, mint);
 }
-function taxi(p: Paint): void {
+function taxi(p: Paint, time: number): void {
   p(-14, -10, 6, 10, ink);
   p(8, -10, 6, 10, ink);
   p(-17, -15, 34, 11, gold);
@@ -296,9 +307,11 @@ function taxi(p: Paint): void {
   lettering(p, "TAXI", -26.4, 0.55, ink);
   for (let i = 0; i < 4; i++) p(-9 + i, -19 - i, 1.5, 1, mint);
   p(-12, -15.5, 24, 0.75, "#d66b42");
+  reflection(p, -9, -21, 18, 5, time * 1.42);
   p(-1, -21, 1, 5, ink);
+  for (const x of [-12, 12]) glint(p, x, -9, time * 1.9 + x * 0.09);
 }
-function stall(p: Paint, c: string): void {
+function stall(p: Paint, c: string, time: number): void {
   for (const x of [-14, 11]) p(x, -35, 3, 34, ink);
   p(-16, -16, 32, 12, plum);
   p(-15, -15, 30, 9, c);
@@ -315,13 +328,14 @@ function stall(p: Paint, c: string): void {
     for (let j = 0; j < 3; j++) p(-w + (j * w * 2) / 3, -41 + i, w / 3, 1, cream);
   }
   for (let i = 0; i < 6; i++) {
-    p(-16 + i * 5.5, -35, 5, 8, i % 2 ? cream : c);
-    p(-15 + i * 5.5, -27, 3, 1, i % 2 ? cream : c);
+    const hem = 0.95 * Math.sin(time * 2.8 - i * 0.86) + 0.36 * Math.sin(time * 4 + i);
+    p(-16 + i * 5.5, -35, 5, 8 + hem, i % 2 ? cream : c);
+    p(-15 + i * 5.5, -27 + hem, 3, 1, i % 2 ? cream : c);
     p(-16 + i * 5.5, -34, 4.8, 1.2, "#fff2c589");
-    p(-16 + i * 5.5, -30, 5, 2.7, "#3c175347");
+    p(-16 + i * 5.5, -30, 5, 2.7 + hem, "#3c175347");
     p(-15 + i * 5.5, -14, 1, 8, "#4a165477");
-    p(-16 + i * 5.5, -35, 0.66, 7, "#64164668");
-    p(-15.3 + i * 5.5, -28, 3.6, 0.7, "#32164067");
+    p(-16 + i * 5.5, -35, 0.66, 7 + hem, "#64164668");
+    p(-15.3 + i * 5.5, -28 + hem, 3.6, 0.7, "#32164067");
     p(-14 + i * 5.5, -13, 0.72, 0.72, cream);
   }
   p(-15, -17.5, 30, 0.7, cream);
@@ -333,8 +347,8 @@ function stall(p: Paint, c: string): void {
     p(x, -2, 3, 0.55, gold);
   }
 }
-function simit(p: Paint): void {
-  stall(p, red);
+function simit(p: Paint, time: number): void {
+  stall(p, red, time);
   p(-11, -12, 22, 2, gold);
   p(-7, -38, 14, 2, gold);
   for (const x of [-10, 10]) {
@@ -358,14 +372,14 @@ function simit(p: Paint): void {
       p(x + 2.6 * Math.cos(a) - 0.4, -21.6 + 2.35 * Math.sin(a), 0.85, 0.58, i % 3 ? cream : red);
     }
   }
-  for (let i = 0; i < 8; i++) p(-11 + i, -18 - i, 2.2, 1, "#ffe4c741");
+  reflection(p, -12, -25, 24, 7, time * 1.1);
   p(-6, -13, 12, 5, plum);
   lettering(p, "SIMIT", -12.1, 0.6, cream);
 }
-function tulips(p: Paint): void {
-  stall(p, jade);
+function tulips(p: Paint, time: number): void {
+  stall(p, jade, time);
   for (let i = 0; i < 10; i++) {
-    const x = -13.5 + 3 * i,
+    const x = -13.5 + 3 * i + 0.71 * Math.sin(time * 2.5 - i * 0.48),
       y = -21.8 - (i % 3) * 1.8;
     p(x, y, 0.65, -17 - y, mint);
     p(x - 1.25, y + 2, 1.25, 2.4, leaf);
@@ -423,23 +437,25 @@ function mill(p: Paint, t: number): void {
   oval(p, 0, -36, 2.55, 2.55, gold);
   p(-1, -37, 2, 2, ink);
 }
-function cypress(p: Paint): void {
+function cypress(p: Paint, time: number): void {
   post(p, 33);
   for (let i = 0; i < 12; i++) {
+    const sway =
+      (1 - i / 11) ** 2 * (1.75 * Math.sin(time * 1.7 - i * 0.16) + 0.4 * Math.sin(time * 3.1));
     const w = 1 + Math.min(i, 6, 14 - i);
-    p(-w, -62 + i * 4.5, w * 2, 5, leaf);
-    p(-w, -62 + i * 4.5, 2, 5, jade);
-    p(w - 2, -62 + i * 4.5, 2, 5, ink);
+    p(sway - w, -62 + i * 4.5, w * 2, 5, leaf);
+    p(sway - w, -62 + i * 4.5, 2, 5, jade);
+    p(sway + w - 2, -62 + i * 4.5, 2, 5, ink);
     const y = -61 + i * 4.5;
     for (let j = 0; j < 3; j++) {
-      const x = (j - 1) * w * 0.64 + Math.sin(i + j);
+      const x = sway + (j - 1) * w * 0.64 + Math.sin(i + j);
       p(x - 0.5, y + 0.7 * j, 0.9, 2.4, j < 2 ? jade : ink);
       p(x - 1.1, y + 1.3 + 0.7 * j, 1.2, 0.85, j === 0 ? mint : leaf);
     }
-    p(-w + 0.35, y, 0.78, 2.6, mint);
-    p(-w + 1.5, y + 1, 1.2, 1.8, jade);
-    p(w - 2.5, y + 1, 1.2, 1.5, ink);
-    p(-0.45, y + 1, 0.88, 2.4, i % 2 ? jade : ink);
+    p(sway - w + 0.35, y, 0.78, 2.6, mint);
+    p(sway - w + 1.5, y + 1, 1.2, 1.8, jade);
+    p(sway + w - 2.5, y + 1, 1.2, 1.5, ink);
+    p(sway - 0.45, y + 1, 0.88, 2.4, i % 2 ? jade : ink);
   }
   p(-10, -8, 20, 8, cream);
   p(-12, -10, 24, 3, violet);
@@ -448,7 +464,7 @@ function cypress(p: Paint): void {
   for (let i = -8; i < 9; i += 4) p(i, -5, 1, 4, violet);
   p(-10, -1, 20, 1, plum);
 }
-function amphora(p: Paint): void {
+function amphora(p: Paint, time: number): void {
   p(-9, -4, 18, 4, ink);
   p(-8, -3, 16, 0.7, gold);
   for (const x of [-12, 12]) {
@@ -468,7 +484,7 @@ function amphora(p: Paint): void {
     p(-w, -17 + i, w * 2, 1, "#9e3243");
     p(-w + 0.65, -17 + i, w * 1.65, 1, "#e76a39");
     p(-w * 0.75, -17 + i, w, 1, gold);
-    p(-w * 0.63, -17 + i, 1.2, 1, "#fff19985");
+    p(w * (-0.54 + Math.sin(time * 1.1) * 0.23), -17 + i, 1.2, 1, "#fff199a3");
   }
   p(-10.8, -21.5, 21.6, 9, ink);
   for (const y of [-23, -12]) p(-10, y, 20, 0.65, plum);
@@ -480,11 +496,19 @@ function amphora(p: Paint): void {
     p(x, -15, 6, 1, gold);
   }
   p(-5, -6, 10, 1, ink);
+  glint(p, -5, -34, time * 1.45);
 }
-function fruit(p: Paint): void {
-  stall(p, pink);
+function fruit(p: Paint, time: number): void {
+  stall(p, pink, time);
   // Pineapple crown and diamond rind.
-  for (let i = -2; i <= 2; i++) p(-10 + i * 1.1, -27 + Math.abs(i), 1.15, 5, i % 2 ? jade : mint);
+  for (let i = -2; i <= 2; i++)
+    p(
+      -10 + i * 1.1 + 0.68 * Math.sin(time * 2.4 + i * 0.42),
+      -27 + Math.abs(i),
+      1.15,
+      5,
+      i % 2 ? jade : mint,
+    );
   oval(p, -9.5, -20.7, 3.7, 4, gold);
   for (let i = 0; i < 4; i++)
     for (let j = 0; j < 3; j++) {
@@ -515,7 +539,7 @@ function fruit(p: Paint): void {
     p(x + 2, -12, 0.65, 4, gold);
   }
 }
-function shrine(p: Paint): void {
+function shrine(p: Paint, time: number): void {
   post(p, 27);
   p(-11, -37, 22, 19, red);
   p(-8, -34, 16, 15, plum);
@@ -541,7 +565,16 @@ function shrine(p: Paint): void {
     p(-w, y, 1.4 * w, 0.55, cream);
     for (let x = 2 - w; x < w; x += 3) p(x, y + 1, 1.4, 1.3, red);
   }
+  for (const d of [-1, 1]) {
+    const phase = time * 3.1 + d;
+    const x = d * 5.8;
+    p(x - 0.72, -25, 1.44, 3, cream);
+    p(x - 0.8, -27, 1.6, 2.6, gold);
+    p(x - 0.43 + 0.46 * Math.sin(phase), -28, 0.86, 2.1 + 0.4 * Math.sin(phase * 1.7), cream);
+    lampGlow(p, x, -26, phase);
+  }
   p(-1, -62, 2, 12, gold);
+  glint(p, 0, -58, time * 1.6);
   p(-0.75, -62, 0.65, 10, cream);
   for (const y of [-58, -55]) oval(p, 0, y, 1.8, 1.2, gold);
   for (let tier = 0; tier < 3; tier++) {
@@ -564,7 +597,7 @@ function shrine(p: Paint): void {
   }
 }
 function bistro(p: Paint, time: number): void {
-  stall(p, red);
+  stall(p, red, time);
   p(-11, -35, 22, 7, plum);
   lettering(p, "CAFE", -34, 1, gold);
   for (const x of [-10, 9]) p(x, -32, 1, 1, cream);
@@ -582,11 +615,12 @@ function bistro(p: Paint, time: number): void {
     p(6, -12 + i * 1.6, 3, 0.67, gold);
   }
 }
-function gasLight(p: Paint): void {
+function gasLight(p: Paint, time: number): void {
   post(p, 51);
   for (const d of [-1, 1]) {
     const x = d * 9.5;
     lanternGlass(p, x, -56.5, 0.92);
+    lampGlow(p, x, -49.5, time * 2.6 + d);
     p(x - 1, -42, 2, 6, ink);
     for (let i = 0; i < 9; i++) {
       p(d * (i + 1) - 1, -33 - i * i * 0.08, 2, 2, ink);

@@ -4,6 +4,7 @@ import { prop, type RoadProp } from "./scene-scale";
 import type { Paint } from "./road";
 import { lanternGlass, lettering, lifeRing, oval } from "./roadside-details";
 import { snowyFir } from "./snowy-fir";
+import { glint, lampGlow, reflection, tassel } from "./roadside-motion";
 import { palm } from "./palm";
 const ink = "#181334",
   shade = "#423467",
@@ -23,7 +24,7 @@ function post(p: Paint, height: number): void {
   p(-5, -2, 10, 2, shade);
 }
 
-function booth(p: Paint): void {
+function booth(p: Paint, time: number): void {
   p(-12, -41, 24, 41, ink);
   p(-11, -43, 22, 41, red);
   p(-8, -45, 16, 2, red);
@@ -62,8 +63,17 @@ function booth(p: Paint): void {
   p(8.3, -21, 0.7, 4.6, cream);
   p(-10, -43, 19, 1, pink);
   p(-8, -44, 14, 1, cream);
+  // Let the street reflection travel behind the red mullions.
+  for (let row = 0; row < 6; row++)
+    for (let col = 0; col < 3; col++) {
+      const x = -8 + col * 6,
+        y = -33 + row * 5;
+      const edge = 8 + 17 * Math.sin(time * 0.87) - row * 4;
+      if (Math.abs(edge - x) < 4) p(x, y + 1, 4, 2, "#ffcf956b");
+    }
+  glint(p, 9, -21, time * 1.32);
 }
-function roundel(p: Paint): void {
+function roundel(p: Paint, time: number): void {
   post(p, 32);
   for (let i = 0; i < 22; i++) {
     const y = i * 0.5 + 0.25,
@@ -79,10 +89,20 @@ function roundel(p: Paint): void {
   p(-15, -41.5, 30, 6, "#15359e");
   p(-15, -41.5, 30, 0.6, "#69bfff");
   lettering(p, "UNDERGROUND", -39.8, 0.59, cream);
+  reflection(p, -14, -41, 28, 5, time * 0.83);
+  const angle = 0.68 + 0.46 * Math.sin(time * 0.86);
+  glint(p, -9 * Math.sin(angle), -38 - 9 * Math.cos(angle), time * 1.64);
 }
-function lamp(p: Paint): void {
+function lamp(p: Paint, time: number): void {
   post(p, 43);
   lanternGlass(p, 0, -57.5, 1.36);
+  lampGlow(p, 0, -50, time * 2.33);
+  // A tiny moth circles the warm glass.
+  const x = 8.5 * Math.sin(time * 2.46),
+    y = -50 + Math.cos(time * 3.85) * 4.3;
+  const spread = 0.88 + 0.44 * Math.sin(time * 16);
+  p(x - spread, y, spread * 2, 0.86, cream);
+  p(x - 0.36, y - 0.5, 0.72, 1.5, gold);
   for (const y of [-43, -40, -11]) {
     p(-3.6, y, 7.2, 2, ink);
     p(-3.2, y, 5.8, 0.8, gold);
@@ -90,12 +110,17 @@ function lamp(p: Paint): void {
   }
   p(-0.35, -37, 0.65, 25, shade);
 }
-function lanterns(p: Paint): void {
+function lanterns(p: Paint, time: number): void {
   post(p, 58);
   p(-17, -55, 34, 3, ink);
   p(-17, -55, 34, 0.7, gold);
-  for (const x of [-10, 10]) {
-    p(x - 0.65, -53, 1.3, 26, gold);
+  for (const anchor of [-9, 9]) {
+    const phase = time * 2 + anchor * 0.08;
+    const x = anchor + Math.sin(phase) * 0.95;
+    // The cord is fixed to the crossbar, with the shade swinging beneath.
+    for (let row = 0; row < 5; row++)
+      p(anchor - 0.65 + ((x - anchor) * row) / 4, -53 + row, 1.3, 1, gold);
+    p(x - 0.65, -48, 1.3, 21, gold);
     for (const y of [-48, -32]) {
       p(x - 3.5, y, 7, 2, ink);
       p(x - 3.5, y, 7, 0.65, gold);
@@ -110,24 +135,24 @@ function lanterns(p: Paint): void {
     }
     for (const d of [-1, 1]) {
       p(x + d * 2 - 0.5, -46, 1, 0.9, gold);
-      p(x + d * 1.8 - 0.45, -27, 0.9, 6, red);
     }
     oval(p, x, -28, 1.8, 1.8, gold);
-    p(x - 1, -26, 2, 6, red);
-    p(x - 1, -26, 0.66, 5, gold);
+    tassel(p, x, -27, phase - 0.6);
+    lampGlow(p, x, -39, phase);
   }
   for (let i = -14; i <= 14; i += 4) p(i, -53.5, 1.2, 0.75, pink);
 }
-function koi(p: Paint): void {
+function koi(p: Paint, time: number): void {
   // Swept fins, forked tail and backlit scales.
   for (let i = 0; i < 6; i++) {
     p(-5 + i, -46 + i * 0.55, 1, 4, pink);
     p(-4 + i, -34, 1, 3 - i * 0.35, pink);
     const x = 5 + i,
       h = i + 1;
-    p(x, -38 - h, 1, h * 2, pink);
-    p(x, -38 - h, 1, 1, cream);
-    p(x, -39 - h * 0.35, 1, 2 + i * 0.52, ink);
+    const tail = -38 + Math.sin(time * 3.2 - i * 0.23) * i * 0.49;
+    p(x, tail - h, 1, h * 2, pink);
+    p(x, tail - h, 1, 1, cream);
+    p(x, tail - 1 - h * 0.35, 1, 2 + i * 0.52, ink);
   }
   for (let i = 0; i < 16; i++) {
     const h = 5.6 * Math.sqrt(1 - ((i - 7.5) / 8) ** 2);
@@ -146,15 +171,22 @@ function koi(p: Paint): void {
   oval(p, -6.7, -39, 0.94, 0.94, ink);
   p(-10, -37, 3, 0.65, pink);
   p(-4.7, -41, 0.8, 6, pink);
+  for (let i = 0; i < 3; i++) {
+    const a = time * 0.52 + i / 3,
+      age = a - Math.floor(a);
+    const x = -10 + 3 * age + Math.sin(a * 2 * Math.PI) * 0.8;
+    p(x, -41 - 8 * age, 1.2, 1.2, "#8cefffd9");
+  }
 }
-function noodleBowl(p: Paint): void {
+function noodleBowl(p: Paint, time: number): void {
   for (let i = 0; i < 9; i++) {
     p(2 + i * 0.82, -40 - i, 1.25, 1.35, pink);
     p(0.6 + i * 0.62, -40 - i, 1.2, 1.35, cream);
   }
   for (let i = 0; i < 5; i++) {
-    p(-7 + i * 1.88, -44 + Math.sin(i), 1, 6 - Math.sin(i), gold);
-    p(-7 + i * 1.88, -44 + Math.sin(i), 2, 0.75, cream);
+    const wave = Math.sin(i + time * 3) * 1.4;
+    p(-7 + i * 1.88, -44 + wave, 1, 6 - wave, gold);
+    p(-7 + i * 1.88, -44 + wave, 2, 0.75, cream);
   }
   for (let i = 0; i < 7; i++) {
     const w = 9 - i * 0.86;
@@ -167,7 +199,7 @@ function noodleBowl(p: Paint): void {
   p(-4, -32, 8, 1.5, cyan);
   p(-4, -30, 8, 1, cream);
 }
-function neon(p: Paint, fish: boolean): void {
+function neon(p: Paint, time: number, fish: boolean): void {
   post(p, 57);
   p(-15, -54, 30, 33, ink);
   p(-14, -53, 28, 31, "#972061");
@@ -179,12 +211,13 @@ function neon(p: Paint, fish: boolean): void {
     p(-12 + j, -43 - j, 1, 3, "#ffc7da1e");
     p(4 + j, -28 - j, 1, 2, "#75cdff24");
   }
-  if (fish) koi(p);
-  else noodleBowl(p);
+  if (fish) koi(p, time);
+  else noodleBowl(p, time);
   for (const x of [-10, 9]) for (const y of [-50, -26]) p(x, y, 1.2, 1.2, gold);
-  for (let i = -6; i <= 6; i += 3) p(i - 0.9, -27, 1.8, 1, fish ? pink : cyan);
+  for (let i = -6; i <= 6; i += 3)
+    p(i - 0.9, -27, 1.8, 1, Math.sin(i * 0.72 - time * 3) > 0.5 ? cream : fish ? pink : cyan);
 }
-function pearl(p: Paint): void {
+function pearl(p: Paint, time: number): void {
   post(p, 65);
   p(-1, -65, 2, 12, pink);
   p(-0.65, -65, 0.55, 11, cream);
@@ -211,9 +244,12 @@ function pearl(p: Paint): void {
       p(i - 0.5, y - 0.8, 1.2, 1.6, i % 3 ? cream : cyan);
     p(-radius + 0.5, y - 1.5, 2 * radius - 1, 0.55, gold);
     p(-3, y - radius + 1, 2, 1.5, cream);
+    glint(p, -2, y - radius + 2, time * 1.85 + y);
+    const beacon = (radius - 2) * Math.sin(time * 1.7 + y);
+    p(beacon - 1, y - 1, 2, 2, "#ffffffce");
   }
 }
-function deco(p: Paint): void {
+function deco(p: Paint, time: number): void {
   post(p, 65);
   p(-0.8, -65, 0.65, 6, gold);
   for (let i = 0; i < 4; i++) {
@@ -230,6 +266,10 @@ function deco(p: Paint): void {
     }
   }
   for (let y = -55; y < -5; y += 5) p(-0.65, y, 1.3, 3, gold);
+  const lift = -31 + 23 * Math.sin(time * 0.85);
+  p(-1.4, lift - 2, 2.8, 4, "#ffba5859");
+  p(-0.95, lift, 1.9, 2, cream);
+  glint(p, 0, -63, time * 2.3);
   for (let j = 0; j < 5; j++) {
     const w = 9 - j * 1.6;
     p(-w, -4 - j, 2 * w, 1, shade);
@@ -239,7 +279,7 @@ function deco(p: Paint): void {
   p(-12, -3, 24, 3, ink);
   p(-12, -3, 24, 0.65, gold);
 }
-function spire(p: Paint): void {
+function spire(p: Paint, time: number): void {
   const brick = "#b03151",
     snow = "#c3f3ff";
   p(-8, -34, 16, 34, brick);
@@ -294,11 +334,28 @@ function spire(p: Paint): void {
     p(-0.5 - i * 0.65, -25.5 - i * 0.48, 1, 1, cream);
     p(-0.5 + i * 0.78, -25.5 - i * 0.6, 1, 1, gold);
   }
+  const secondHand = (time * Math.PI) / 30;
+  for (let i = 0; i < 7; i++)
+    p(
+      Math.sin(secondHand) * i * 0.69 - 0.34,
+      -25.34 - Math.cos(secondHand) * i * 0.69,
+      0.68,
+      0.68,
+      red,
+    );
   oval(p, 0, -25, 1, 1, gold);
+  glint(p, -0.6, -60, time * 1.73);
 }
-function winterLamp(p: Paint): void {
+function winterLamp(p: Paint, time: number): void {
   post(p, 46);
   lanternGlass(p, 0, -57, 1.25);
+  lampGlow(p, 0, -50, time * 2);
+  for (let i = 0; i < 4; i++) {
+    const a = time * 0.38 + i * 0.25,
+      fall = a - Math.floor(a);
+    const x = (i % 2 ? 1 : -1) * (6.2 + Math.sin(a * 8 + i) * 1.8);
+    p(x, -58 + fall * 24, 0.95, 0.95, "#e2ffffce");
+  }
   p(-8, -59, 16, 1.5, cream);
   p(-6, -60, 9, 1, cyan);
   for (const x of [-7, -5, 4, 6]) p(x, -58, 0.75, x === -5 ? 4 : 2, "#a1e4ff");
@@ -311,7 +368,7 @@ function winterLamp(p: Paint): void {
     p(d * 6 - 1, -37, 2, 3, gold);
   }
 }
-function pier(p: Paint): void {
+function pier(p: Paint, time: number): void {
   post(p, 36);
   p(-6, -41, 12, 41, ink);
   p(-7, -41, 14, 3, cream);
@@ -328,9 +385,14 @@ function pier(p: Paint): void {
   }
   p(-6, -40, 12, 1, gold);
   p(-5, -39, 9, 0.5, "#8e414c");
-  lifeRing(p, 0, -25, 1);
+  // The buoy rocks against its post, catching reflected water.
+  lifeRing(p, 0, -25 + 0.58 * Math.sin(time * 1.86), 1);
+  for (let i = 0; i < 3; i++) {
+    const x = -1.6 + Math.sin(time * 2.2 + i * 1.55) * 3.2;
+    p(x, -5 - i * 3, 3.2, 0.85, "#83ffff94");
+  }
 }
-function board(p: Paint, x: number, length: number, cool: boolean): void {
+function board(p: Paint, x: number, length: number, cool: boolean, time: number): void {
   const rail = cool ? "#157697" : "#be3e58",
     face = cool ? cyan : gold;
   // Half-widths follow the nose, wide point and tucked-in tail.
@@ -354,7 +416,7 @@ function board(p: Paint, x: number, length: number, cool: boolean): void {
   if (cool) {
     oval(p, x, -23, 3.45, 3.45, "#ff8057");
     for (let i = -4; i <= 4; i++) {
-      const y = -23 + Math.sin(i * 0.72);
+      const y = -23 + Math.sin(i * 0.72 - time * 2.75);
       p(x + i - 0.5, y, 1, 4, rail);
       p(x + i - 0.5, y, 1, 1, cream);
       p(x + i - 0.5, y + 2.5, 1, 1.5, ink);
@@ -368,10 +430,14 @@ function board(p: Paint, x: number, length: number, cool: boolean): void {
   p(x - 2.9, -7, 5.8, 5.8, rail);
   for (let i = 0; i < 3; i++) p(x - 2, -6 + i * 1.5, 4, 0.6, ink);
 }
-function surfboards(p: Paint): void {
+function surfboards(p: Paint, time: number): void {
   for (const x of [-13, 11]) p(x, -16, 2, 16, ink);
-  board(p, -6.5, 48, true);
-  board(p, 6, 41, false);
+  board(p, -6.5, 48, true, time);
+  board(p, 6, 41, false, time);
+  for (const x of [-6.5, 6]) {
+    const y = -27 + Math.sin(time * 1.32 + x * 0.12) * 7;
+    for (let i = 0; i < 7; i++) p(x - 3.5 + i, y - i * 0.65, 1, 1.9, "#fffdeb88");
+  }
   p(-15, -12, 30, 3.5, ink);
   p(-14, -12, 28, 1.8, "#9a4862");
   p(-14, -12, 28, 0.6, gold);
@@ -394,7 +460,7 @@ function beachFlag(p: Paint, time: number): void {
   }
   for (const y of [-49, -32]) p(-2.5, y, 3.5, 1, ink);
 }
-function parasol(p: Paint): void {
+function parasol(p: Paint, time: number): void {
   p(-1.4, -33, 2.8, 33, ink);
   p(-0.9, -33, 1, 33, cream);
   p(-0.1, -27, 0.9, 27, "#b86854");
@@ -419,7 +485,8 @@ function parasol(p: Paint): void {
       p(x + w * 0.74, -32 + i, w * 0.26, 1, bright ? "#f4823d" : "#1b9097");
     }
     for (let x = left; x < right; x++) {
-      const drop = Math.sin((Math.PI * (x - left + 0.5)) / (right - left)) * 2.6;
+      const flutter = 0.95 * Math.sin(time * 3 - x * 0.28) + 0.35 * Math.sin(time * 4.3 - x * 0.6);
+      const drop = Math.sin((Math.PI * (x - left + 0.5)) / (right - left)) * (2.6 + flutter);
       p(x, -19, 1, 2 + drop, shadow);
       p(x, -19, 1, 1 + drop, bright ? "#ff9257" : "#127f85");
       p(x, -18 + drop, 1, 0.65, cream);
@@ -428,7 +495,7 @@ function parasol(p: Paint): void {
   }
   oval(p, 0, -32.6, 1.5, 1.4, cream);
 }
-function supertree(p: Paint): void {
+function supertree(p: Paint, time: number): void {
   // Planting wraps around the central column beneath the branching steel.
   for (let i = 0; i < 14; i++) {
     const y = -42 + i * 3,
@@ -450,6 +517,8 @@ function supertree(p: Paint): void {
       p((d * w * (i % 6)) / 6 - 0.5, y, 1, 2, "#ffa5bd");
     }
     p(-0.55, y, 1.1, 2, cyan);
+    const wave = 0.5 + 0.5 * Math.sin(time * 2.72 - i * 0.44);
+    for (const d of [-1, 1]) p(d * w * 0.56 - wave, y, 0.5 + wave * 2, 2, "#fdfcffad");
   }
   for (const x of [-14, -9, -4, 1, 6, 11]) {
     oval(p, x, -57, 3, 3 + Math.cos(x), jade);
@@ -459,7 +528,8 @@ function supertree(p: Paint): void {
   oval(p, -2, -59, 5, 3, ink);
   p(-17, -56, 34, 2, ink);
   p(-17, -56, 34, 0.75, cyan);
-  for (let i = -15; i <= 15; i += 3) p(i, -54.8, 1.2, 1.3, cream);
+  for (let i = -15; i <= 15; i += 3)
+    p(i, -54.8, 1.2, 1.3, Math.cos(time * 2 - i * 0.35) > 0 ? cream : pink);
   p(-6, -32, 12, 3, ink);
   p(-6, -32, 12, 1, pink);
   p(-7, -2, 14, 2, shade);
@@ -487,13 +557,12 @@ function gardenLanterns(p: Paint, time: number): void {
     for (const d of [-1, 1]) {
       const x = 4 * d;
       p(x - 0.5, y + 8, 1, 3, gold);
-      p(x - 1, y + 11, 2, 4, red);
-      p(x - 1, y + 11, 0.65, 3, gold);
+      tassel(p, x, y + 11, phase + d * 0.3);
     }
   }
   oval(p, 0, -62, 2, 2, gold);
 }
-function cableCar(p: Paint): void {
+function cableCar(p: Paint, time: number): void {
   post(p, 42);
   p(-14, -49, 28, 33, ink);
   p(-11, -52, 22, 3, red);
@@ -534,6 +603,8 @@ function cableCar(p: Paint): void {
   for (let j = 0; j < 5; j++) p(-7 + j * 3, -50, 2, 1, gold);
   p(-12, -33, 24, 1, shade);
   p(-11, -22, 22, 0.66, gold);
+  for (const x of [-9, -2, 5]) reflection(p, x, -42, 4, 8, time * 1.6 + x * 0.13);
+  glint(p, 0, -26, time * 2.2);
 }
 // Carved sun, ankh and water motifs, five pixels across.
 const seals = [
@@ -541,7 +612,7 @@ const seals = [
   [4, 10, 10, 4, 31, 4, 4],
   [0, 10, 21, 0, 10, 21, 0],
 ];
-function obelisk(p: Paint): void {
+function obelisk(p: Paint, time: number): void {
   p(-10, -6, 20, 6, ink);
   p(-10, -5, 20, 0.82, gold);
   p(-9, -3, 18, 1.4, shade);
@@ -572,6 +643,14 @@ function obelisk(p: Paint): void {
   p(-4.5, -57, 9, 0.65, gold);
   p(-8, -8.5, 8, 3.5, "#bf504a");
   p(-8, -9, 16, 0.65, cream);
+  glint(p, 0, -58, 1.35 * time);
+  // Wind carries little trails of sand past the base.
+  for (let i = 0; i < 6; i++) {
+    const a = time * 0.4 + i * 0.37,
+      drift = a - Math.floor(a);
+    const x = 17 * drift - 9.5;
+    p(x, -4 - i * 1.4 - Math.sin(drift * Math.PI) * 2.2, 1.2 + (i % 2) * 0.75, 0.6, "#ffe99abd");
+  }
 }
 const peachStone = "#ffb859";
 const streetLamp = prop(lamp, 65, 20, 3.15);
@@ -587,7 +666,7 @@ const props: Partial<Record<City, readonly [RoadProp, RoadProp, RoadProp]>> = {
     prop(roundel, 49, 30, 2.16),
   ],
   "Hong Kong": [
-    prop((p) => neon(p, true), 57, 30, 2.24, {
+    prop((p, t) => neon(p, t, true), 57, 30, 2.24, {
       inset: 0,
       base: 21,
       top: 54,
@@ -596,7 +675,7 @@ const props: Partial<Record<City, readonly [RoadProp, RoadProp, RoadProp]>> = {
       trim: pink,
     }),
     pairedLanterns,
-    prop((p) => neon(p, false), 57, 30, 2.24, {
+    prop((p, t) => neon(p, t, false), 57, 30, 2.24, {
       inset: 0,
       base: 21,
       top: 54,
