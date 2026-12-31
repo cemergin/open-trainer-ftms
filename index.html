@@ -9,21 +9,39 @@
       content="A simple, local cycling companion. Connect your smart trainer, choose a workout, and ride."
     />
     <title>Open Trainer — Just ride.</title>
-    <script type="module" crossorigin src="./assets/index-BLQtq9Me.js"></script>
-    <link rel="modulepreload" crossorigin href="./assets/dom-Da7QG8Eq.js">
-    <link rel="stylesheet" crossorigin href="./assets/index-z67U1dSg.css">
+    <script type="module" crossorigin src="./assets/index-CJAPNyBH.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/dom-Cv9Llq1q.js">
+    <link rel="stylesheet" crossorigin href="./assets/index-DmGzmayb.css">
   </head>
   <body>
     <div class="shell">
       <header class="masthead">
         <a class="brand" href="./" aria-label="Open Trainer home"
-          ><span class="brand-mark" aria-hidden="true">↗</span> OPEN<span class="brand-light"
-            >TRAINER</span
-          ></a
+          ><span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 36 26" width="36" height="26" fill="currentColor">
+              <path d="M0 24 11 2h6L6 24Zm9 0L20 2h6L15 24Zm9 0L29 2h6L24 24Z" /></svg
+          ></span>
+          OPEN<span class="brand-light">TRAINER</span></a
         >
+        <div class="switch" aria-label="Ride view" role="group">
+          <button id="dashboard-view" aria-pressed="false">Dashboard</button>
+          <button id="arcade-view" aria-pressed="true">
+            <svg
+              width="18"
+              height="14"
+              viewBox="0 0 18 14"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.6"
+              aria-hidden="true"
+            >
+              <path d="M3 2h12l2 10h-3l-3-3H7l-3 3H1Z M4 5.5h4M6 3.5v4M11 6h1M13 4h1" /></svg
+            >Arcade
+          </button>
+        </div>
         <div class="header-right">
-          <span class="local-label">LOCAL. PRIVATE. YOUR RIDE.</span
-          ><button
+          <a id="lab-link" href="./lab.html">Trainer Lab ↗</a>
+          <button
             id="fullscreen"
             class="icon-button"
             aria-label="Toggle fullscreen"
@@ -34,18 +52,7 @@
         </div>
       </header>
       <main>
-        <section class="intro">
-          <div>
-            <p class="eyebrow"><span class="tiny-line"></span> YOUR DAILY RESET</p>
-            <h1>Less setup.<br /><span>More riding.</span></h1>
-            <p class="intro-copy">Your bike. Your effort. A little time for yourself.</p>
-          </div>
-          <div class="intro-side">
-            <span class="large-outline" aria-hidden="true">↗</span>
-            <p>No account. No subscription.<br />Just connect and get moving.</p>
-          </div>
-        </section>
-
+        <h1 class="sr-only">Open Trainer</h1>
         <section id="recovery" class="recovery-card" hidden aria-label="Saved ride recovery">
           <div>
             <p class="eyebrow">PICK UP WHERE YOU LEFT OFF</p>
@@ -88,6 +95,40 @@
             <div class="ride-heading">
               <h2 id="step-name">Find your rhythm.</h2>
               <span id="step-count">A little progress, every day.</span>
+            </div>
+            <div class="circuit" id="circuit">
+              <canvas
+                id="street"
+                aria-label="Sunset Circuit, a pixel cycling race. You wear lime."
+              ></canvas>
+              <div class="hud">
+                <strong id="race-position"></strong>
+                <span id="race-lap"></span>
+                <span id="race-score"></span>
+                <span id="boost" hidden></span>
+              </div>
+              <div class="minimap">
+                <canvas
+                  id="map"
+                  width="240"
+                  height="134"
+                  aria-label="Circuit map, you are the lime dot"
+                ></canvas
+                ><strong id="city-name"></strong>
+              </div>
+              <div id="race-event" role="status"></div>
+              <div class="lap-track"><div id="lap-progress"></div></div>
+              <div class="race-tools">
+                <select id="city" aria-label="Circuit scenery">
+                  <option value="tour">World tour</option>
+                  <option>Miami</option>
+                  <option>Tokyo</option>
+                  <option>Istanbul</option>
+                  <option>New York</option>
+                </select>
+                <span id="circuit-tip"></span>
+                <button id="camera" title="Change camera"></button>
+              </div>
             </div>
             <div class="main-metrics">
               <div class="power-metric">
@@ -145,9 +186,7 @@
               </div>
               <div class="feedback-bottom">
                 <p id="feedback-guidance">Ride to see how your power matches the target.</p>
-                <div class="ride-road" aria-hidden="true">
-                  <span class="rider">↗</span><span class="road-dashes"></span>
-                </div>
+                <strong id="streak"></strong>
               </div>
               <div id="auto-pause" class="auto-pause-notice" hidden>
                 <div>
@@ -234,7 +273,7 @@
               </figcaption>
             </figure>
             <div class="profile-heading">
-              <span class="metric-label">THE ROAD AHEAD</span
+              <span class="metric-label">WORKOUT PROFILE</span><span id="preview-stats"></span
               ><span id="workout-duration">30 MIN · ERG WORKOUT</span>
             </div>
             <div
@@ -244,6 +283,7 @@
               aria-label="Workout power profile"
             ></div>
             <div class="profile-axis"><span>START</span><span id="profile-end">30 MIN</span></div>
+
             <div class="ride-actions">
               <button id="start" class="button primary start-button" disabled>
                 Start ride <span aria-hidden="true">→</span></button
@@ -262,37 +302,35 @@
           </section>
 
           <aside class="setup-panel">
-            <div class="panel-top">
-              <p class="eyebrow">MAKE IT YOURS</p>
-              <span class="section-number">01 / 03</span>
-            </div>
-            <h2>Today’s ride</h2>
+            <h2>Choose a ride</h2>
             <fieldset id="workout-options">
               <legend class="sr-only">Choose a workout</legend>
             </fieldset>
-            <div class="settings-row">
-              <label for="duration">DURATION</label
-              ><select id="duration">
-                <option value="15">15 minutes</option>
-                <option value="20">20 minutes</option>
-                <option value="30" selected>30 minutes</option>
-                <option value="40">40 minutes</option>
-                <option value="45">45 minutes</option>
-                <option value="60">60 minutes</option>
-              </select>
-            </div>
-            <div class="settings-row" id="power-setting">
-              <label for="base-power">REFERENCE POWER <small>OPTIONAL</small></label>
-              <div class="watts-input">
-                <input
-                  id="base-power"
-                  type="number"
-                  min="25"
-                  max="600"
-                  step="5"
-                  placeholder="Auto"
-                  aria-describedby="target-help"
-                /><span>W</span>
+            <div class="setup-settings">
+              <div class="settings-row">
+                <label for="duration">DURATION</label
+                ><select id="duration">
+                  <option value="15">15 minutes</option>
+                  <option value="20">20 minutes</option>
+                  <option value="30" selected>30 minutes</option>
+                  <option value="40">40 minutes</option>
+                  <option value="45">45 minutes</option>
+                  <option value="60">60 minutes</option>
+                </select>
+              </div>
+              <div class="settings-row" id="power-setting">
+                <label for="base-power">REFERENCE POWER</label>
+                <div class="watts-input">
+                  <input
+                    id="base-power"
+                    type="number"
+                    min="25"
+                    max="600"
+                    step="5"
+                    placeholder="Auto"
+                    aria-describedby="target-help"
+                  /><span>W</span>
+                </div>
               </div>
             </div>
             <p id="target-help" class="setup-note">
@@ -302,14 +340,17 @@
             <div id="spice-setting" class="spice-setting" data-active="false">
               <div class="spice-heading">
                 <label
-                  ><input id="spice-toggle" type="checkbox" aria-describedby="spice-help" />Spice
-                  things up</label
+                  ><input
+                    id="spice-toggle"
+                    type="checkbox"
+                    aria-describedby="spice-help"
+                  />Spice</label
                 >
                 <span id="spice-index">Classic</span>
               </div>
               <p id="spice-help">Different hills, peaks, and recoveries. Same ride length.</p>
               <div class="spice-controls">
-                <label for="spice-level">Season to taste</label>
+                <label for="spice-level" class="sr-only">Season to taste</label>
                 <select id="spice-level" aria-describedby="spice-help" disabled>
                   <option value="mild">Mild</option>
                   <option value="spicy" selected>Spicy</option>
@@ -352,10 +393,6 @@
                 <button id="clear-custom" class="button subtle">Use preset</button
                 ><button id="edit-current" class="button subtle" disabled>Edit workout</button>
               </div>
-            </div>
-            <div class="setup-footer">
-              <span aria-hidden="true">↳</span>
-              <p id="setup-footer">Your first five minutes start gently at 60 W.</p>
             </div>
           </aside>
         </div>
@@ -423,6 +460,7 @@
             <p class="eyebrow" id="summary-label">SAVED ON THIS DEVICE</p>
             <h2 id="summary-title">A ride worth showing up for.</h2>
             <p id="summary-detail"></p>
+            <p id="race-result"></p>
           </div>
           <div class="summary-actions">
             <button id="download" class="button subtle">Download ride CSV ↓</button
@@ -470,6 +508,11 @@
             <li>
               Pick your ride and a comfortable power target. Start pedaling, then press Start ride.
             </li>
+            <li>
+              Arcade uses trainer speed, or an estimate from power when speed is missing. Use the
+              arrows to collect gold diamonds. Every ten seconds in the ERG pocket earns 100 extra
+              points. Pausing freezes the race.
+            </li>
             <li>Use Pause for a break, or End ride to stop and save. Escape also ends the ride.</li>
           </ol>
           <p>
@@ -481,8 +524,7 @@
       </main>
       <footer>
         <span>OPEN TRAINER <span class="muted">/ Built for the ride.</span></span
-        ><a id="lab-link" href="./lab.html">Trainer Lab ↗</a
-        ><span class="muted">NO CLOUD. JUST YOU.</span>
+        ><a href="#history-title">Past rides ↓</a><span class="muted">NO CLOUD. JUST YOU.</span>
       </footer>
     </div>
   </body>
