@@ -45,8 +45,8 @@ function poses(): void {
   const bounds: number[] = [];
   for (let i = 0; i < 8; i++) {
     const pose = document.createElement("canvas");
-    pose.width = 168;
-    pose.height = 210;
+    pose.width = 336;
+    pose.height = 420;
     const ctx = pose.getContext("2d");
     if (!ctx) return;
     const angle = (i * Math.PI) / 4;
@@ -55,11 +55,16 @@ function poses(): void {
       (x, y, w, h, c) => {
         bottom = Math.max(bottom, y + h);
         ctx.fillStyle = c;
-        ctx.fillRect(Math.round(x), Math.round(y), Math.ceil(w), Math.ceil(h));
+        ctx.fillRect(
+          Math.round(x),
+          Math.round(y),
+          Math.max(1, Math.round(x + w) - Math.round(x)),
+          Math.max(1, Math.round(y + h) - Math.round(y)),
+        );
       },
-      68,
-      198,
-      6,
+      136,
+      396,
+      12,
       defaultKit,
       Math.sin(angle),
       Math.cos(angle),

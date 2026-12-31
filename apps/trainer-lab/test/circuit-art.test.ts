@@ -141,3 +141,32 @@ it("keeps the rear tyre grounded and the rider inside the preview through the pe
   }
   expect(shoeHeights.size).toBeGreaterThan(8);
 });
+
+it("keeps the close-up helmet narrower than the shoulders and joins the neck to the jersey", () => {
+  for (let i = 0; i < 8; i++) {
+    const angle = (i * Math.PI) / 4;
+    let left = Infinity,
+      right = -Infinity;
+    const neck = new Set<number>();
+    cyclist(
+      (x, y, w, h) => {
+        if (y < 54) {
+          left = Math.min(x, left);
+          right = Math.max(x + w, right);
+        }
+        if (x <= 181 && x + w > 181) {
+          for (let j = Math.ceil(y); j < y + h; j++) neck.add(j);
+        }
+      },
+      136,
+      396,
+      12,
+      defaultKit,
+      Math.sin(angle),
+      Math.cos(angle),
+    );
+    expect(right - left).toBeLessThan(72);
+    expect(right - left).toBeGreaterThan(52);
+    for (let j = 53; j <= 84; j++) expect(neck.has(j)).toBe(true);
+  }
+});
