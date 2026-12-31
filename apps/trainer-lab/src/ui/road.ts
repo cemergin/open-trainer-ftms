@@ -1,8 +1,10 @@
+import { laneMark, surfaceFinish } from "./road-finish";
+import { lightPosition } from "./skyline";
 import { sideWall } from "./track-geometry";
 import { atmospheric } from "./aerial-perspective";
 import { chaseCamera } from "./chase-camera";
 import { roadTexture } from "./road-texture";
-import { cameraDepth, type RoadProp } from "./scene-scale";
+import { cameraDepth, sceneWidth, skyMargin, skyWidth, type RoadProp } from "./scene-scale";
 import { vergeAccents, vergeRow } from "./road-verge";
 import type { City } from "./circuit-map";
 import { westProp } from "./roadside-west";
@@ -81,6 +83,7 @@ export function projection(city: City, meters: number, still = false): View {
   const bend = Math.sin(curve + 0.6) * track.bend;
   const camera = chaseCamera(meters, bend, still);
   const hill = Math.sin(meters / 32 + 0.9) * track.rise;
+  const lightX = (lightPosition(city) * skyWidth) / sceneWidth - skyMargin + camera.skyline;
   function center(ahead: number): number {
     return 240 - camera.lateral * (lens / (ahead + lens)) + bend * (ahead / (ahead + 18)) ** 2;
   }
@@ -97,9 +100,11 @@ export function projection(city: City, meters: number, still = false): View {
     const ahead = lens / s - lens;
     return [center(ahead), s, meters + ahead];
   }
-  return { project, row, track, meters, camera };
+  return { project, row, track, meters, camera, bend, lightX };
 }
 export interface View {
+  bend: number;
+  lightX: number;
   camera: ReturnType<typeof chaseCamera>;
   project: (ahead: number, lane: number) => [number, number, number];
   row: (y: number) => [number, number, number];
@@ -107,14 +112,23 @@ export interface View {
   meters: number;
 }
 
-function pavement(p: Paint, t: Road, c: number, y: number, h: number, s: number, d: number): void {
+function pavement(
+  p: Paint,
+  view: View,
+  c: number,
+  y: number,
+  h: number,
+  s: number,
+  d: number,
+): void {
+  const t = view.track;
   const band = Math.floor(d / 3);
   const light = "#fff0cf";
   p(c - h - 19 * s, y, 2 * h + 38 * s, 0.5, "#191939");
   p(c - h - 9 * s, y, 2 * h + 18 * s, 0.5, band % 2 ? t.trim : light);
   p(c - h, y, 2 * h, 0.5, t.road);
   if (s < 0.27) p(c - h, y, 2 * h, 0.5, "#fcdcea21");
-  if (band % 2) p(c - h, y, 2 * h, 0.5, "#ffffff06");
+  surfaceFinish(p, view, c, y, s, d);
   if (t.surface === "stone" || t.surface === "canal") {
     const joint = Math.floor(d * 2);
     if (d * 2 - joint < 0.09) p(c - h, y, 2 * h, 0.5, "#100d272e");
@@ -135,7 +149,7 @@ function pavement(p: Paint, t: Road, c: number, y: number, h: number, s: number,
       p(edge - side * 12 * s, y, s * 2, 0.5, t.trim);
       if (band % 3) p(c + side * h * 0.6, y, 3 * s, 0.5, t.trim + "44");
     }
-    if (band % 3 === 0) p(c + (side * h) / 3, y, s * 3, 0.5, "#ffe8d5bd");
+    if (band % 3 === 0) laneMark(p, c + (side * h) / 3, y, s, d);
     if (band % 4 === 0) p(edge + side * 14 * s, y, 3 * s, 0.5, t.trim);
   }
 }
@@ -145,7 +159,7 @@ export function drawRoad(p: Paint, view: View, time = 0): void {
     // Sample the center of each half-unit scanline.
     const [middle, scale, distance] = view.row(y + 0.25);
     vergeRow(p, view.track, y, middle, scale, distance, time);
-    pavement(p, view.track, middle, y, scale * 182, scale, distance);
+    pavement(p, view, middle, y, scale * 182, scale, distance);
   }
   roadTexture(p, view);
 }

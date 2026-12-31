@@ -1,6 +1,6 @@
 import type { City as TourCity } from "./circuit-map";
 import { amsterdam, athens, bangkok, losAngeles } from "./landmarks";
-import { drawWorldSkyline, isWorldCity, type WorldCity } from "./world-skylines";
+import { drawWorldSkyline, isWorldCity, worldSun, type WorldCity } from "./world-skylines";
 import { hongKong, london, moscow, paris, shanghai } from "./world-tour";
 
 type City = Exclude<TourCity, "Miami" | WorldCity>;
@@ -97,6 +97,11 @@ const palettes = {
     sea: "#163080",
   },
 };
+
+export function lightPosition(city: TourCity): number {
+  if (city === "Miami") return 295;
+  return isWorldCity(city) ? worldSun(city) : palettes[city].sun;
+}
 
 // Deterministic pixel placement keeps the view identical across remounts.
 function random(i: number): number {

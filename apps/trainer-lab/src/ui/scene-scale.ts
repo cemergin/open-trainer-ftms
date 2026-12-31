@@ -4,6 +4,10 @@ import type { Paint } from "./road";
 // One metre at the rear tyre in the 480 × 216 chase view. The pavement
 // is 364 units across, or about 6.2 m. Projection applies distance once.
 export const unitsPerMetre = 58.5;
+// Overscan leaves room for the skyline to pan on both sides of the track.
+export const sceneWidth = 480;
+export const skyMargin = 14;
+export const skyWidth = sceneWidth + skyMargin * 2;
 export const cameraDepth = 2.4;
 export const riderScale = (2 * mmPerUnit * unitsPerMetre) / (1000 * cameraDepth);
 export const crownHeight = 31.55 * riderScale;

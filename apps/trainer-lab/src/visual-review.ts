@@ -29,6 +29,7 @@ function frame(t = 0, distance = 0): Frame {
   const m = start + distance;
   return {
     meters: m,
+    speedKph: 25.2,
     elapsed: start / 7 + t,
     city: cityForLap(city.value, 1),
     still: false,

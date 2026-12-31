@@ -101,6 +101,7 @@ function wheel(p: Paint, hub: Point, angle: number): void {
       p(side === 1 ? edge - width : edge, y, width, radius / 25, ink);
       if (factor > 0.46)
         p(edge - side * 0.57 - 0.17, y, 0.36, radius / 25, side < 0 ? "#e6ad87" : "#905967");
+      if (i > 13 && i < 36 && side === 1) p(edge - 1.1, y, 0.26, radius / 25, "#546183");
       if (i > 7 && i < 18 && side === -1) p(edge + 0.88, y, 0.35, radius / 25, rim);
     }
   }
@@ -118,7 +119,20 @@ function wheel(p: Paint, hub: Point, angle: number): void {
   p(cx - 0.65, cy - 0.6, 1.3, 0.8, rim);
 }
 
-function bicycle(p: Paint, color: string, angle: number): void {
+// Sparse highlights on the loaded and return runs. Index them by crank
+// angle, so coasting freezes the chain while the spokes keep turning.
+function chain(p: Paint, crank: number): void {
+  stroke(p, [1, 48], [7, 47.2], 0.55, steel);
+  stroke(p, [3, 53.4], [8, 53], 0.56, rim);
+  const travel = (crank * 6) / (2 * Math.PI);
+  for (let i = 0; i < 4; i++) {
+    const t = (i + travel - Math.floor(travel)) / 4;
+    p(1 + 6 * t, 48 - 0.8 * t, 0.56, 0.33, white);
+    p(8 - 5 * t, 53 + 0.4 * t, 0.52, 0.34, steel);
+  }
+}
+
+function bicycle(p: Paint, color: string, angle: number, crank: number): void {
   const axle = project(bike.axle),
     front = project(bike.front),
     bottom = project(bike.bottom);
@@ -135,6 +149,14 @@ function bicycle(p: Paint, color: string, angle: number): void {
   tube(head, seat, 1.4);
   tube(project([887, 716]), bottom, 1.85);
   tube(bottom, seat, 1.25);
+  // A small bidon follows the down tube, behind the moving right knee.
+  const bottle = project([608, 534]);
+  const cap = project([738, 687]);
+  stroke(p, bottle, cap, 2.85, ink);
+  stroke(p, bottle, cap, 2.06, white);
+  stroke(p, mix(bottle, cap, 0.15), mix(bottle, cap, 0.52), 2.16, steel);
+  stroke(p, mix(bottle, cap, 0.63), mix(bottle, cap, 0.8), 2.05, color);
+  p(cap[0] - 0.7, cap[1] - 1.36, 1.58, 0.86, ink);
   stroke(p, project(bike.saddle), seat, 1.6, ink);
   stroke(p, head, stem, 1.7, ink);
   stroke(p, [3, 26], [5, 26], 2.7, ink);
@@ -143,8 +165,7 @@ function bicycle(p: Paint, color: string, angle: number): void {
   tube(project(bike.axle, 48), seat, 0.88);
   tube(project(bike.axle, 48), bottom, 1);
   // Drivetrain on the rider's right.
-  stroke(p, [1, 48], [7, 47.2], 0.55, steel);
-  stroke(p, [3, 53.4], [8, 53], 0.56, rim);
+  chain(p, crank);
   p(1, 49, 2.8, 2.1, steel);
   p(1.3, 49.5, 1.4, 0.72, white);
   stroke(p, [2, 50], [3, 53], 1.27, ink);
@@ -249,6 +270,10 @@ function leg(p: Paint, kit: RiderKit, phase: number, reach: number, side: number
     ],
     kit.shorts,
   );
+  // The quadriceps catch a narrow highlight just below the gripper.
+  const quad = mix(hem, knee, 0.42);
+  stroke(p, [hem[0] - 1.48, hem[1] + 0.74], [quad[0] - 1.33, quad[1]], 0.58, "#ffe3b975");
+  stroke(p, [quad[0] + 1.22, quad[1]], [knee[0] + 0.65, knee[1]], 0.68, "#4e1c3f52");
   const panel = mix(hip, hem, 0.46);
   stroke(p, [panel[0] + side * 2.28, panel[1]], [hem[0] + side * 1.78, hem[1] - 1.6], 0.66, shade);
   const piping = mix(hip, hem, 0.56);
@@ -281,6 +306,26 @@ function back(p: Paint, kit: RiderKit, sway: number): void {
     ],
     kit.jersey,
   );
+  // Shoulder blades and tension folds under the jersey, clear of the bib.
+  stroke(p, [3.55 + sway, 12.26], [6.06 + sway, 12.89], 0.62, "#fffaaf93");
+  stroke(p, [9.26 + sway, 11.56], [10.32 + sway, 13.85], 0.75, "#37204955");
+  for (const direction of [-1, 1]) {
+    const [cx, cy] = mix(high, waist, 0.7);
+    stroke(
+      p,
+      [cx + direction * 5.12, cy - 0.61],
+      [cx + direction * 3.4, cy + 0.3],
+      0.53,
+      "#351e4659",
+    );
+    stroke(
+      p,
+      [cx + direction * 4.92, cy + 0.11],
+      [cx + direction * 3.83, cy + 0.62],
+      0.4,
+      "#fff2be94",
+    );
+  }
   // The sunlit side panel sweeps into the waist.
   stroke(p, [0.6 + sway, 14.6], [-0.82, 18.85], 0.88, white);
   stroke(p, [0.98 + sway, 15.2], [0.04, 18.8], 0.54, shade);
@@ -427,8 +472,12 @@ function arm(p: Paint, kit: RiderKit, side: number, sway: number): void {
 function chase(p: Paint, kit: RiderKit, phase: number, reach: number, wheelAngle: number): void {
   // The upper body follows the downstroke with a small phase lag.
   const sway = phase * 0.72 - reach * 0.26;
+  const compression = 0.28 * reach * reach;
+  // Keep the hands planted. The back and collar settle together on each stroke.
+  const torso: Paint = (x, y, w, h, c) =>
+    p(x, y + compression * Math.max(0, (22.7 - y) / 12.45), w, h, c);
   leg(p, kit, -phase, -reach, -1);
-  bicycle(p, kit.bike, wheelAngle);
+  bicycle(p, kit.bike, wheelAngle, Math.atan2(phase, reach));
   arm(p, kit, -1, sway);
   leg(p, kit, phase, reach, 1);
   section(
@@ -450,9 +499,9 @@ function chase(p: Paint, kit: RiderKit, phase: number, reach: number, wheelAngle
   p(-0.45, 27.85, 4.32, 0.91, ink);
   p(0.63, 28.18, 2.21, 0.48, rim);
   arm(p, kit, 1, sway);
-  back(p, kit, sway);
+  back(torso, kit, sway);
   helmet(
-    (x, y, w, h, c) => p(-0.02 + x + sway * 0.78, y - 1.05 + 0.28 * reach * reach, w, h, c),
+    (x, y, w, h, c) => p(-0.02 + x + sway * 0.78, y - 1.05 + compression, w, h, c),
     kit.helmet,
     kit.skin,
   );

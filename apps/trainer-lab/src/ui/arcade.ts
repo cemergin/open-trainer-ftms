@@ -86,6 +86,7 @@ export function mountArcade(refresh: () => void): (ride: Ride | undefined) => vo
   let lastStatus: Ride["status"] | undefined;
   let ambient = 0;
   let phase = startAngle;
+  let cornerSpeed = 0;
   const display: Frame = {
     meters: 0,
     city: "Miami",
@@ -122,6 +123,10 @@ export function mountArcade(refresh: () => void): (ride: Ride | undefined) => vo
     display.elapsed = running ? timeClock.sample(elapsed, interval, dt) : timeClock.settle(elapsed);
     lastSample = elapsed;
     display.still = reduced.matches;
+    // Ease lean between sensor samples without changing distance or score.
+    const speed = race.gameSpeedKph ?? 0;
+    cornerSpeed = running ? speed + (cornerSpeed - speed) * Math.exp(-dt * 8) : speed;
+    display.speedKph = cornerSpeed;
     if (preview && !reduced.matches) ambient += dt;
     display.ambient = preview ? ambient : display.elapsed;
     display.city = cityForLap(city.value, race.lap);
@@ -201,6 +206,7 @@ export function mountArcade(refresh: () => void): (ride: Ride | undefined) => vo
       until = 0;
       phase = startAngle;
       lastPickup = -1;
+      cornerSpeed = 0;
       distanceClock.settle(0);
       timeClock.settle(0);
       lastSample = 0;

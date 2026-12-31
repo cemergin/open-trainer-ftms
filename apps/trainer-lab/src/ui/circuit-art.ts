@@ -1,3 +1,4 @@
+import { cornerLean, tyreContacts, wheelSpan, wheelRotation } from "./bike-motion";
 import { racingShadow } from "./racing-shadows";
 import { railBird } from "./course-birds";
 import { atmospheric } from "./aerial-perspective";
@@ -5,7 +6,7 @@ import { balustrade, portal, gateShadow, gateDistance } from "./track-architectu
 import { waterfront } from "./waterfront";
 import { circuitMeters, racingLine, pickupSpacing, rivalGap, rivals } from "../arcade";
 import { rivalKits, type RiderKit } from "../rider-kit";
-import { drawSkyline } from "./skyline";
+import { drawSkyline, lightPosition } from "./skyline";
 import { glimmer } from "./glimmer";
 import { cameo } from "./cameos";
 import type { City } from "./circuit-map";
@@ -13,10 +14,16 @@ import { startAngle } from "./rider-geometry";
 import { riderHalo } from "./rider-halo";
 import { cyclist } from "./cyclist";
 import { roads, projection, drawRoad, roadside, type View, type Paint } from "./road";
-import { cameraDepth, crownHeight, riderScale } from "./scene-scale";
+import {
+  cameraDepth,
+  crownHeight,
+  riderScale,
+  skyMargin,
+  skyWidth,
+  sceneWidth as W,
+} from "./scene-scale";
 const resolution = 4;
-const W = 480,
-  H = 216,
+const H = 216,
   horizon = 97;
 const ink = "#191539",
   light = "#fff8ce",
@@ -31,6 +38,7 @@ function noise(i: number): number {
 export interface Frame {
   meters: number;
   elapsed: number;
+  speedKph?: number;
   ambient?: number;
   city: City;
   still: boolean;
@@ -81,7 +89,7 @@ export function createScene(canvas: HTMLCanvasElement): (frame: Frame) => void {
     for (let y = -34; y <= 34; y++) {
       if (y > 0 && y % 5 === 0) continue;
       const half = Math.floor(Math.sqrt(1156 - y * y));
-      rect(295 - half, 55 + y, 2 * half, 1, y > 14 ? "#ffd55e" : "#fff89a");
+      rect(lightPosition("Miami") - half, 55 + y, 2 * half, 1, y > 14 ? "#ffd55e" : "#fff89a");
     }
     for (let i = 0; i < 32; i++)
       rect(noise(i + 15) * W, 28 + noise(i + 4) * 41, 6 + noise(i) * 54, 1 + (i % 2), "#ffcba87a");
@@ -160,12 +168,12 @@ export function createScene(canvas: HTMLCanvasElement): (frame: Frame) => void {
     }
     // Overscan on both sides keeps the skyline continuous through a bend.
     const pan = snap(camera.skyline);
-    if (cache) ctx.drawImage(backdrop, pan - 14, 0, W + 28, horizon);
+    if (cache) ctx.drawImage(backdrop, pan - skyMargin, 0, skyWidth, horizon);
     const quay: Paint = (x, y, w, h, c) => rect(x + camera.quay, y, w, h, c);
     waterfront(quay, roads[frame.city], frame.city === "Miami" ? 81 : 78, 4);
     if (frame.still) return;
     const time = frame.ambient ?? frame.elapsed;
-    const sky: Paint = (x, y, w, h, c) => rect((x * (W + 28)) / W + pan - 14, y, w, h, c);
+    const sky: Paint = (x, y, w, h, c) => rect((x * skyWidth) / W + pan - skyMargin, y, w, h, c);
     glimmer(sky, time, frame.city);
     cameo(sky, frame.city, time);
   }
@@ -221,32 +229,23 @@ export function createScene(canvas: HTMLCanvasElement): (frame: Frame) => void {
     kit: RiderKit,
     phase: number,
     pedalReach: number | undefined,
+    speedKph: number,
     haloTime?: number,
   ): void {
     const [x, y, depth] = view.project(ahead, lane);
     const size = depth * riderScale;
     // The tyre stays planted as the shoulders move through each bend.
-    const lean = (view.project(ahead + 4, lane)[0] - x) / 350;
+    const lean = cornerLean(view, ahead, speedKph);
     const pigment = atmospheric(rect, ahead);
-    const bike: Paint = (u, v, w, h, c) => pigment(u + (y - v) * lean, v, w, h, c);
+    const bike: Paint = (u, v, w, h, c) => {
+      const rise = ((u - x) * wheelSpan.rise) / wheelSpan.x;
+      const height = Math.max(0, y - v - rise);
+      pigment(u + height * lean, v, w, h, c);
+    };
     racingShadow(rect, view, ahead, lane, phase);
     if (haloTime !== undefined) riderHalo(rect, x, y, size, haloTime);
-    // A soft contact shadow follows the wheelbase and catches the sunset.
-    for (let row = 0; row < 10; row++) {
-      const t = row / 10;
-      const half = (2 + Math.sin(t * Math.PI) * 5.7) * size;
-      rect(
-        x + size * (6 - 9 * t) - half,
-        y + size * (t * 4.8 - 3.75),
-        half * 2,
-        0.5 * size,
-        "#110f2c66",
-      );
-    }
-    rect(x - 2 * size, y - 0.4 * size, 4 * size, 0.9 * size, "#100d26bd");
-    rect(x + size * 4.1, y - size * 2.72, size * 3, size * 0.58, "#100d26ad");
-    // Rotate the wheels with travel, independently of crank cadence.
-    const angle = ((view.meters + ahead) * 2 * Math.PI) / 2.1;
+    tyreContacts(rect, x, y, size, view.track.surface === "night");
+    const angle = wheelRotation(view.meters + ahead);
     cyclist(bike, x, y, size, kit, phase, pedalReach, angle);
   }
 
@@ -273,7 +272,15 @@ export function createScene(canvas: HTMLCanvasElement): (frame: Frame) => void {
       // Move to the shoulder for a pass, leaving room for the player's bike.
       const passing = Math.max(0, 1 - Math.abs(ahead) / 12);
       const lane = line + (Math.sign(line) * 1.18 - line) * passing * passing;
-      racer(view, ahead, lane, kit, Math.sin(angle), Math.cos(angle));
+      racer(
+        view,
+        ahead,
+        lane,
+        kit,
+        Math.sin(angle),
+        Math.cos(angle),
+        frame.still ? 0 : (rivals[i] ?? 0),
+      );
     }
     const lane = racingLine(frame.meters);
     const [x, y, s] = view.project(0, lane);
@@ -297,6 +304,7 @@ export function createScene(canvas: HTMLCanvasElement): (frame: Frame) => void {
       frame.kit,
       frame.phase,
       frame.pedalReach,
+      frame.still ? 0 : (frame.speedKph ?? 0),
       frame.still ? 0 : (frame.ambient ?? frame.elapsed),
     );
     if (

@@ -117,6 +117,8 @@ The 2.5D chase camera keeps a level horizon. The lens in `ui/road.ts` halves pro
 
 The camera follows part of the automatic racing line. The waterfront shifts faster than the skyline, while the rider keeps full contrast and distant objects pick up haze. Movement depends on distance so a paused ride or restored session retains its composition. Reduced motion disables the added camera shifts and gull takeoff. Select **Under the arch** and **Corner exit** in the review to inspect the near plane and the bend. Check the pack at rest, the near edge of passing signs and the ring around the player.
 
+Wheel rotation follows distance divided by the tyre circumference. Cadence drives the chain, legs and subtle compression of the jersey. Speed and road curvature set the lean around the line between the tyre contacts. Check that both tyres stay planted in a corner. The asphalt grain, wheel tracks and chipped paint follow distance, while the reflected light follows the sky. Compare Miami in sunlight with Tokyo at night.
+
 ## Visual review loop
 
 Open [Arcade review](https://cemergin.github.io/open-trainer-ftms/visual-review.html) or use `/visual-review.html` on the development server. It uses the production drawing code with a fixed kit and no trainer. Select a city and a moment, then run five seconds at 90 rpm and a scripted 7 m/s. Compare at the same viewport and refresh rate. Rate the six criteria and record one concrete issue before exporting. Change the weakest area first. Repeat the same scene and inspect the city sheet for regressions.

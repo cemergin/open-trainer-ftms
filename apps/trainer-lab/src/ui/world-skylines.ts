@@ -235,6 +235,10 @@ const views = {
   Cairo: { draw: cairo, sky: ["#591456", "#f15656", "#ffce72"], sun: 292, water: "#71315c" },
 };
 
+export function worldSun(city: WorldCity): number {
+  return views[city].sun;
+}
+
 export function drawWorldSkyline(ctx: CanvasRenderingContext2D, city: keyof typeof views): void {
   const view = views[city];
   const p: Paint = (x, y, w, h, color) => {
