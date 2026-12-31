@@ -38,6 +38,16 @@ interface QueuedCommand {
 
 interface PendingCommand extends QueuedCommand {
   timer: ReturnType<typeof setTimeout>;
+  readonly dispatch: AbortController;
+  cancelled?: boolean;
+}
+
+function desynchronizedCommand(opcode: number): FtmsStateError {
+  return new FtmsStateError(
+    `FTMS command 0x${opcode.toString(16)} is waiting for a late response after timing out. Reconnect if the trainer does not respond.`,
+    FTMS_ERROR_CODE.commandDesynchronized,
+    { details: { opcode } },
+  );
 }
 
 export class ControlPointQueue {
@@ -121,18 +131,20 @@ export class ControlPointQueue {
       );
     }
     if (this.#desynchronizedOpcodes.has(opcode)) {
-      return Promise.reject(
-        new FtmsStateError(
-          `FTMS command 0x${opcode.toString(16)} is waiting for a late response after timing out. Reconnect if the trainer does not respond.`,
-          FTMS_ERROR_CODE.commandDesynchronized,
-          { details: { opcode } },
-        ),
-      );
+      return Promise.reject(desynchronizedCommand(opcode));
     }
 
     return new Promise<ControlPointResponse>((resolve, reject) => {
       const cancelKeys = new Set(options.cancelQueuedKeys ?? []);
       if (cancelKeys.size > 0) {
+        // A transport may still be waiting to send the active procedure. Once
+        // dispatched, only its indication or timeout can free the FTMS slot.
+        const pending = this.#pending;
+        if (pending?.coalesceKey && cancelKeys.has(pending.coalesceKey)) {
+          pending.dispatch.abort(
+            new FtmsCommandSupersededError("Command superseded before dispatch."),
+          );
+        }
         this.#rejectQueued(
           (entry) => entry.coalesceKey !== undefined && cancelKeys.has(entry.coalesceKey),
         );
@@ -182,13 +194,36 @@ export class ControlPointQueue {
       clearTimeout(this.#pending.timer);
       const pending = this.#pending;
       this.#pending = undefined;
-      this.#reject(pending, closedError, "cancelled");
+      pending.dispatch.abort(closedError);
+      if (!pending.cancelled) this.#reject(pending, closedError, "cancelled");
     }
     this.cancelQueued(closedError);
   }
 
   cancelQueued(reason: Error): void {
     for (const queued of this.#queued.splice(0)) this.#reject(queued, reason, "cancelled");
+  }
+
+  /** Retire stale work without overlapping a procedure already sent to the trainer. */
+  interrupt(reason: Error): void {
+    const pending = this.#pending;
+    this.#cancelNormalQueue(reason);
+    if (pending?.priority === "normal" && !pending.cancelled && this.#pending === pending) {
+      pending.cancelled = true;
+      pending.dispatch.abort(reason);
+      this.#reject(pending, reason, "cancelled");
+    }
+  }
+
+  #cancelNormalQueue(reason: Error): void {
+    // Safety commands are kept at the front and may still need to reach the trainer.
+    const first = this.#queued.findIndex((entry) => entry.priority === "normal");
+    if (first < 0) return;
+    for (const entry of this.#queued.splice(first)) {
+      if (this.#desynchronizedOpcodes.has(entry.opcode)) {
+        this.#reject(entry, desynchronizedCommand(entry.opcode));
+      } else this.#reject(entry, reason, "cancelled");
+    }
   }
 
   #rejectQueued(predicate: (entry: QueuedCommand) => boolean): void {
@@ -211,53 +246,72 @@ export class ControlPointQueue {
     const entry = this.#queued.shift();
     if (!entry) return;
     if (this.#desynchronizedOpcodes.has(entry.opcode)) {
-      this.#reject(
-        entry,
-        new FtmsStateError(
-          `FTMS command 0x${entry.opcode.toString(16)} is waiting for a late response after timing out.`,
-          FTMS_ERROR_CODE.commandDesynchronized,
-          { details: { opcode: entry.opcode } },
-        ),
-      );
+      this.#reject(entry, desynchronizedCommand(entry.opcode));
       this.#pump();
       return;
     }
 
     const pending: PendingCommand = {
       ...entry,
-      timer: undefined as unknown as ReturnType<typeof setTimeout>,
+      dispatch: new AbortController(),
+      timer: setTimeout(() => this.#timeout(pending), this.timeoutMs),
     };
-    pending.timer = setTimeout(() => {
-      if (this.#pending !== pending) return;
-      this.#pending = undefined;
-      this.#desynchronizedOpcodes.add(entry.opcode);
-      this.#reject(
-        pending,
-        new FtmsTimeoutError(`FTMS command 0x${entry.opcode.toString(16)} timed out.`, {
-          details: { opcode: entry.opcode, timeoutMs: this.timeoutMs },
-        }),
-        "timedout",
-      );
-      this.#pump();
-    }, this.timeoutMs);
     this.#pending = pending;
     pending.sentAt = performance.now();
     this.#event(pending, "sent");
     if (this.#pending !== pending) return;
-    void this.transport.write(FTMS_UUIDS.controlPoint, entry.command).catch((error: unknown) => {
+    if (pending.cancelled) {
+      this.#drainCancelled(pending);
+      return;
+    }
+    void this.#write(pending);
+  }
+
+  #timeout(pending: PendingCommand): void {
+    if (this.#pending !== pending) return;
+    this.#pending = undefined;
+    const { opcode } = pending;
+    this.#desynchronizedOpcodes.add(opcode);
+    pending.dispatch.abort();
+    this.#cancelNormalQueue(new FtmsStateError("An earlier trainer command timed out."));
+    if (!pending.cancelled) {
+      this.#reject(
+        pending,
+        new FtmsTimeoutError(`FTMS command 0x${opcode.toString(16)} timed out.`, {
+          details: { opcode, timeoutMs: this.timeoutMs },
+        }),
+        "timedout",
+      );
+    }
+    this.#pump();
+  }
+
+  async #write(pending: PendingCommand): Promise<void> {
+    try {
+      await this.transport.write(FTMS_UUIDS.controlPoint, pending.command, pending.dispatch.signal);
+    } catch (error) {
       if (this.#pending !== pending) return;
       this.#pending = undefined;
       clearTimeout(pending.timer);
-      this.#reject(
-        pending,
-        normalizeFtmsError(
-          error,
-          "Writing the FTMS control command failed.",
-          FTMS_ERROR_CODE.transportFailure,
-        ),
-      );
+      if (!pending.cancelled) {
+        this.#cancelNormalQueue(new FtmsStateError("An earlier trainer write failed."));
+        this.#reject(
+          pending,
+          normalizeFtmsError(
+            error,
+            "Writing the FTMS control command failed.",
+            FTMS_ERROR_CODE.transportFailure,
+          ),
+        );
+      }
       this.#pump();
-    });
+    }
+  }
+
+  #drainCancelled(pending: PendingCommand): void {
+    this.#pending = undefined;
+    clearTimeout(pending.timer);
+    this.#pump();
   }
 
   #event(
@@ -304,10 +358,14 @@ export class ControlPointQueue {
       this.#pump();
       return;
     }
-    this.#responseSource.emit(response);
-    if (!this.#pending || this.#pending.opcode !== response.requestOpcode) return;
-
     const pending = this.#pending;
+    const matches = pending?.opcode === response.requestOpcode;
+    if (!matches || !pending.cancelled) this.#responseSource.emit(response);
+    if (!matches || pending !== this.#pending) return;
+    if (pending.cancelled) {
+      this.#drainCancelled(pending);
+      return;
+    }
     this.#pending = undefined;
     clearTimeout(pending.timer);
     this.#event(pending, response.resultCode === 1 ? "acknowledged" : "rejected", {

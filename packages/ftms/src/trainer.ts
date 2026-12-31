@@ -14,6 +14,7 @@ import { ControlPointQueue, type ControlPointExecutionOptions } from "./control-
 import {
   FTMS_ERROR_CODE,
   FtmsCapabilityError,
+  FtmsCommandSupersededError,
   FtmsControlError,
   FtmsError,
   FtmsRangeError,
@@ -103,6 +104,8 @@ export class FtmsTrainer implements Trainer {
   #nextCommandId = 0;
   #controlEpoch = 0;
   #connectionEpoch = 0;
+  #activityEpoch = 0;
+  #pendingSafety = 0;
   readonly #options: Required<TrainerOptions>;
 
   constructor(
@@ -135,8 +138,10 @@ export class FtmsTrainer implements Trainer {
 
   async #connectAfterDisconnect(): Promise<TrainerCapabilities> {
     if (this.#disconnectPromise) await this.#disconnectPromise;
-    if (this.transport.isConnected && this.#capabilitySource.current) {
-      return this.#capabilitySource.current;
+    if (this.#capabilitySource.current) {
+      if (this.transport.isConnected) return this.#capabilitySource.current;
+      // The link can drop before the platform dispatches a disconnect event.
+      this.#handleDisconnect("Bluetooth connection lost.");
     }
     this.#connectionSource.setIfChanged("connecting");
     const connectionEpoch = this.#connectionEpoch;
@@ -279,6 +284,7 @@ export class FtmsTrainer implements Trainer {
   }
 
   async acquireControl(): Promise<ControlPointResponse> {
+    this.#assertNoPendingSafety();
     const controlEpoch = this.#controlEpoch;
     this.#controlSource.setIfChanged("requesting");
     try {
@@ -295,46 +301,58 @@ export class FtmsTrainer implements Trainer {
 
   async start(): Promise<ControlPointResponse> {
     return this.#command(startCommand(), { coalesceKey: "start" }, () => {
+      if (this.#pendingSafety > 0) {
+        throw new FtmsCommandSupersededError("Start was superseded by a pause, stop or reset.");
+      }
       this.#activitySource.setIfChanged("running");
     });
   }
 
   async pause(): Promise<ControlPointResponse> {
-    return this.#command(
-      pauseCommand(),
-      { cancelQueuedKeys: ["setpoint", "cadence", "spindown", "start"], priority: "safety" },
-      () => {
-        this.#activitySource.setIfChanged("paused");
-      },
-    );
+    const activityEpoch = this.#activityEpoch;
+    return this.#safetyCommand(pauseCommand(), () => {
+      if (activityEpoch === this.#activityEpoch) this.#activitySource.setIfChanged("paused");
+    });
   }
 
   async stop(): Promise<ControlPointResponse> {
-    this.#activitySource.setIfChanged("stopping");
     try {
-      return await this.#command(
+      return await this.#safetyCommand(
         stopCommand(),
-        { cancelQueuedKeys: ["setpoint", "cadence", "spindown", "start"], priority: "safety" },
-        () => {
-          this.#activitySource.setIfChanged("idle");
-        },
+        () => this.#activitySource.setIfChanged("idle"),
+        () => this.#activitySource.setIfChanged("stopping"),
       );
     } catch (error) {
-      this.#activitySource.setIfChanged("idle");
+      if (this.#activitySource.current === "stopping") this.#activitySource.setIfChanged("idle");
       this.#errorSource.emit(error instanceof Error ? error : new FtmsError(String(error)));
       throw error;
     }
   }
 
   async reset(): Promise<ControlPointResponse> {
-    return this.#command(
-      resetCommand(),
-      { cancelQueuedKeys: ["setpoint", "cadence", "spindown", "start"], priority: "safety" },
-      () => {
-        this.#controlSource.setIfChanged("unavailable");
-        this.#activitySource.setIfChanged("idle");
-      },
-    );
+    return this.#safetyCommand(resetCommand(), () => {
+      this.#controlSource.setIfChanged("unavailable");
+      this.#activitySource.setIfChanged("idle");
+    });
+  }
+
+  async #safetyCommand(
+    command: Uint8Array,
+    onSuccess: () => void,
+    onStart?: () => void,
+  ): Promise<ControlPointResponse> {
+    // Activity subscribers can synchronously attempt another command.
+    this.#pendingSafety++;
+    try {
+      onStart?.();
+      return await this.#command(
+        command,
+        { cancelQueuedKeys: ["setpoint", "cadence", "spindown", "start"], priority: "safety" },
+        onSuccess,
+      );
+    } finally {
+      this.#pendingSafety--;
+    }
   }
 
   async setTargetPower(watts: number): Promise<ControlPointResponse> {
@@ -382,6 +400,14 @@ export class FtmsTrainer implements Trainer {
     return this.#command(simulationCommand(parameters), { coalesceKey: "setpoint" });
   }
 
+  #assertNoPendingSafety(): void {
+    if (this.#pendingSafety > 0) {
+      throw new FtmsStateError(
+        "Wait for the pending pause, stop or reset before issuing commands.",
+      );
+    }
+  }
+
   async #command(
     command: Uint8Array,
     options: ControlPointExecutionOptions = {},
@@ -393,7 +419,10 @@ export class FtmsTrainer implements Trainer {
         FTMS_ERROR_CODE.notConnected,
       );
     }
+    const safety = options.priority === "safety";
+    if (!safety) this.#assertNoPendingSafety();
     const controlEpoch = this.#controlEpoch;
+    const activityEpoch = this.#activityEpoch;
     const response = await this.#queue.execute(command, options);
     if (response.resultCode !== CONTROL_RESULT.success) {
       const label =
@@ -405,6 +434,9 @@ export class FtmsTrainer implements Trainer {
     }
     if (controlEpoch !== this.#controlEpoch) {
       throw new FtmsStateError("Trainer control was lost before the command completed.");
+    }
+    if (!safety && activityEpoch !== this.#activityEpoch) {
+      throw new FtmsStateError("The trainer stopped or paused before the command completed.");
     }
     onSuccess?.();
     return response;
@@ -495,19 +527,25 @@ export class FtmsTrainer implements Trainer {
   #applyMachineStatus(status: MachineStatus): void {
     switch (status.kind) {
       case "reset":
-        this.#controlSource.setIfChanged("unavailable");
-        this.#activitySource.setIfChanged("idle");
-        break;
       case "stopped-or-paused-by-user":
-        this.#activitySource.setIfChanged(status.parameters[0] === 0x02 ? "paused" : "idle");
-        break;
       case "stopped-by-safety-key":
-        this.#activitySource.setIfChanged("idle");
+        this.#activityEpoch++;
+        this.#queue?.interrupt(new FtmsStateError("The trainer stopped or paused."));
+        if (status.kind === "reset") this.#controlSource.setIfChanged("unavailable");
+        this.#activitySource.setIfChanged(
+          status.kind === "stopped-or-paused-by-user" &&
+            status.decodedParameters?.control === "pause"
+            ? "paused"
+            : "idle",
+        );
         break;
       case "started-or-resumed-by-user":
-        this.#activitySource.setIfChanged("running");
+        if (!this.#pendingSafety) this.#activitySource.setIfChanged("running");
         break;
       case "control-permission-lost":
+        this.#queue?.interrupt(
+          new FtmsStateError("Trainer control was lost before the command completed."),
+        );
         this.#revokeControl();
         break;
       case "target-speed-changed":

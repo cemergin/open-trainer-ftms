@@ -206,10 +206,11 @@ export class RecordingFtmsTransport implements FtmsTransport {
     }
   }
 
-  async write(characteristic: number, value: Uint8Array): Promise<void> {
+  async write(characteristic: number, value: Uint8Array, signal?: AbortSignal): Promise<void> {
+    signal?.throwIfAborted();
     this.#record({ kind: "write", characteristic, bytes: Array.from(value) });
     try {
-      await this.transport.write(characteristic, value);
+      await this.transport.write(characteristic, value, signal);
     } catch (error) {
       this.#truncated = true;
       throw error;
@@ -355,9 +356,10 @@ export class ReplayFtmsTransport implements FtmsTransport {
     return Promise.resolve(viewOf("bytes" in event ? event.bytes : []));
   }
 
-  async write(characteristic: number, value: Uint8Array): Promise<void> {
+  async write(characteristic: number, value: Uint8Array, signal?: AbortSignal): Promise<void> {
     value = value.slice();
     await this.#prepare();
+    signal?.throwIfAborted();
     const event = this.#peek("write", characteristic);
     if (
       !("bytes" in event) ||

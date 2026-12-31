@@ -25,6 +25,7 @@ export class WebBluetoothFtmsTransport implements FtmsTransport {
   #connectPromise: Promise<void> | undefined;
   #disconnectPromise: Promise<void> | undefined;
   #generation = 0;
+  #listening = false;
   readonly #subscriptions = new Set<Unsubscribe>();
 
   constructor(private readonly options: WebBluetoothTransportOptions = {}) {
@@ -54,6 +55,8 @@ export class WebBluetoothFtmsTransport implements FtmsTransport {
 
   async #connectAfterDisconnect(): Promise<void> {
     if (this.#disconnectPromise) await this.#disconnectPromise;
+    // The connection flag can drop before gattserverdisconnected is dispatched.
+    if (this.#service) this.#releaseConnection("Bluetooth connection lost.");
     this.#operations.reopen();
     const generation = this.#generation;
 
@@ -85,6 +88,7 @@ export class WebBluetoothFtmsTransport implements FtmsTransport {
         throw new FtmsStateError("The selected trainer has no Bluetooth GATT server.");
       }
       device.addEventListener("gattserverdisconnected", this.#handleDisconnect);
+      this.#listening = true;
       const server = await device.gatt.connect();
       const service = await server.getPrimaryService(FTMS_UUIDS.service);
       if (generation !== this.#generation || !server.connected) {
@@ -96,11 +100,7 @@ export class WebBluetoothFtmsTransport implements FtmsTransport {
       this.#service = service;
       this.#characteristics.clear();
     } catch (error) {
-      device?.removeEventListener("gattserverdisconnected", this.#handleDisconnect);
-      this.#service = undefined;
-      this.#characteristics.clear();
-      this.#generation += 1;
-      this.#operations.close("Bluetooth connection setup failed.");
+      this.#releaseConnection("Bluetooth connection setup failed.");
       try {
         if (device?.gatt?.connected) device.gatt.disconnect();
       } catch {
@@ -133,38 +133,25 @@ export class WebBluetoothFtmsTransport implements FtmsTransport {
         // A failed connection attempt already rolls itself back.
       }
     }
-    const wasConnected = this.isConnected;
-    this.#device?.removeEventListener("gattserverdisconnected", this.#handleDisconnect);
-    let failure: unknown;
-    let didFail = false;
+    this.#detachDisconnect();
     try {
       this.#device?.gatt?.disconnect();
     } catch (error) {
-      failure = error;
-      didFail = true;
-    } finally {
-      this.#generation += 1;
-      for (const unsubscribe of this.#subscriptions) unsubscribe();
-      this.#service = undefined;
-      this.#characteristics.clear();
-      this.#operations.close("Bluetooth transport disconnected.");
-      if (wasConnected) this.#disconnectSignal.emit();
-    }
-    if (didFail) {
       throw normalizeFtmsError(
-        failure,
+        error,
         "Disconnecting from the trainer failed.",
         FTMS_ERROR_CODE.transportFailure,
       );
+    } finally {
+      this.#releaseConnection("Bluetooth transport disconnected.");
     }
   }
 
   async read(characteristic: number): Promise<DataView> {
     try {
-      return await this.#operations.run(async () => {
-        const remote = await this.#getCharacteristic(characteristic);
-        return cloneDataView(await remote.readValue());
-      });
+      return await this.#withCharacteristic(characteristic, async (remote) =>
+        cloneDataView(await remote.readValue()),
+      );
     } catch (error) {
       throw normalizeFtmsError(
         error,
@@ -174,13 +161,14 @@ export class WebBluetoothFtmsTransport implements FtmsTransport {
     }
   }
 
-  async write(characteristic: number, value: Uint8Array): Promise<void> {
+  async write(characteristic: number, value: Uint8Array, signal?: AbortSignal): Promise<void> {
     const payload = new ArrayBuffer(value.byteLength);
     new Uint8Array(payload).set(value);
     try {
-      await this.#operations.run(async () => {
-        const remote = await this.#getCharacteristic(characteristic);
-        await remote.writeValueWithResponse(payload);
+      await this.#withCharacteristic(characteristic, (remote) => {
+        // The command may have been retired while waiting for another GATT procedure.
+        signal?.throwIfAborted();
+        return remote.writeValueWithResponse(payload);
       });
     } catch (error) {
       throw normalizeFtmsError(
@@ -199,10 +187,9 @@ export class WebBluetoothFtmsTransport implements FtmsTransport {
     let subscription: { remote: BluetoothRemoteGATTCharacteristic; handler: () => void };
     let detachListener: (() => void) | undefined;
     try {
-      subscription = await this.#operations.run(async () => {
-        const remote = await this.#getCharacteristic(characteristic);
+      subscription = await this.#withCharacteristic(characteristic, async (remote) => {
         const handler = (): void => {
-          if (generation === this.#generation && remote.value)
+          if (generation === this.#generation && this.isConnected && remote.value)
             listener(cloneDataView(remote.value));
         };
 
@@ -246,32 +233,44 @@ export class WebBluetoothFtmsTransport implements FtmsTransport {
   }
 
   readonly #handleDisconnect = (): void => {
+    if (this.#device?.gatt?.connected) return;
+    this.#releaseConnection("Bluetooth connection lost.");
+  };
+
+  #detachDisconnect(): void {
+    if (!this.#listening) return;
+    this.#device?.removeEventListener("gattserverdisconnected", this.#handleDisconnect);
+    this.#listening = false;
+  }
+
+  #releaseConnection(reason: string): void {
     const hadConnection = Boolean(this.#service);
     this.#generation += 1;
     for (const unsubscribe of this.#subscriptions) unsubscribe();
-    this.#device?.removeEventListener("gattserverdisconnected", this.#handleDisconnect);
+    this.#detachDisconnect();
     this.#service = undefined;
     this.#characteristics.clear();
-    this.#operations.close("Bluetooth connection lost.");
+    this.#operations.close(reason);
     if (hadConnection) this.#disconnectSignal.emit();
-  };
+  }
 
-  async #getCharacteristic(uuid: number): Promise<BluetoothRemoteGATTCharacteristic> {
-    if (!this.#service) {
-      throw new FtmsStateError("The trainer is not connected.", FTMS_ERROR_CODE.notConnected);
-    }
-    const cached = this.#characteristics.get(uuid);
-    if (cached) return cached;
-    const service = this.#service;
+  #withCharacteristic<T>(
+    uuid: number,
+    operation: (remote: BluetoothRemoteGATTCharacteristic) => Promise<T>,
+  ): Promise<T> {
     const generation = this.#generation;
-    const characteristic = await service.getCharacteristic(uuid);
-    if (generation !== this.#generation || service !== this.#service || !this.isConnected) {
-      throw new FtmsStateError(
-        "Bluetooth disconnected during characteristic discovery.",
-        FTMS_ERROR_CODE.operationClosed,
-      );
-    }
-    this.#characteristics.set(uuid, characteristic);
-    return characteristic;
+    return this.#operations.run(async () => {
+      if (!this.#service)
+        throw new FtmsStateError("The trainer is not connected.", FTMS_ERROR_CODE.notConnected);
+      const remote = await (this.#characteristics.get(uuid) ??
+        this.#service.getCharacteristic(uuid));
+      if (generation !== this.#generation || !this.isConnected)
+        throw new FtmsStateError(
+          "Bluetooth disconnected during characteristic discovery.",
+          FTMS_ERROR_CODE.operationClosed,
+        );
+      this.#characteristics.set(uuid, remote);
+      return operation(remote);
+    });
   }
 }

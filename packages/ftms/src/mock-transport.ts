@@ -8,6 +8,15 @@ function dataView(bytes: Uint8Array): DataView {
   return new DataView(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
 }
 
+type TargetOpcode = (typeof CONTROL_OPCODE)[
+  "setTargetPower" | "setTargetResistance" | "setSimulation" | "setTargetCadence"];
+
+interface MockCommandResponse {
+  result: (typeof CONTROL_RESULT)[keyof typeof CONTROL_RESULT];
+  machineStatus?: Uint8Array;
+  responseParameters?: readonly number[];
+}
+
 export interface MockFtmsTransportOptions {
   controlResponseDelayMs?: number;
   resistanceControlFormat?: "sint16" | "uint8";
@@ -120,7 +129,8 @@ export class MockFtmsTransport implements FtmsTransport {
     throw new FtmsError(`Mock characteristic 0x${characteristic.toString(16)} is not readable.`);
   }
 
-  async write(characteristic: number, value: Uint8Array): Promise<void> {
+  async write(characteristic: number, value: Uint8Array, signal?: AbortSignal): Promise<void> {
+    signal?.throwIfAborted();
     this.#assertConnected();
     if (characteristic !== FTMS_UUIDS.controlPoint) {
       throw new FtmsError(`Mock characteristic 0x${characteristic.toString(16)} is not writable.`);
@@ -129,94 +139,7 @@ export class MockFtmsTransport implements FtmsTransport {
     const opcode = value[0];
     if (opcode === undefined) throw new FtmsError("Mock received an empty command.");
     this.#commandHistory.push(opcode);
-    let result: number = CONTROL_RESULT.success;
-    let machineStatus: Uint8Array | undefined;
-    let responseParameters: number[] = [];
-
-    switch (opcode) {
-      case CONTROL_OPCODE.requestControl:
-        this.#controlled = true;
-        break;
-      case CONTROL_OPCODE.reset:
-        this.#controlled = false;
-        this.#running = false;
-        machineStatus = Uint8Array.of(0x01);
-        break;
-      case CONTROL_OPCODE.startResume:
-        if (!this.#controlled) result = CONTROL_RESULT.controlNotPermitted;
-        else {
-          this.#running = true;
-          machineStatus = Uint8Array.of(0x04);
-        }
-        break;
-      case CONTROL_OPCODE.stopPause:
-        if (!this.#controlled) result = CONTROL_RESULT.controlNotPermitted;
-        else {
-          this.#running = false;
-          machineStatus = Uint8Array.of(0x02, value[1] ?? 0x01);
-        }
-        break;
-      case CONTROL_OPCODE.setTargetPower:
-        if (!this.#controlled) result = CONTROL_RESULT.controlNotPermitted;
-        else if (value.byteLength < 3) result = CONTROL_RESULT.invalidParameter;
-        else {
-          this.#controlMode = "power";
-          this.#targetPower = new DataView(
-            value.buffer,
-            value.byteOffset,
-            value.byteLength,
-          ).getInt16(1, true);
-        }
-        break;
-      case CONTROL_OPCODE.setTargetResistance:
-        if (!this.#controlled) result = CONTROL_RESULT.controlNotPermitted;
-        else if ((this.options.resistanceControlFormat ?? "sint16") === "uint8") {
-          if (value.byteLength < 2) result = CONTROL_RESULT.invalidParameter;
-          else {
-            this.#controlMode = "resistance";
-            this.#resistance = (value[1] ?? 0) / 10;
-          }
-        } else if (value.byteLength < 3) result = CONTROL_RESULT.invalidParameter;
-        else {
-          this.#controlMode = "resistance";
-          this.#resistance =
-            new DataView(value.buffer, value.byteOffset, value.byteLength).getInt16(1, true) / 10;
-        }
-        break;
-      case CONTROL_OPCODE.setSimulation:
-        if (!this.#controlled) result = CONTROL_RESULT.controlNotPermitted;
-        else if (value.byteLength < 7) result = CONTROL_RESULT.invalidParameter;
-        else {
-          const grade =
-            new DataView(value.buffer, value.byteOffset, value.byteLength).getInt16(3, true) / 100;
-          this.#controlMode = "simulation";
-          this.#grade = grade;
-        }
-        break;
-      case CONTROL_OPCODE.setTargetCadence:
-        if (!this.options.supportsTargetCadence) result = CONTROL_RESULT.notSupported;
-        else if (!this.#controlled) result = CONTROL_RESULT.controlNotPermitted;
-        else if (value.byteLength !== 3) result = CONTROL_RESULT.invalidParameter;
-        else {
-          this.#targetCadence =
-            new DataView(value.buffer, value.byteOffset, value.byteLength).getUint16(1, true) / 2;
-          machineStatus = Uint8Array.of(0x15, value[1] ?? 0, value[2] ?? 0);
-        }
-        break;
-      case CONTROL_OPCODE.spinDown:
-        if (!this.options.supportsSpindown) result = CONTROL_RESULT.notSupported;
-        else if (!this.#controlled) result = CONTROL_RESULT.controlNotPermitted;
-        else if (value.byteLength !== 2 || (value[1] !== 1 && value[1] !== 2))
-          result = CONTROL_RESULT.invalidParameter;
-        else {
-          responseParameters = [0xd0, 0x07, 0xb8, 0x0b];
-          if (value[1] === 1) machineStatus = Uint8Array.of(0x14, 0x01);
-        }
-        break;
-      default:
-        result = CONTROL_RESULT.notSupported;
-    }
-
+    const { result, machineStatus, responseParameters = [] } = this.#applyCommand(opcode, value);
     const generation = this.#generation;
     const respond = (): void => {
       if (!this.#connected || generation !== this.#generation) return;
@@ -231,6 +154,84 @@ export class MockFtmsTransport implements FtmsTransport {
     const delay = this.options.controlResponseDelayMs ?? 0;
     if (delay > 0) setTimeout(respond, delay);
     else queueMicrotask(respond);
+  }
+
+  #applyCommand(opcode: number, value: Uint8Array): MockCommandResponse {
+    const { success, controlNotPermitted, notSupported } = CONTROL_RESULT;
+    switch (opcode) {
+      case CONTROL_OPCODE.requestControl:
+        this.#controlled = true;
+        return { result: success };
+      case CONTROL_OPCODE.reset:
+        this.#controlled = false;
+        this.#running = false;
+        return { result: success, machineStatus: Uint8Array.of(0x01) };
+      case CONTROL_OPCODE.startResume:
+        if (!this.#controlled) return { result: controlNotPermitted };
+        this.#running = true;
+        return { result: success, machineStatus: Uint8Array.of(0x04) };
+      case CONTROL_OPCODE.stopPause:
+        if (!this.#controlled) return { result: controlNotPermitted };
+        this.#running = false;
+        return { result: success, machineStatus: Uint8Array.of(0x02, value[1] ?? 0x01) };
+      case CONTROL_OPCODE.setTargetPower:
+      case CONTROL_OPCODE.setTargetResistance:
+      case CONTROL_OPCODE.setSimulation:
+      case CONTROL_OPCODE.setTargetCadence:
+        return this.#applyTarget(opcode, value);
+      case CONTROL_OPCODE.spinDown:
+        return this.#spinDown(value);
+      default:
+        return { result: notSupported };
+    }
+  }
+
+  #applyTarget(opcode: TargetOpcode, value: Uint8Array): MockCommandResponse {
+    const { success, invalidParameter, controlNotPermitted, notSupported } = CONTROL_RESULT;
+    if (opcode === CONTROL_OPCODE.setTargetCadence && !this.options.supportsTargetCadence) {
+      return { result: notSupported };
+    }
+    if (!this.#controlled) return { result: controlNotPermitted };
+    const view = new DataView(value.buffer, value.byteOffset, value.byteLength);
+    switch (opcode) {
+      case CONTROL_OPCODE.setTargetPower:
+        if (view.byteLength < 3) return { result: invalidParameter };
+        this.#controlMode = "power";
+        this.#targetPower = view.getInt16(1, true);
+        return { result: success };
+      case CONTROL_OPCODE.setTargetResistance: {
+        const compact = this.options.resistanceControlFormat === "uint8";
+        if (view.byteLength < (compact ? 2 : 3)) return { result: invalidParameter };
+        this.#controlMode = "resistance";
+        this.#resistance = (compact ? view.getUint8(1) : view.getInt16(1, true)) / 10;
+        return { result: success };
+      }
+      case CONTROL_OPCODE.setSimulation:
+        if (view.byteLength < 7) return { result: invalidParameter };
+        this.#controlMode = "simulation";
+        this.#grade = view.getInt16(3, true) / 100;
+        return { result: success };
+      case CONTROL_OPCODE.setTargetCadence:
+        if (view.byteLength !== 3) return { result: invalidParameter };
+        this.#targetCadence = view.getUint16(1, true) / 2;
+        return {
+          result: success,
+          machineStatus: Uint8Array.of(0x15, view.getUint8(1), view.getUint8(2)),
+        };
+    }
+  }
+
+  #spinDown(value: Uint8Array): MockCommandResponse {
+    if (!this.options.supportsSpindown) return { result: CONTROL_RESULT.notSupported };
+    if (!this.#controlled) return { result: CONTROL_RESULT.controlNotPermitted };
+    if (value.byteLength !== 2 || (value[1] !== 1 && value[1] !== 2)) {
+      return { result: CONTROL_RESULT.invalidParameter };
+    }
+    return {
+      result: CONTROL_RESULT.success,
+      responseParameters: [0xd0, 0x07, 0xb8, 0x0b],
+      ...(value[1] === 1 ? { machineStatus: Uint8Array.of(0x14, 0x01) } : {}),
+    };
   }
 
   async subscribe(

@@ -1,5 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { startCommand } from "../src/commands.js";
+import { ControlPointQueue } from "../src/control-point-queue.js";
 import { FTMS_ERROR_CODE, FtmsStateError } from "../src/errors.js";
+import { createTrainer } from "../src/transport.js";
 import { FTMS_UUIDS } from "../src/uuids.js";
 import { WebBluetoothFtmsTransport } from "../src/web-bluetooth-transport.js";
 import { createWebBluetoothTrainer } from "../src/web-bluetooth.js";
@@ -54,6 +57,8 @@ class FakeGattServer {
   characteristicLookups = 0;
   disconnectFailure: Error | undefined;
 
+  readonly machineStatus = new FakeCharacteristic();
+
   constructor(private readonly characteristic: FakeCharacteristic) {}
 
   async connect(): Promise<BluetoothRemoteGATTServer> {
@@ -71,9 +76,11 @@ class FakeGattServer {
   async getPrimaryService(): Promise<BluetoothRemoteGATTService> {
     if (this.serviceFailure) throw this.serviceFailure;
     return {
-      getCharacteristic: async () => {
+      getCharacteristic: async (uuid: number) => {
         this.characteristicLookups += 1;
-        return this.characteristic as unknown as BluetoothRemoteGATTCharacteristic;
+        return (uuid === FTMS_UUIDS.machineStatus
+          ? this.machineStatus
+          : this.characteristic) as unknown as BluetoothRemoteGATTCharacteristic;
       },
     } as unknown as BluetoothRemoteGATTService;
   }
@@ -274,6 +281,145 @@ describe("WebBluetoothFtmsTransport", () => {
 
     expect(characteristic.writes).toEqual([[0x05, 0xc8, 0x00]]);
     await transport.disconnect();
+  });
+
+  it.each(["close", "interrupt"] as const)(
+    "honors %s during a cached control point lookup",
+    async (action) => {
+      const { characteristic, transport } = createFixture();
+      const queue = new ControlPointQueue(transport, 500);
+      try {
+        await transport.connect();
+        await queue.open();
+        const start = expect(queue.execute(startCommand())).rejects.toThrow("cancelled");
+        await Promise.resolve();
+        if (action === "close") queue.close("cancelled");
+        else queue.interrupt(new Error("cancelled"));
+        await start;
+        await transport.read(FTMS_UUIDS.feature);
+        expect(characteristic.writes).toEqual([]);
+      } finally {
+        queue.close();
+        await transport.disconnect();
+      }
+    },
+  );
+
+  it.each([
+    ["safety stop", FTMS_ERROR_CODE.invalidState],
+    ["control loss", FTMS_ERROR_CODE.invalidState],
+    ["timeout", FTMS_ERROR_CODE.commandTimeout],
+    ["local stop", FTMS_ERROR_CODE.commandSuperseded],
+  ] as const)("never dispatches a held Start after %s", async (reason, code) => {
+    vi.useFakeTimers();
+    const { characteristic, device, transport } = createFixture();
+    characteristic.value = new DataView(new ArrayBuffer(8));
+    const trainer = createTrainer(transport, { commandTimeoutMs: 500, autoStartTelemetry: false });
+    try {
+      await trainer.connect();
+      let release: (() => void) | undefined;
+      vi.spyOn(characteristic, "writeValueWithResponse").mockImplementationOnce(
+        () =>
+          new Promise<void>((resolve) => {
+            release = resolve;
+          }),
+      );
+      const held = transport.write(FTMS_UUIDS.controlPoint, Uint8Array.of(0));
+      await vi.advanceTimersByTimeAsync(0);
+      expect(release).toBeDefined();
+      const start = expect(trainer.start()).rejects.toMatchObject({ code });
+      let stop: Promise<unknown> | undefined;
+      if (reason === "timeout") await vi.advanceTimersByTimeAsync(500);
+      else if (reason === "local stop") stop = trainer.stop();
+      else device.gatt.machineStatus.notify(Uint8Array.of(reason === "safety stop" ? 0x03 : 0xff));
+      release?.();
+      await held;
+      await vi.advanceTimersByTimeAsync(0);
+      expect(characteristic.writes).toEqual(stop ? [[0x08, 0x01]] : []);
+      if (stop) characteristic.notify(Uint8Array.of(0x80, 0x08, 0x01));
+      await Promise.all([start, stop]);
+      expect(trainer.activity.current).toBe("idle");
+    } finally {
+      await trainer.disconnect();
+      vi.useRealTimers();
+    }
+  });
+
+  it("abandons an unresolved write and its queued target before reconnecting", async () => {
+    const { characteristic, transport } = createFixture();
+    let fail: ((reason: Error) => void) | undefined;
+    vi.spyOn(characteristic, "writeValueWithResponse").mockImplementationOnce(
+      () =>
+        new Promise<void>((_, reject) => {
+          fail = reject;
+        }),
+    );
+    await transport.connect();
+    const writes = [100, 110].map((target) =>
+      expect(
+        transport.write(FTMS_UUIDS.controlPoint, Uint8Array.of(5, target, 0)),
+      ).rejects.toMatchObject({ code: FTMS_ERROR_CODE.operationClosed }),
+    );
+    await vi.waitFor(() => expect(fail).toBeDefined());
+    await transport.disconnect();
+    await transport.connect();
+    await transport.write(FTMS_UUIDS.controlPoint, Uint8Array.of(0));
+    await Promise.all(writes);
+    fail?.(new Error("Late browser failure"));
+    expect(characteristic.writes).toEqual([[0]]);
+    await transport.disconnect();
+  });
+
+  it("rejects a cached write if disconnected between lookup and dispatch", async () => {
+    const { characteristic, transport } = createFixture();
+    await transport.connect();
+    await transport.read(FTMS_UUIDS.controlPoint);
+    const write = expect(
+      transport.write(FTMS_UUIDS.controlPoint, Uint8Array.of(7)),
+    ).rejects.toMatchObject({ code: FTMS_ERROR_CODE.operationClosed });
+    await Promise.resolve();
+    await transport.disconnect();
+    await write;
+    expect(characteristic.writes).toEqual([]);
+  });
+
+  it("retires stale listeners when reconnecting before the platform delivers link loss", async () => {
+    const { characteristic, device, transport } = createFixture();
+    const previous = vi.fn();
+    const current = vi.fn();
+    await transport.connect();
+    const unsubscribe = await transport.subscribe(FTMS_UUIDS.indoorBikeData, previous);
+    device.gatt.connected = false;
+    characteristic.notify(Uint8Array.of(1));
+    await transport.connect();
+    await transport.subscribe(FTMS_UUIDS.indoorBikeData, current);
+    unsubscribe();
+    device.dispatchEvent(new Event("gattserverdisconnected"));
+    characteristic.notify(Uint8Array.of(2));
+    expect(previous).not.toHaveBeenCalled();
+    expect(current).toHaveBeenCalledOnce();
+    expect(transport.isConnected).toBe(true);
+    expect(device.disconnectListeners).toBe(1);
+    await transport.disconnect();
+    expect(device.disconnectListeners).toBe(0);
+  });
+
+  it("reconnects the public trainer when GATT drops before the disconnect event", async () => {
+    const { characteristic, device } = createFixture();
+    characteristic.value = new DataView(new ArrayBuffer(8));
+    const trainer = createWebBluetoothTrainer({ device: device as unknown as BluetoothDevice });
+    try {
+      await trainer.connect();
+      device.gatt.connected = false;
+      await trainer.connect();
+      device.dispatchEvent(new Event("gattserverdisconnected"));
+      expect(trainer.connection.current).toBe("ready");
+      expect(device.gatt.connectCount).toBe(2);
+      expect(device.disconnectListeners).toBe(1);
+    } finally {
+      await trainer.disconnect();
+    }
+    expect(device.disconnectListeners).toBe(0);
   });
 
   it("copies notification data and stops notifications on unsubscribe", async () => {

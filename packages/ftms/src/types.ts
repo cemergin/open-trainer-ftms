@@ -8,7 +8,8 @@ export interface FtmsTransport {
   connect(): Promise<void>;
   disconnect(): Promise<void>;
   read(characteristic: number): Promise<DataView>;
-  write(characteristic: number, value: Uint8Array): Promise<void>;
+  /** Recheck the signal immediately before dispatching a queued write to hardware. */
+  write(characteristic: number, value: Uint8Array, signal?: AbortSignal): Promise<void>;
   subscribe(characteristic: number, listener: (value: DataView) => void): Promise<Unsubscribe>;
   onDisconnect(listener: () => void): Unsubscribe;
 }

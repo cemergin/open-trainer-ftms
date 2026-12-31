@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { stopCommand, targetPowerCommand } from "../src/commands.js";
+import { startCommand, stopCommand, targetPowerCommand } from "../src/commands.js";
 import { ControlPointQueue } from "../src/control-point-queue.js";
 import { FTMS_ERROR_CODE, FtmsProtocolError } from "../src/errors.js";
 import { MockFtmsTransport } from "../src/mock-transport.js";
@@ -88,6 +88,55 @@ describe("ControlPointQueue", () => {
     }
   });
 
+  it("cancels queued motion and quarantines a timed out, interrupted command only once", async () => {
+    vi.useFakeTimers();
+    const transport = new MockFtmsTransport({ controlResponseDelayMs: 100 });
+    const queue = new ControlPointQueue(transport, 10);
+    try {
+      await transport.connect();
+      await queue.open();
+      const phases: string[] = [];
+      queue.commandEvents.subscribe((event) => {
+        if (event.id === 1) phases.push(event.phase);
+      });
+      const responses = vi.fn();
+      queue.responses.subscribe(responses);
+      const first = expect(queue.execute(targetPowerCommand(100))).rejects.toThrow("paused");
+      queue.interrupt(new Error("paused"));
+      const retry = expect(queue.execute(targetPowerCommand(110))).rejects.toMatchObject({
+        code: FTMS_ERROR_CODE.commandDesynchronized,
+      });
+      const start = expect(queue.execute(startCommand())).rejects.toMatchObject({
+        code: FTMS_ERROR_CODE.invalidState,
+      });
+      await vi.advanceTimersByTimeAsync(10);
+      await Promise.all([first, retry, start]);
+      expect(phases).toEqual(["queued", "sent", "cancelled"]);
+      expect(transport.commandHistory).toEqual([0x05]);
+      await vi.advanceTimersByTimeAsync(90);
+      expect(responses).not.toHaveBeenCalled();
+    } finally {
+      queue.close();
+      await transport.disconnect();
+      vi.useRealTimers();
+    }
+  });
+
+  it("skips a write interrupted by an event subscriber and allows a subsequent Stop", async () => {
+    const transport = new MockFtmsTransport();
+    await transport.connect();
+    const queue = new ControlPointQueue(transport, 100);
+    await queue.open();
+    queue.commandEvents.subscribe((event) => {
+      if (event.phase === "sent" && event.opcode === 0x05) queue.interrupt(new Error("paused"));
+    });
+    await expect(queue.execute(targetPowerCommand(100))).rejects.toThrow("paused");
+    await queue.execute(stopCommand(), { priority: "safety" });
+    expect(transport.commandHistory).toEqual([0x08]);
+    queue.close();
+    await transport.disconnect();
+  });
+
   it("reports malformed indications instead of silently dropping them", async () => {
     const transport = new MockFtmsTransport();
     await transport.connect();
@@ -137,15 +186,21 @@ describe("ControlPointQueue", () => {
     await transport.disconnect();
   });
 
-  it("normalizes transport write failures", async () => {
+  it("normalizes write failures and cancels a queued Start", async () => {
     const transport = new RejectingWriteTransport();
     await transport.connect();
     const queue = new ControlPointQueue(transport, 100);
     await queue.open();
 
-    await expect(queue.execute(targetPowerCommand(100))).rejects.toMatchObject({
+    const write = vi.spyOn(transport, "write");
+    const failed = expect(queue.execute(targetPowerCommand(100))).rejects.toMatchObject({
       code: FTMS_ERROR_CODE.transportFailure,
     });
+    const start = expect(queue.execute(startCommand())).rejects.toMatchObject({
+      code: FTMS_ERROR_CODE.invalidState,
+    });
+    await Promise.all([failed, start]);
+    expect(write).toHaveBeenCalledOnce();
 
     queue.close();
     await transport.disconnect();
@@ -253,30 +308,34 @@ describe("ControlPointQueue", () => {
     }
   });
 
-  it("rejects a queued opcode when an earlier matching command times out", async () => {
-    vi.useFakeTimers();
-    try {
-      const transport = new MockFtmsTransport({ controlResponseDelayMs: 100 });
-      await transport.connect();
-      const queue = new ControlPointQueue(transport, 10);
-      await queue.open();
+  it.each(["normal", "safety"] as const)(
+    "rejects a queued %s opcode when an earlier matching command times out",
+    async (priority) => {
+      vi.useFakeTimers();
+      try {
+        const transport = new MockFtmsTransport({ controlResponseDelayMs: 100 });
+        await transport.connect();
+        const queue = new ControlPointQueue(transport, 10);
+        await queue.open();
 
-      const active = queue.execute(targetPowerCommand(100));
-      const queued = queue.execute(targetPowerCommand(110));
-      const activeRejection = expect(active).rejects.toMatchObject({
-        code: FTMS_ERROR_CODE.commandTimeout,
-      });
-      const queuedRejection = expect(queued).rejects.toMatchObject({
-        code: FTMS_ERROR_CODE.commandDesynchronized,
-      });
+        const command = priority === "safety" ? stopCommand() : targetPowerCommand(100);
+        const active = queue.execute(command, { priority });
+        const queued = queue.execute(command, { priority });
+        const activeRejection = expect(active).rejects.toMatchObject({
+          code: FTMS_ERROR_CODE.commandTimeout,
+        });
+        const queuedRejection = expect(queued).rejects.toMatchObject({
+          code: FTMS_ERROR_CODE.commandDesynchronized,
+        });
 
-      await vi.advanceTimersByTimeAsync(10);
-      await Promise.all([activeRejection, queuedRejection]);
-      queue.close();
-      await vi.runOnlyPendingTimersAsync();
-      await transport.disconnect();
-    } finally {
-      vi.useRealTimers();
-    }
-  });
+        await vi.advanceTimersByTimeAsync(10);
+        await Promise.all([activeRejection, queuedRejection]);
+        queue.close();
+        await vi.runOnlyPendingTimersAsync();
+        await transport.disconnect();
+      } finally {
+        vi.useRealTimers();
+      }
+    },
+  );
 });

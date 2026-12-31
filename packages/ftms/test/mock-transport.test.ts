@@ -23,6 +23,31 @@ describe("MockFtmsTransport protocol behavior", () => {
     );
   });
 
+  it.each([CONTROL_OPCODE.setTargetCadence, CONTROL_OPCODE.spinDown])(
+    "checks support before control ownership for optional command %i",
+    async (opcode) => {
+      for (const enabled of [false, true]) {
+        const transport = new MockFtmsTransport({
+          supportsTargetCadence: enabled,
+          supportsSpindown: enabled,
+        });
+        await transport.connect();
+        try {
+          const responses: number[] = [];
+          await transport.subscribe(FTMS_UUIDS.controlPoint, (view) =>
+            responses.push(view.getUint8(2)),
+          );
+          await transport.write(FTMS_UUIDS.controlPoint, Uint8Array.of(opcode));
+          expect(responses).toEqual([
+            enabled ? CONTROL_RESULT.controlNotPermitted : CONTROL_RESULT.notSupported,
+          ]);
+        } finally {
+          await transport.disconnect();
+        }
+      }
+    },
+  );
+
   it("returns FTMS result codes for rejected and malformed procedures", async () => {
     const transport = new MockFtmsTransport();
     await transport.connect();

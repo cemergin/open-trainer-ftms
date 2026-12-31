@@ -42,6 +42,19 @@ describe("AsyncOperationQueue", () => {
     await expect(second).resolves.toBe(2);
   });
 
+  it("rejects work submitted while closed even when reopened in the same turn", async () => {
+    const queue = new AsyncOperationQueue();
+    queue.close();
+    let dispatched = false;
+    const stale = queue.run(async () => {
+      dispatched = true;
+    });
+    queue.reopen();
+    await expect(stale).rejects.toMatchObject({ code: FTMS_ERROR_CODE.operationClosed });
+    expect(dispatched).toBe(false);
+    await expect(queue.run(async () => 1)).resolves.toBe(1);
+  });
+
   it("never revives stale operations when a closed queue is reopened", async () => {
     const queue = new AsyncOperationQueue();
     let release: (() => void) | undefined;

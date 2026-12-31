@@ -146,6 +146,7 @@ describe("FtmsTrainer with the simulated transport", () => {
       expect(write).toHaveBeenLastCalledWith(
         FTMS_UUIDS.controlPoint,
         expect.objectContaining({ 0: opcode }),
+        expect.any(AbortSignal),
       );
       notify(FTMS_UUIDS.controlPoint, 0x80, opcode, 0x01);
       await safety;
@@ -154,6 +155,183 @@ describe("FtmsTrainer with the simulated transport", () => {
       await trainer.disconnect();
     },
   );
+
+  it.each([
+    ["reset", [0x01], "idle"],
+    ["stop", [0x02, 0x01], "idle"],
+    ["pause", [0x02, 0x02], "paused"],
+    ["safety stop", [0x03], "idle"],
+  ] as const)(
+    "cancels active and queued motion after a trainer %s",
+    async (_, status, activity) => {
+      const { trainer, write, notify } = manuallyAcknowledgedTrainer();
+      await trainer.connect();
+      try {
+        const starting = expect(trainer.start()).rejects.toMatchObject({
+          code: FTMS_ERROR_CODE.invalidState,
+        });
+        const target = expect(trainer.setTargetPower(160)).rejects.toMatchObject({
+          code: FTMS_ERROR_CODE.invalidState,
+        });
+        const retry = expect(trainer.start()).rejects.toMatchObject({
+          code: FTMS_ERROR_CODE.invalidState,
+        });
+        notify(FTMS_UUIDS.machineStatus, ...status);
+        await Promise.all([starting, target, retry]);
+        expect(write).toHaveBeenCalledOnce();
+        notify(FTMS_UUIDS.controlPoint, 0x80, 0x07, 0x01);
+        expect(trainer.activity.current).toBe(activity);
+        expect(write).toHaveBeenCalledOnce();
+        const resumed = trainer.start();
+        notify(FTMS_UUIDS.controlPoint, 0x80, 0x07, 0x01);
+        await resumed;
+        expect(trainer.activity.current).toBe("running");
+      } finally {
+        await trainer.disconnect();
+      }
+    },
+  );
+
+  it("preserves a reset between a control ACK and its promise continuation", async () => {
+    const { trainer, notify } = manuallyAcknowledgedTrainer();
+    await trainer.connect();
+    try {
+      const acquired = expect(trainer.acquireControl()).rejects.toMatchObject({
+        code: FTMS_ERROR_CODE.invalidState,
+      });
+      notify(FTMS_UUIDS.controlPoint, 0x80, 0x00, 0x01);
+      notify(FTMS_UUIDS.machineStatus, 0x01);
+      await acquired;
+      expect(trainer.control.current).toBe("unavailable");
+    } finally {
+      await trainer.disconnect();
+    }
+  });
+
+  it.each(["pause", "stop", "reset"] as const)(
+    "blocks new motion until %s settles",
+    async (action) => {
+      const { trainer, write, notify } = manuallyAcknowledgedTrainer();
+      await trainer.connect();
+      try {
+        const stopping = trainer[action]();
+        const blocked = expect(trainer.start()).rejects.toMatchObject({
+          code: FTMS_ERROR_CODE.invalidState,
+        });
+        notify(FTMS_UUIDS.controlPoint, 0x80, action === "reset" ? 0x01 : 0x08, 0x01);
+        await Promise.all([stopping, blocked]);
+        expect(write).toHaveBeenCalledOnce();
+      } finally {
+        await trainer.disconnect();
+      }
+    },
+  );
+
+  it("blocks a synchronous Start from a stopping subscriber before writing to the trainer", async () => {
+    const transport = new MockFtmsTransport();
+    const trainer = createTrainer(transport);
+    await trainer.connect();
+    try {
+      await trainer.acquireControl();
+      let attempted: Promise<unknown> | undefined;
+      trainer.activity.subscribe((state) => {
+        if (state === "stopping") attempted = trainer.start().catch((error: unknown) => error);
+      });
+      await trainer.stop();
+      expect(transport.commandHistory).toEqual([0x00, 0x08]);
+      await expect(attempted).resolves.toMatchObject({ code: FTMS_ERROR_CODE.invalidState });
+      await trainer.start();
+      expect(transport.commandHistory).toEqual([0x00, 0x08, 0x07]);
+    } finally {
+      await trainer.disconnect();
+    }
+  });
+
+  it("keeps a late Start response and status from overriding a pending Stop", async () => {
+    const { trainer, notify } = manuallyAcknowledgedTrainer();
+    await trainer.connect();
+    try {
+      const starting = expect(trainer.start()).rejects.toMatchObject({
+        code: FTMS_ERROR_CODE.commandSuperseded,
+      });
+      const stopping = trainer.stop();
+      notify(FTMS_UUIDS.controlPoint, 0x80, 0x07, 0x01);
+      notify(FTMS_UUIDS.machineStatus, 0x04);
+      await starting;
+      expect(trainer.activity.current).toBe("stopping");
+      notify(FTMS_UUIDS.controlPoint, 0x80, 0x08, 0x01);
+      await stopping;
+      expect(trainer.activity.current).toBe("idle");
+    } finally {
+      await trainer.disconnect();
+    }
+  });
+
+  it("retains ownership while pausing and ignores a stale Pause ACK after a safety stop", async () => {
+    const { trainer, notify } = manuallyAcknowledgedTrainer();
+    await trainer.connect();
+    try {
+      const control = trainer.acquireControl();
+      notify(FTMS_UUIDS.controlPoint, 0x80, 0x00, 0x01);
+      await control;
+      const pause = trainer.pause();
+      await expect(trainer.acquireControl()).rejects.toMatchObject({
+        code: FTMS_ERROR_CODE.invalidState,
+      });
+      expect(trainer.control.current).toBe("owned");
+      notify(FTMS_UUIDS.machineStatus, 0x03);
+      notify(FTMS_UUIDS.controlPoint, 0x80, 0x08, 0x01);
+      await pause;
+      expect(trainer.activity.current).toBe("idle");
+    } finally {
+      await trainer.disconnect();
+    }
+  });
+
+  it("never sends a queued Start after an unacknowledged setpoint times out", async () => {
+    vi.useFakeTimers();
+    const { trainer, write, notify } = manuallyAcknowledgedTrainer();
+    try {
+      await trainer.connect();
+      const target = expect(trainer.setTargetPower(150)).rejects.toMatchObject({
+        code: FTMS_ERROR_CODE.commandTimeout,
+      });
+      const start = expect(trainer.start()).rejects.toMatchObject({
+        code: FTMS_ERROR_CODE.invalidState,
+      });
+      await vi.advanceTimersByTimeAsync(500);
+      await Promise.all([start, target]);
+      notify(FTMS_UUIDS.controlPoint, 0x80, 0x05, 0x01);
+      expect(write).toHaveBeenCalledOnce();
+    } finally {
+      await trainer.disconnect();
+      vi.useRealTimers();
+    }
+  });
+
+  it("keeps a queued Stop but discards stale acknowledgements on disconnect", async () => {
+    const { trainer, write, notify } = manuallyAcknowledgedTrainer();
+    await trainer.connect();
+    try {
+      const starting = expect(trainer.start()).rejects.toMatchObject({
+        code: FTMS_ERROR_CODE.invalidState,
+      });
+      const stop = expect(trainer.stop()).rejects.toMatchObject({
+        code: FTMS_ERROR_CODE.operationClosed,
+      });
+      notify(FTMS_UUIDS.machineStatus, 0x03);
+      await starting;
+      expect(write).toHaveBeenCalledOnce();
+      notify(FTMS_UUIDS.controlPoint, 0x80, 0x07, 0x01);
+      expect(write).toHaveBeenCalledTimes(2);
+      expect(write.mock.calls[1]?.[1][0]).toBe(0x08);
+      await trainer.disconnect();
+      await stop;
+      expect(trainer.activity.current).toBe("idle");
+    } finally {
+      await trainer.disconnect();
+    }
+  });
 
   it.each(["status", "rejection"] as const)(
     "cancels queued commands when control is lost through %s",
@@ -409,6 +587,77 @@ describe("FtmsTrainer with the simulated transport", () => {
     await trainer.disconnect();
   });
 
+  it.each([
+    [0x05, "target-speed-changed", [0xc4, 9], { speedKph: 25 }],
+    [0x06, "target-inclination-changed", [0xf1, 0xff], { inclinationPercent: -1.5 }],
+    [0x07, "target-resistance-changed", [45, 0], { resistanceLevel: 4.5 }],
+    [0x08, "target-power-changed", [44, 1], { powerWatts: 300 }],
+    [0x09, "target-heart-rate-changed", [150], { heartRateBpm: 150 }],
+    [0x0a, "target-energy-changed", [244, 1], { energyKcal: 500 }],
+    [0x0b, "target-steps-changed", [100, 0], { steps: 100 }],
+    [0x0c, "target-strides-changed", [200, 0], { strides: 200 }],
+    [0x0d, "target-distance-changed", [0xa0, 0x86, 1], { distanceMeters: 100000 }],
+    [0x0e, "target-training-time-changed", [8, 7], { timeSeconds: 1800 }],
+    [
+      0x0f,
+      "target-time-two-heart-rate-zones-changed",
+      [60, 0, 90, 0],
+      { fatBurnSeconds: 60, fitnessSeconds: 90 },
+    ],
+    [
+      0x10,
+      "target-time-three-heart-rate-zones-changed",
+      [60, 0, 90, 0, 30, 0],
+      { lightSeconds: 60, moderateSeconds: 90, hardSeconds: 30 },
+    ],
+    [
+      0x11,
+      "target-time-five-heart-rate-zones-changed",
+      [120, 0, 60, 0, 90, 0, 30, 0, 10, 0],
+      {
+        veryLightSeconds: 120,
+        lightSeconds: 60,
+        moderateSeconds: 90,
+        hardSeconds: 30,
+        maximumSeconds: 10,
+      },
+    ],
+    [
+      0x12,
+      "simulation-parameters-changed",
+      [0xe8, 3, 0x38, 0xff, 40, 50],
+      { windSpeedMps: 1, gradePercent: -2, rollingResistance: 0.004, windResistanceKgPerM: 0.5 },
+    ],
+    [0x13, "wheel-circumference-changed", [0x08, 0x52], { circumferenceMm: 2100 }],
+    [0x14, "spin-down-status", [4], { statusCode: 4, status: "stop-pedaling" }],
+    [0x15, "target-cadence-changed", [171, 0], { cadenceRpm: 85.5 }],
+    [0x7e, "unknown", [0xab], undefined],
+  ] as const)(
+    "forwards status %i (%s) without interrupting an active ride",
+    async (opcode, kind, bytes, decodedParameters) => {
+      const transport = new MockFtmsTransport();
+      const trainer = createTrainer(transport);
+      await trainer.connect();
+      try {
+        await trainer.acquireControl();
+        await trainer.start();
+        const statuses: MachineStatus[] = [];
+        trainer.machineStatusEvents.subscribe((status) => statuses.push(status));
+        const target = trainer.setTargetPower(170);
+        transport.emitNotification(FTMS_UUIDS.machineStatus, Uint8Array.of(opcode, ...bytes));
+        await target;
+        expect(statuses).toEqual([
+          { opcode, kind, parameters: Uint8Array.from(bytes), decodedParameters },
+        ]);
+        expect(trainer.control.current).toBe("owned");
+        expect(trainer.activity.current).toBe("running");
+        expect(trainer.connection.current).toBe("ready");
+      } finally {
+        await trainer.disconnect();
+      }
+    },
+  );
+
   it("turns machine-status notifications into typed state transitions", async () => {
     const transport = new MockFtmsTransport();
     const trainer = createTrainer(transport);
@@ -495,7 +744,11 @@ describe("FtmsTrainer with the simulated transport", () => {
       expect(capabilities.resistanceRange).toEqual(testCase.expected);
       await trainer.acquireControl();
       await trainer.setResistanceLevel(testCase.target);
-      expect(write).toHaveBeenLastCalledWith(FTMS_UUIDS.controlPoint, testCase.payload);
+      expect(write).toHaveBeenLastCalledWith(
+        FTMS_UUIDS.controlPoint,
+        testCase.payload,
+        expect.any(AbortSignal),
+      );
     } finally {
       await trainer.disconnect();
     }

@@ -93,10 +93,11 @@ export class FaultInjectionFtmsTransport implements FtmsTransport {
     );
   }
 
-  async write(characteristic: number, value: Uint8Array): Promise<void> {
+  async write(characteristic: number, value: Uint8Array, signal?: AbortSignal): Promise<void> {
     const fault = this.#match("write", characteristic, value);
     const bytes = await this.#apply(fault, value.slice());
-    await this.transport.write(characteristic, bytes);
+    signal?.throwIfAborted();
+    await this.transport.write(characteristic, bytes, signal);
   }
 
   async subscribe(

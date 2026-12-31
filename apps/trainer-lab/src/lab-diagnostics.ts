@@ -32,6 +32,10 @@ export class LabControls {
     try {
       await operation();
       return generation === this.#generation;
+    } catch (error) {
+      if (generation !== this.#generation && error instanceof FtmsCommandSupersededError)
+        return false;
+      throw error;
     } finally {
       this.#pendingAction = false;
     }
