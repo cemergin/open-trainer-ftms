@@ -1,11 +1,12 @@
+import { cameraDepth, type RoadProp } from "./scene-scale";
 import { vergeAccents, vergeRow } from "./road-verge";
 import type { City } from "./circuit-map";
-import { drawWestProp } from "./roadside-west";
-import { drawEastProp } from "./roadside-east";
+import { westProp } from "./roadside-west";
+import { eastProp } from "./roadside-east";
 
 export type Paint = (x: number, y: number, width: number, height: number, color: string) => void;
 type Surface = "coast" | "canal" | "night" | "stone" | "park" | "desert";
-type Prop = typeof drawWestProp;
+type Prop = typeof westProp;
 
 function route(
   surface: Surface,
@@ -32,33 +33,24 @@ interface Road {
 
 // Rise and bend are screen-space dimensions. This module has no control channel.
 export const roads = {
-  Miami: route("coast", "#403459", "#f4938b", "#ffd0a0", "#ff669f", 8, 105, drawWestProp),
-  Tokyo: route("night", "#29254f", "#292060", "#543589", "#ff4d9c", 12, 118, drawWestProp),
-  Istanbul: route("canal", "#493353", "#2e4780", "#945488", "#ffd07d", 29, 147, drawWestProp),
-  "New York": route("night", "#222c4a", "#182b5c", "#375484", "#ffbc51", 9, 72, drawWestProp),
-  "Los Angeles": route("coast", "#45325b", "#d87779", "#ffaa84", "#71edf5", 24, 122, drawWestProp),
-  Amsterdam: route("canal", "#783e52", "#154a63", "#306887", "#ffb970", 4, 97, drawWestProp),
-  Athens: route("stone", "#695578", "#a8798c", "#efa77d", "#8de5ff", 30, 135, drawWestProp),
-  Bangkok: route("night", "#42244f", "#56265a", "#993678", "#ffc957", 10, 145, drawWestProp),
-  Paris: route("stone", "#544465", "#814762", "#b57686", "#ff9fb9", 14, 102, drawWestProp),
-  London: route("stone", "#303753", "#25335a", "#484873", "#ff526f", 16, 112, drawEastProp),
-  "Hong Kong": route("night", "#142c49", "#112d50", "#18547c", "#67fff6", 32, 151, drawEastProp),
-  Shanghai: route("night", "#34224e", "#301754", "#673479", "#ff759c", 12, 126, drawEastProp),
-  Moscow: route("stone", "#45426a", "#59608c", "#acb8dc", "#ff6f80", 16, 76, drawEastProp),
-  Sydney: route("coast", "#38415d", "#e89f87", "#ffda99", "#6ef0fa", 27, 132, drawEastProp),
-  Rio: route("coast", "#343659", "#d8876d", "#ffcf85", "#99fa89", 34, 158, drawEastProp),
-  Singapore: route("park", "#223655", "#155052", "#367968", "#47f6cd", 10, 128, drawEastProp),
-  "San Francisco": route(
-    "canal",
-    "#454365",
-    "#37567e",
-    "#6387a1",
-    "#ff715e",
-    40,
-    120,
-    drawEastProp,
-  ),
-  Cairo: route("desert", "#794656", "#c36b54", "#efa363", "#ffd584", 19, 137, drawEastProp),
+  Miami: route("coast", "#403459", "#f4938b", "#ffd0a0", "#ff669f", 8, 105, westProp),
+  Tokyo: route("night", "#29254f", "#292060", "#543589", "#ff4d9c", 12, 118, westProp),
+  Istanbul: route("canal", "#493353", "#2e4780", "#945488", "#ffd07d", 29, 147, westProp),
+  "New York": route("night", "#222c4a", "#182b5c", "#375484", "#ffbc51", 9, 72, westProp),
+  "Los Angeles": route("coast", "#45325b", "#d87779", "#ffaa84", "#71edf5", 24, 122, westProp),
+  Amsterdam: route("canal", "#783e52", "#154a63", "#306887", "#ffb970", 4, 97, westProp),
+  Athens: route("stone", "#695578", "#a8798c", "#efa77d", "#8de5ff", 30, 135, westProp),
+  Bangkok: route("night", "#42244f", "#56265a", "#993678", "#ffc957", 10, 145, westProp),
+  Paris: route("stone", "#544465", "#814762", "#b57686", "#ff9fb9", 14, 102, westProp),
+  London: route("stone", "#303753", "#25335a", "#484873", "#ff526f", 16, 112, eastProp),
+  "Hong Kong": route("night", "#142c49", "#112d50", "#18547c", "#67fff6", 32, 151, eastProp),
+  Shanghai: route("night", "#34224e", "#301754", "#673479", "#ff759c", 12, 126, eastProp),
+  Moscow: route("stone", "#45426a", "#59608c", "#acb8dc", "#ff6f80", 16, 76, eastProp),
+  Sydney: route("coast", "#38415d", "#e89f87", "#ffda99", "#6ef0fa", 27, 132, eastProp),
+  Rio: route("coast", "#343659", "#d8876d", "#ffcf85", "#99fa89", 34, 158, eastProp),
+  Singapore: route("park", "#223655", "#155052", "#367968", "#47f6cd", 10, 128, eastProp),
+  "San Francisco": route("canal", "#454365", "#37567e", "#6387a1", "#ff715e", 40, 120, eastProp),
+  Cairo: route("desert", "#794656", "#c36b54", "#efa363", "#ffd584", 19, 137, eastProp),
 } as const satisfies Record<City, Road>;
 
 const horizon = 97;
@@ -73,7 +65,7 @@ export function projection(city: City, meters: number): View {
   function project(ahead: number, lane: number): [number, number, number] {
     const s = 12 / (12 + ahead);
     const y = horizon + 100 * s + hill * s * (1 - s);
-    return [center(ahead) + lane * s * 119, y, 2.4 * s];
+    return [center(ahead) + lane * s * 119, y, cameraDepth * s];
   }
   // Invert the same hill curve used by riders and scenery. The rationalized
   // form also handles a perfectly flat road without a divide-by-zero.
@@ -134,25 +126,52 @@ export function drawRoad(p: Paint, view: View, time = 0): void {
   }
 }
 
+// Project a tapered ground shadow away from the curb. Its length depends
+// on the object height, independently of the width of the drawn crown.
+function groundShadow(
+  p: Paint,
+  item: RoadProp,
+  x: number,
+  y: number,
+  side: number,
+  depth: number,
+): void {
+  const half = Math.min(item.width / 2, 32) * depth;
+  const length = Math.min(9, item.height * 0.038) * depth;
+  for (let j = 0; j < 8; j++) {
+    const width = half * (1 - 0.048 * j);
+    p(
+      x - width + side * j * length * 0.4,
+      y + (j * length) / 8,
+      width * 2,
+      length / 8,
+      "#18133740",
+    );
+  }
+  p(x - half * 0.6, y - 0.5 * depth, 1.2 * half, 1.7 * depth, "#14133399");
+}
+
 export function roadside(p: Paint, view: View, city: City, time = 0): void {
-  const spacing = 10;
+  const spacing = 18;
   const first = Math.floor(view.meters / spacing);
-  for (let i = 10; i >= -1; i--) {
+  for (let i = 5; i >= -1; i--) {
     const index = first + i;
-    const ahead = (index + 0.5) * spacing - view.meters;
-    if (ahead < -2.5) continue;
-    const [center, y, size] = view.project(ahead, 0);
-    const s = size / 2.4;
+    const station = index * spacing;
     for (const side of [-1, 1]) {
-      const x = center + side * 224 * s;
-      if (x < -25 * s || x > 480 + 25 * s) continue;
-      const sprite: Paint = (u, v, w, h, color) => p(x + u * s, y + v * s, w * s, h * s, color);
-      // Anchor the props and break up the symmetry of paired shoulders.
-      sprite(side < 0 ? -22 : -9, 1, 34, 1.5, "#18133745");
-      sprite(-14, 0, 32, 3, "#18133766");
-      sprite(-9, 0, 19, 1.5, "#141333a6");
-      view.track.props(sprite, city, index, side);
+      const item = view.track.props(city, index, side);
+      const ahead = station + spacing * 0.5 + side * 1.4 - view.meters;
+      if (!item || ahead < -2.5) continue;
+      const [center, y, size] = view.project(ahead, 0);
+      const depth = size / cameraDepth;
+      const half = (item.width * depth) / 2;
+      const x = center + side * (211 * depth + half);
+      if (x + half < 0 || x - half > 480) continue;
+      const unit = item.unit * depth;
+      const sprite: Paint = (u, v, w, h, color) =>
+        p(x + u * unit, y + v * unit, w * unit, h * unit, color);
+      groundShadow(p, item, x, y, side, depth);
+      item.draw(sprite, time + index * 2 + side);
     }
-    vergeAccents(p, view, index * spacing, time);
+    vergeAccents(p, view, station, time);
   }
 }

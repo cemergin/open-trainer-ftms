@@ -1,3 +1,4 @@
+import { cameraDepth, unitsPerMetre } from "./scene-scale";
 import type { Paint, View } from "./road";
 
 type Track = View["track"];
@@ -123,6 +124,9 @@ function rosette(p: Paint, flower: string, sway: number): void {
     p(x - 1, y + 3, 3, 3, "#08716f");
     p(x - i * 1.5 - 2, y + 5, 4, -y - 7, "#08716f");
   }
+  p(-9 + sway, -8, 4, 2, flower);
+  p(-8 + sway, -9, 2, 4, flower);
+  p(-8 + sway, -8, 1, 1, "#ffe8bd");
   p(3 + sway, -12, 6, 4, flower);
   p(5 + sway, -14, 2, 7, flower);
   p(5 + sway, -12, 2, 2, "#fff1af");
@@ -134,6 +138,9 @@ function bollard(p: Paint, trim: string, pulse: number): void {
   p(-3, -18, 2, 14, "#595182");
   p(-4, -17, 8, 5, trim);
   p(-3, -17, 5, 2, "#fff8c9");
+  p(-3, -20, 6, 1, "#9699bf");
+  p(-2, -6, 4, 1, trim);
+  p(-6, -16, 12, 0.7, trim + "88");
   p(-3, 1, 6, 4 + pulse, trim + "77");
   p(-6, 6 + pulse, 12, 1.5, trim + "88");
 }
@@ -146,8 +153,9 @@ export function vergeAccents(p: Paint, view: View, postDistance: number, time: n
     const ahead = postDistance + side * 1.6 - view.meters;
     if (ahead < -2 || ahead > 64) continue;
     const [center, y, size] = view.project(ahead, 0);
-    const s = size / 2.4;
-    const x = center + side * (228 + Math.sin(postDistance) * 7) * s;
+    const depth = size / cameraDepth;
+    const s = (depth * unitsPerMetre * 0.76) / 20;
+    const x = center + side * (246 + Math.sin(postDistance) * 5) * depth;
     if (x < -17 * s || x > 480 + 17 * s) continue;
     const sprite: Paint = (u, v, w, h, c) => p(x + u * s, y + v * s, w * s, h * s, c);
     const pulse = Math.sin(time * 1.9 + postDistance + side);

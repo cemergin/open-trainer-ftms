@@ -1,3 +1,4 @@
+import { startAngle } from "./rider-geometry";
 import { FrameClock } from "./animation";
 import { loadKit } from "../services";
 import { mountKitEditor } from "./kit-editor";
@@ -84,12 +85,12 @@ export function mountArcade(refresh: () => void): (ride: Ride | undefined) => vo
   let painted = false;
   let lastStatus: Ride["status"] | undefined;
   let ambient = 0;
-  let phase = 0;
+  let phase = startAngle;
   const display: Frame = {
     meters: 0,
     city: "Miami",
     still: reduced.matches,
-    phase: 0,
+    phase: Math.sin(startAngle),
     elapsed: 0,
     kit: loadKit(),
     boost: false,
@@ -124,8 +125,8 @@ export function mountArcade(refresh: () => void): (ride: Ride | undefined) => vo
     if (preview && !reduced.matches) ambient += dt;
     display.ambient = preview ? ambient : display.elapsed;
     display.city = cityForLap(city.value, race.lap);
-    display.pedalReach = reduced.matches ? 1 : Math.cos(phase);
-    display.phase = reduced.matches ? 0 : Math.sin(phase);
+    display.pedalReach = Math.cos(phase);
+    display.phase = Math.sin(phase);
     display.boost = current?.status === "riding" && race.boostPercent > 0;
     display.pickupAge = display.elapsed - lastPickup;
     draw(display);
@@ -198,7 +199,7 @@ export function mountArcade(refresh: () => void): (ride: Ride | undefined) => vo
       circuit = new Circuit();
       event.textContent = "";
       until = 0;
-      phase = 0;
+      phase = startAngle;
       lastPickup = -1;
       distanceClock.settle(0);
       timeClock.settle(0);

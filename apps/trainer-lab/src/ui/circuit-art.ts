@@ -4,9 +4,11 @@ import { drawSkyline } from "./skyline";
 import { glimmer } from "./glimmer";
 import { cameo } from "./cameos";
 import type { City } from "./circuit-map";
+import { startAngle } from "./rider-geometry";
+import { riderHalo } from "./rider-halo";
 import { cyclist } from "./cyclist";
 import { projection, drawRoad, roadside, type View, type Paint } from "./road";
-
+import { cameraDepth, crownHeight, riderScale } from "./scene-scale";
 const resolution = 4;
 const W = 480,
   H = 216,
@@ -158,7 +160,7 @@ export function createScene(canvas: HTMLCanvasElement): (frame: Frame) => void {
         for (let row = 0; row < 2; row++) {
           const [cx, cy, scale] = project(ahead - row * 0.72, 0);
           const [, near] = project(ahead - (row + 1) * 0.72, 0);
-          const tile = (scale * 182) / 2.4 / 12;
+          const tile = (scale * 182) / cameraDepth / 12;
           for (let j = -12; j < 12; j++)
             rect(cx + j * tile, cy, tile, near - cy, (j + row) % 2 ? light : ink);
         }
@@ -166,8 +168,9 @@ export function createScene(canvas: HTMLCanvasElement): (frame: Frame) => void {
       const t = frame.still ? 0 : frame.elapsed * 3 + i;
       // Lift the final diamond clear of the moving helmet. The road
       // shadow stays on the actual pickup point as the icon rises.
-      const lift = Math.max(0, 1 - ahead / 16);
-      const height = y - (9 + Math.sin(t) + 38 * lift) * s;
+      const approach = Math.max(0, 1 - ahead / 18);
+      const lift = approach * approach * (3 - 2 * approach);
+      const height = y - (9 + Math.sin(t) + (crownHeight + 6) * lift) * s;
       const width = 0.76 + Math.cos(t * 1.6) * 0.24;
       if (lift > 0) {
         for (const side of [-1, 1]) {
@@ -197,28 +200,30 @@ export function createScene(canvas: HTMLCanvasElement): (frame: Frame) => void {
     lane: number,
     kit: RiderKit,
     phase: number,
-    pedalReach?: number,
+    pedalReach: number | undefined,
   ): void {
-    const [x, y, size] = view.project(ahead, lane);
+    const [x, y, depth] = view.project(ahead, lane);
+    const size = depth * riderScale;
     // The tyre stays planted as the shoulders move through each bend.
     const lean = (view.project(ahead + 4, lane)[0] - x) / 350;
     const bike: Paint = (u, v, w, h, c) => rect(u + (y - v) * lean, v, w, h, c);
     // A soft contact shadow follows the wheelbase and catches the sunset.
     for (let row = 0; row < 10; row++) {
       const t = row / 10;
-      const half = (3 + Math.sin(t * Math.PI) * 6) * size;
+      const half = (2 + Math.sin(t * Math.PI) * 5.7) * size;
       rect(
-        x + size * (10 - 14 * t) - half,
-        y + size * (t * 6 - 5),
+        x + size * (6 - 9 * t) - half,
+        y + size * (t * 4.8 - 3.75),
         half * 2,
-        0.62 * size,
+        0.5 * size,
         "#110f2c66",
       );
     }
     rect(x - 2 * size, y - 0.4 * size, 4 * size, 0.9 * size, "#100d26bd");
+    rect(x + size * 4.1, y - size * 2.72, size * 3, size * 0.58, "#100d26ad");
     // Rotate the wheels with travel, independently of crank cadence.
     const angle = ((view.meters + ahead) * 2 * Math.PI) / 2.1;
-    cyclist(bike, x, y, size * 1.13, kit, phase, pedalReach, angle);
+    cyclist(bike, x, y, size, kit, phase, pedalReach, angle);
   }
 
   let lastBib = 0;
@@ -239,19 +244,12 @@ export function createScene(canvas: HTMLCanvasElement): (frame: Frame) => void {
     for (const { ahead, i } of others) {
       const kit = kits[i];
       if (!kit || ahead > 130 || ahead < -2) continue;
-      const angle = frame.elapsed * 8 + i;
+      const angle = startAngle + i * 2.4 + (frame.still ? 0 : frame.elapsed * (7.6 + i * 0.24));
       const line = [-1, 1, -0.26, -0.8, 0.75][i] ?? 0;
       // Move to the shoulder for a pass, leaving room for the player's bike.
       const passing = Math.max(0, 1 - Math.abs(ahead) / 12);
       const lane = line + (Math.sign(line) * 1.18 - line) * passing * passing;
-      racer(
-        view,
-        ahead,
-        lane,
-        kit,
-        frame.still ? 0 : Math.sin(angle),
-        frame.still ? 1 : Math.cos(angle),
-      );
+      racer(view, ahead, lane, kit, Math.sin(angle), Math.cos(angle));
     }
     const lane = racingLine(frame.meters);
     const [x, y, s] = view.project(0, lane);
@@ -268,6 +266,7 @@ export function createScene(canvas: HTMLCanvasElement): (frame: Frame) => void {
         }
       }
     }
+    riderHalo(rect, x, y, s * riderScale, frame.still ? 0 : (frame.ambient ?? frame.elapsed));
     racer(view, 0, lane, frame.kit, frame.phase, frame.pedalReach);
     if (
       frame.pickupAge !== undefined &&
@@ -278,9 +277,9 @@ export function createScene(canvas: HTMLCanvasElement): (frame: Frame) => void {
       const t = frame.pickupAge / 0.55;
       for (let k = 0; k < 12; k++) {
         const a = (k * Math.PI) / 6;
-        const r = s * (8 + t * 13);
-        const px = x + Math.cos(a) * r;
-        const py = y - (38 + t * 3) * s + Math.sin(a) * r;
+        const r = s * (6 + t * 10);
+        const px = x + s * 4 + Math.cos(a) * r;
+        const py = y - (crownHeight + 9 + t * 10) * s + Math.sin(a) * r;
         const length = 4 * (1 - t);
         rect(px - length, py, length * 2, 1, "#ffee80");
         rect(px, py - length, 1, length * 2, light);

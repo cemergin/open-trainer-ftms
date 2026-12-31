@@ -15,6 +15,10 @@ export const bike = {
   hood: [1020, 885],
   hip: [211, 1030],
 } as const;
+// One crank just past the top of the stroke keeps the shoes separated
+// in a stationary preview. The same angle starts the cadence animation.
+export const startAngle = -Math.PI / 3;
+export const mmPerUnit = 27.5;
 export const thighLength = 446;
 export const shinLength = 438;
 
@@ -47,7 +51,7 @@ export function legPose(
 // Orthographic chase view. A small amount of elevation reveals the front hub.
 export function projectRider([forward, height]: Point, lateral = 0): Point {
   return [
-    (forward * 0.305 + lateral * 0.952) / 27.5,
-    62 - (height + (forward * 0.952 - lateral * 0.305) * 0.145) / 27.5,
+    (forward * 0.305 + lateral * 0.952) / mmPerUnit,
+    62 - (height + (forward * 0.952 - lateral * 0.305) * 0.145) / mmPerUnit,
   ];
 }

@@ -1,5 +1,6 @@
 import { bibLabel, defaultKit, isKitField, kitFields, palette, type RiderKit } from "../rider-kit";
 import { saveKit } from "../services";
+import { startAngle } from "./rider-geometry";
 import { cyclist } from "./cyclist";
 import { byId } from "./dom";
 
@@ -37,8 +38,8 @@ function preview(kit: RiderKit): void {
     261,
     8,
     kit,
-    0.65,
-    0.76,
+    Math.sin(startAngle),
+    Math.cos(startAngle),
   );
 }
 
@@ -55,7 +56,7 @@ export function mountKitEditor(initial: RiderKit, apply: (kit: RiderKit) => void
     opener.textContent = "Edit rider · #" + bibLabel(saved);
     byId("street").setAttribute(
       "aria-label",
-      "Pixel cycling circuit. You wear number " + bibLabel(saved),
+      `Pixel cycling circuit. Your rider wears number ${bibLabel(saved)} and has a lime ring underneath.`,
     );
   }
   function show(kit: RiderKit): void {

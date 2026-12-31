@@ -1,7 +1,8 @@
 import type { City } from "./circuit-map";
 
-type Paint = (x: number, y: number, w: number, h: number, c: string) => void;
-type Prop = (p: Paint) => void;
+import { prop, type RoadProp } from "./scene-scale";
+import type { Paint } from "./road";
+import { palm } from "./palm";
 const ink = "#171331",
   plum = "#492153",
   violet = "#7852a3",
@@ -26,48 +27,66 @@ function post(p: Paint, h: number): void {
   p(-1, -h, 1, h - 4, violet);
   p(-3, -8, 6, 2, ink);
 }
-function palm(p: Paint): void {
-  for (let i = 0; i < 14; i++) {
-    const x = Math.sin(i * 0.3) * 3 - 1.5;
-    p(x, -i * 3.5 - 4, 4, 4, ink);
-    p(x, -i * 3.5 - 4, 1, 3, red);
+function lifeguard(p: Paint, time: number): void {
+  // Receding side wall, cross-braced timber piles and a shaded deck.
+  for (const x of [-12, 6, 13]) {
+    p(x, -15, 2.55, 15, ink);
+    p(x, -14, 0.77, 12, "#bc5b75");
+    p(x - 0.5, -2.2, 3.55, 2.2, plum);
   }
-  for (const d of [-1, 1])
-    for (let j = 0; j < 4; j++) {
-      const x = d * (j * 4 + 2);
-      p(x - 3, -51 + j * 3, 6, 6, leaf);
-      p(x - 3, -51 + j * 3, 5, 2, jade);
-      p(x - 3, -52 - j * 2, 6, 5, ink);
-      p(x - 3, -53 - j * 2, 5, 1, jade);
-      p(x * 0.6 - 2, -52 - j * 4, 4, 6, leaf);
-      p(x * 0.6 - 2, -52 - j * 4, 1, 5, mint);
-    }
-  p(-18, -54, 4, 4, ink);
-  p(14, -54, 4, 4, ink);
-  p(-4, -48, 6, 4, ink);
-  p(1, -46, 3, 3, gold);
-}
-function lifeguard(p: Paint): void {
-  for (const x of [-11, 7]) p(x, -16, 4, 16, plum);
-  p(-14, -34, 28, 21, pink);
-  p(-14, -34, 28, 3, cream);
-  p(-11, -31, 22, 9, ink);
-  p(-10, -30, 17, 4, jade);
-  p(-5, -30, 2, 8, cream);
-  p(4, -30, 2, 8, cream);
+  for (let i = 0; i < 12; i++) {
+    p(-11 + i * 1.5, -12 + i * 0.85, 2, 1.28, plum);
+    p(6 - i * 1.5, -12 + i * 0.8, 2, 1.28, plum);
+  }
+  p(9, -34, 7, 20, plum);
+  p(11, -30, 4, 8, ink);
+  p(12, -29, 2, 6, jade);
+  p(-14, -34, 24, 21, pink);
+  for (let j = 0; j < 5; j++) {
+    p(-14, -23 + j * 2, 24, 0.48, blush);
+    p(10, -23 + j * 2, 6, 0.6, violet);
+  }
+  p(-14, -34, 24, 3, cream);
+  p(-12, -31, 21, 9, ink);
+  for (const x of [-11, -4, 3]) {
+    p(x, -30, 5.6, 6.6, jade);
+    p(x, -30, 5.6, 2, leaf);
+    p(x - 1, -31, 1, 9, cream);
+    for (let j = 0; j < 4; j++) p(x + j, -26 - j, 1.44, 1, mint);
+  }
+  p(-15, -23, 26, 1, cream);
   p(-18, -36, 36, 3, ink);
-  p(-15, -39, 30, 3, mint);
+  p(-14, -34, 24, 2, "#80366b9c");
+  p(-17, -37, 34, 1, mint);
+  for (let i = 0; i < 5; i++) {
+    p(-16 + 1.4 * i, -38 - i, 32 - 2.8 * i, 1, jade);
+    p(-16 + 1.4 * i, -38 - i, 18 - i, 1, mint);
+    p(-14 + 1.4 * i, -38 - i, 1.4, 1, cream);
+  }
   p(-18, -14, 36, 3, ink);
   p(-18, -15, 36, 1, cream);
-  p(-12, -21, 13, 5, cream);
-  p(-11, -20, 10, 2, mint);
-  p(4, -22, 3, 8, red);
-  p(1, -19, 9, 2, red);
+  p(-17, -13, 33, 0.65, violet);
+  for (let x = -16; x <= 16; x += 4) p(x, -18.7, 0.85, 4, ink);
+  p(-17, -19, 34, 1.25, cream);
+  // Life preserver on the railing.
+  oval(p, 5, -18, 4.45, 4.45, ink);
+  oval(p, 5, -18, 3.8, 3.8, cream);
+  for (const d of [-1, 1]) {
+    p(3.96, -19 + 2.65 * d, 2.1, 2, red);
+    p(4 + 2.65 * d, -19, 2, 2, red);
+  }
+  oval(p, 5, -18, 1.87, 1.87, plum);
   p(-9, -53, 1.5, 15, ink);
-  p(-8, -53, 14, 6, red);
-  p(6, -52, 5, 4, red);
-  for (const x of [-5, 1]) p(x, -13, 2, 13, mint);
-  for (let i = 0; i < 3; i++) p(-5, -10 + i * 4, 8, 1, cream);
+  for (let i = 0; i < 17; i++) {
+    const y = -53 + Math.sin(time * 3 - i * 0.44) * i * 0.084;
+    p(-8 + i, y, 1, i < 13 ? 5 : 4, red);
+    p(-8 + i, y, 1, 0.64, blush);
+  }
+  for (const x of [-8, -2]) {
+    p(x - 1, -13, 2, 13, ink);
+    p(x, -13, 0.74, 13, mint);
+  }
+  for (let j = 0; j < 4; j++) p(-8, -11 + j * 3, 6, 1, cream);
 }
 function lantern(p: Paint): void {
   post(p, 62);
@@ -88,15 +107,22 @@ function lantern(p: Paint): void {
   oval(p, 0, -38, 2.5, 2.5, gold);
   p(-6, -58, 12, 4, ink);
   p(-7, -22, 14, 2, gold);
+  for (const x of [-4, 3]) p(x, -20, 1.2, 4, gold);
+  p(-12, -46, 0.86, 12, blush);
+  p(-8, -50, 1.4, 5, cream);
 }
 function lightbox(p: Paint, c: string): void {
   post(p, 58);
   p(-16, -56, 32, 36, ink);
   p(-14, -54, 28, 32, c);
   p(-13, -53, 26, 30, plum);
+  p(-15, -55, 1, 29, cream);
+  p(-13, -55, 17, 0.85, cream);
+  p(12, -53, 1, 30, violet);
+  p(-11, -20, 22, 1, c);
   for (const x of [-11, 9]) for (const y of [-51, -27]) p(x, y, 2, 2, cream);
 }
-function ramen(p: Paint): void {
+function ramen(p: Paint, time: number): void {
   lightbox(p, mint);
   for (let i = 0; i < 4; i++) {
     p(-11 + i * 2, -37 + i * 2, 22 - 4 * i, 2, pink);
@@ -105,9 +131,13 @@ function ramen(p: Paint): void {
   }
   p(-11, -38, 22, 2, cream);
   p(-5, -30, 10, 2, cream);
+  p(-7, -35, 2, 1, blush);
+  p(-5, -34, 1.5, 1, blush);
+  p(-6, -39, 7, 1, gold);
+  p(1, -40, 3, 2, cream);
   for (const x of [-7, -2]) {
-    p(x, -45, 2, 5, mint);
-    p(x + 2, -49, 2, 5, mint);
+    for (let i = 0; i < 10; i++)
+      p(x + Math.sin(i * 0.61 + time * 2) * 1.32, -40 - i, 1.55, 1.18, mint);
   }
 }
 function star(p: Paint): void {
@@ -167,6 +197,9 @@ function taxi(p: Paint): void {
   p(-5, -26, 10, 2, cream);
   for (let i = 0; i < 10; i++) p(i * 3 - 15, -14 + (i % 2), 2, 1.5, ink);
   for (const x of [-15, 9]) p(x, -11, 6, 4, cream);
+  p(-10, -16, 20, 0.75, cream);
+  p(2, -21, 7, 3, violet);
+  for (let j = 0; j < 4; j++) p(3 + j, -19 - j, 1.5, 1, blush);
   p(-7, -10, 14, 5, ink);
   p(-3, -8, 6, 2, cream);
   p(-18, -6, 36, 2, plum);
@@ -177,10 +210,22 @@ function stall(p: Paint, c: string): void {
   p(-15, -15, 30, 9, c);
   p(-17, -17, 34, 3, ink);
   p(-16, -35, 32, 7, cream);
-  p(-13, -38, 26, 3, ink);
+  p(-15, -26, 30, 2, "#29113677");
+  p(-15, -15, 30, 1, cream);
+  for (const x of [-14, 12]) p(x, -25, 0.85, 8, gold);
+  p(-13, -41, 26, 6, ink);
+  p(10, -34, 6, 27, "#391c4b80");
+  for (let i = 0; i < 6; i++) {
+    const w = 12 + i * 0.8;
+    p(-w, -41 + i, w * 2, 1, i < 2 ? plum : c);
+    for (let j = 0; j < 3; j++) p(-w + (j * w * 2) / 3, -41 + i, w / 3, 1, cream);
+  }
   for (let i = 0; i < 6; i++) {
     p(-16 + i * 5.5, -35, 5, 8, i % 2 ? cream : c);
     p(-15 + i * 5.5, -27, 3, 1, i % 2 ? cream : c);
+    p(-16 + i * 5.5, -34, 4.8, 1.2, "#fff2c589");
+    p(-16 + i * 5.5, -30, 5, 2.7, "#3c175347");
+    p(-15 + i * 5.5, -14, 1, 8, "#4a165477");
   }
 }
 function simit(p: Paint): void {
@@ -209,22 +254,44 @@ function tulips(p: Paint): void {
   }
   for (let i = 0; i < 6; i++) p(-13 + 5 * i, -13, 2, 6, leaf);
 }
-function mill(p: Paint): void {
+function mill(p: Paint, t: number): void {
   for (let i = 0; i < 7; i++) p(-7 - i, -35 + i * 5, 14 + 2 * i, 5, i % 2 ? plum : ink);
   p(-12, -37, 24, 5, red);
   p(-7, -41, 14, 5, ink);
   p(-15, -17, 30, 2, cream);
   p(-4, -11, 8, 11, gold);
-  for (const d of [-1, 1])
-    for (let j = 0; j < 7; j++) {
-      p(d * 2 * j - 1, -37 + j * 3, 2, 4, ink);
-      p(-d * 2 * j - 1, -37 - j * 3, 2, 4, ink);
-      if (j >= 3) {
-        p(d * 2 * j + 1, -37 + j * 3, 4, 3, cream);
-        p(-d * 2 * j - 5, -37 - j * 3, 4, 3, cream);
-      }
+  p(-3, -10, 6, 10, plum);
+  p(-2, -10, 0.68, 10, cream);
+  p(1, -6, 1.2, 1.2, gold);
+  for (let i = 0; i < 7; i++) {
+    const x = -7 - i,
+      y = -35 + i * 5;
+    p(x, y, 2, 5, violet);
+    p(x, y, 9 + i, 1, "#ffa68e66");
+    p(-x - 4, y, 4, 5, "#12132b87");
+  }
+  for (let i = -14; i <= 14; i += 4) p(i, -21, 0.8, 5, cream);
+  p(-15, -21, 30, 0.9, cream);
+  for (const x of [-8, 6]) {
+    p(x, -25, 3, 5, ink);
+    p(x + 0.5, -24, 1.8, 3, mint);
+    p(x, -23, 3, 0.66, plum);
+  }
+  for (let i = 0; i < 4; i++) {
+    const a = t * 0.48 + (i * Math.PI) / 2;
+    const dx = Math.cos(a),
+      dy = Math.sin(a);
+    for (let r = 1; r < 17; r += 0.75) {
+      const x = dx * r,
+        y = -36 + dy * r;
+      p(x - 1, y - 1, 2, 2, ink);
+      if (r < 5) continue;
+      for (let v = 1; v <= 3; v++)
+        p(x - dy * v - 0.64, y + dx * v - 0.64, 1.28, 1.28, v === 3 ? gold : cream);
     }
-  oval(p, 0, -36, 4, 4, gold);
+  }
+  oval(p, 0, -36, 2.55, 2.55, gold);
+  p(-1, -37, 2, 2, ink);
 }
 function cypress(p: Paint): void {
   post(p, 33);
@@ -233,9 +300,18 @@ function cypress(p: Paint): void {
     p(-w, -62 + i * 4.5, w * 2, 5, leaf);
     p(-w, -62 + i * 4.5, 2, 5, jade);
     p(w - 2, -62 + i * 4.5, 2, 5, ink);
+    const y = -61 + i * 4.5;
+    p(-w + 0.35, y, 0.78, 2.6, mint);
+    p(-w + 1.5, y + 1, 1.2, 1.8, jade);
+    p(w - 2.5, y + 1, 1.2, 1.5, ink);
+    p(-0.45, y + 1, 0.88, 2.4, i % 2 ? jade : ink);
   }
   p(-10, -8, 20, 8, cream);
   p(-12, -10, 24, 3, violet);
+  p(-12, -10, 24, 0.68, cream);
+  p(5, -7, 5, 7, blush);
+  for (let i = -8; i < 9; i += 4) p(i, -5, 1, 4, violet);
+  p(-10, -1, 20, 1, plum);
 }
 function amphora(p: Paint): void {
   p(-9, -4, 18, 4, ink);
@@ -303,21 +379,18 @@ function gasLight(p: Paint): void {
     p(x, -64, 2, 4, gold);
   }
 }
-const props: Partial<Record<City, readonly [Prop, Prop]>> = {
-  Miami: [palm, lifeguard],
-  Tokyo: [ramen, lantern],
-  Istanbul: [mosaicLamp, simit],
-  "New York": [traffic, taxi],
-  "Los Angeles": [star, palm],
-  Amsterdam: [mill, tulips],
-  Athens: [cypress, amphora],
-  Bangkok: [shrine, fruit],
-  Paris: [gasLight, bistro],
+const props: Partial<Record<City, readonly [RoadProp, RoadProp]>> = {
+  Miami: [prop(palm, 67, 40, 5.4), prop(lifeguard, 54, 36, 3.25)],
+  Tokyo: [prop(ramen, 58, 32, 2.04), prop(lantern, 62, 26, 2.36)],
+  Istanbul: [prop(mosaicLamp, 65, 34, 2.55), prop(simit, 41, 34, 2.04)],
+  "New York": [prop(traffic, 62, 32, 3.18), prop(taxi, 27, 36, 1.49)],
+  "Los Angeles": [prop(star, 58, 32, 2.2), prop(palm, 67, 40, 5.8)],
+  Amsterdam: [prop(mill, 54, 38, 3.4), prop(tulips, 41, 34, 2.12)],
+  Athens: [prop(cypress, 62, 24, 4.4), prop(amphora, 37, 34, 1.22)],
+  Bangkok: [prop(shrine, 62, 32, 2.85), prop(fruit, 41, 34, 2.1)],
+  Paris: [prop(gasLight, 64, 32, 3.4), prop(bistro, 41, 34, 2.34)],
 };
 
-export function drawWestProp(p: Paint, city: City, index: number, side: number): void {
-  const pair = props[city];
-  if (!pair) return;
-  const variant = (index + (side > 0 ? 1 : 0)) % 2 === 0 ? 0 : 1;
-  pair[variant](p);
+export function westProp(city: City, index: number, side: number): RoadProp | undefined {
+  return props[city]?.[(index + (side > 0 ? 1 : 0)) % 2 === 0 ? 0 : 1];
 }

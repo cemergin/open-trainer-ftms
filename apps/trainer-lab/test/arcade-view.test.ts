@@ -56,7 +56,9 @@ it("animates scenery without moving the pack and suspends animation on Dashboard
   advance(time + 1);
   advance(time + 101);
   expect(frames.at(-1)?.ambient).toBeGreaterThan(frames[0]?.ambient ?? 0);
-  expect(frames.at(-1)).toMatchObject({ meters: 0, phase: 0, elapsed: 0 });
+  const start = frames[0]?.phase;
+  expect(Math.abs(start ?? 0)).toBeGreaterThan(0.5);
+  expect(frames.at(-1)).toMatchObject({ meters: 0, phase: start, elapsed: 0 });
   element("dashboard-view").onclick?.();
   expect(pending.size).toBe(0);
   element("arcade-view").onclick?.();
@@ -76,7 +78,7 @@ it("animates scenery without moving the pack and suspends animation on Dashboard
   } as unknown as Ride;
   update(ride);
   advance(time + 200);
-  expect(frames.at(-1)?.phase).not.toBe(0);
+  expect(frames.at(-1)?.phase).not.toBe(start);
   ride.status = "paused";
   update(ride);
   expect(pending.size).toBe(0);

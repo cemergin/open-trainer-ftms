@@ -53,6 +53,8 @@ The Lab shares the desktop visual language while exposing a denser diagnostic vi
 
 ## Rider kit
 
+Courses use one foreground scale in `ui/scene-scale.ts`. At the player’s contact patch, 58.5 logical units represent one metre. Use the same depth factor for a rider, their shadow, and adjacent scenery. Give each roadside sprite a height in metres and source bounds so a lamp, tree, and bike retain their proportions through a pass. The skyline is a separate illustrated backdrop.
+
 The chase view uses a road bike model in millimetres, with a 995 mm wheelbase, 338 mm wheel radius and 172.5 mm cranks. `ui/rider-geometry.ts` solves each leg from the hip and ankle so the foot follows the spindle through the full circle. These proportions serve illustration only. The helmet and shoulder seams have a stronger outline at race scale. Each row of the race number follows the jersey taper and shoulder sway.
 
 `ui/glimmer.ts` draws moving light over the cached skyline. `ui/road-verge.ts` draws surf, paving and planting outside the projected curbs. A separate preview clock lets the landscape move with the rider stationary. Pausing stops the animation, and switching to Dashboard cancels the frame loop.

@@ -1,7 +1,8 @@
 import type { City } from "./circuit-map";
 
-type Paint = (x: number, y: number, w: number, h: number, c: string) => void;
-type Prop = (p: Paint) => void;
+import { prop, type RoadProp } from "./scene-scale";
+import type { Paint } from "./road";
+import { palm } from "./palm";
 const ink = "#181334",
   shade = "#423467",
   red = "#f43355",
@@ -15,6 +16,8 @@ function post(p: Paint, height: number): void {
   p(-2, -height, 4, height, ink);
   p(-1, -height, 1, height, shade);
   p(-4, -6, 8, 6, ink);
+  p(-1.5, -height, 0.58, height - 6, "#ffceab9c");
+  p(-3, -6, 6, 1, gold);
   p(-5, -2, 10, 2, shade);
 }
 
@@ -37,9 +40,19 @@ function booth(p: Paint): void {
   p(-9, -34, 18, 30, "#8c1c4e");
   for (let i = 0; i < 6; i++)
     for (let j = 0; j < 3; j++) p(-8 + j * 6, -33 + i * 5, 4, 4, i + j === 2 ? cyan : shade);
+  for (let i = 0; i < 6; i++) p(-6 + i * 2, -39, 1, 2, ink);
+  for (let i = 0; i < 3; i++) p(-8 + i * 6, -33, 1, 22, "#ffa4b637");
   p(-11, -34, 1, 32, pink);
   p(8, -21, 2, 5, gold);
   p(-11, -3, 22, 1, gold);
+  for (let j = 0; j < 5; j++) {
+    p(10 + j, -43 + j * 0.45, 1.2, 40 - j * 0.22, "#941e47");
+    p(10 + j, -41 + j * 0.45, 1.2, 5, ink);
+    p(10 + j, -44 + j * 0.45, 1.2, 1, red);
+  }
+  for (let j = 0; j < 6; j++) p(11, -33 + j * 5, 3, 4, ink);
+  p(-10, -43, 19, 1, pink);
+  p(-8, -44, 14, 1, cream);
 }
 function roundel(p: Paint): void {
   post(p, 32);
@@ -55,6 +68,11 @@ function lamp(p: Paint): void {
   p(-6, -55, 12, 10, gold);
   p(-4, -54, 8, 8, cream);
   p(-1, -56, 2, 12, ink);
+  p(-7, -48, 14, 1, shade);
+  p(-10, -58, 20, 16, "#ffbc4a2b");
+  p(-6, -53, 1, 7, cream);
+  p(-4, -59, 8, 0.72, gold);
+  p(-4, -43, 8, 1.35, gold);
   p(-10, -58, 20, 2, ink);
   p(-6, -60, 12, 2, ink);
   p(-3, -62, 6, 2, ink);
@@ -98,6 +116,10 @@ function neon(p: Paint, fish: boolean): void {
     }
   }
   p(-9, -27, 18, 1, pink);
+  p(-13, -52, 0.8, 15, cream);
+  p(-12, -52, 12, 0.7, cream);
+  p(10, -50, 0.72, 22, shade);
+  for (const x of [-11, 8]) p(x, -24, 3, 0.82, cyan);
 }
 function pearl(p: Paint): void {
   post(p, 65);
@@ -142,6 +164,9 @@ function fir(p: Paint): void {
     for (let i = 0; i < size; i++) {
       const y = -58 + tier * 9 + i * 1.5;
       p(-i, y, 2 * i + 1, 2, i < 3 ? cream : "#235467");
+      p(i - 0.5, y, 1.5, 2, ink);
+      if (i % 3 === 1) p(-i * 0.6, y, 2, 1, cream);
+      if (i > 3) p(0, y, i * 0.6, 0.6, "#1b3d56");
       p(-i, y, 2, 2, cyan);
       if (i % 3 === 2) p(i - 1, y, 2, 1.5, tier % 2 ? gold : pink);
     }
@@ -152,6 +177,11 @@ function pier(p: Paint): void {
   p(-6, -41, 12, 41, ink);
   p(-7, -41, 14, 3, cream);
   p(-4, -37, 2, 35, shade);
+  for (let i = 0; i < 5; i++) {
+    p(-4 + i * 2, -36 + i, 1, 24 - i, i % 2 ? "#752e55" : shade);
+    p(-5, -11 + i * 1.6, 11, 1, i % 2 ? gold : cream);
+  }
+  p(-7, -2, 14, 2, shade);
   ring(p, -25, cream);
   for (const side of [-1, 1]) {
     p(-3, -27 + side * 9, 6, 4, red);
@@ -171,6 +201,11 @@ function surfboards(p: Paint): void {
   }
   p(-15, -12, 30, 3, ink);
   p(-14, -12, 28, 1, cream);
+  for (const x of [-7, 6]) {
+    p(x - 3, -22, 0.8, 10, cream);
+    p(x + 2, -10, 1, 7, shade);
+    p(x - 3, -6, 6, 1, pink);
+  }
 }
 function beachFlag(p: Paint): void {
   post(p, 52);
@@ -180,16 +215,6 @@ function beachFlag(p: Paint): void {
     p(-i * 2 - 2, y, 2, 10, red);
     p(-i * 2 - 2, y + 10, 2, 10, gold);
   }
-}
-function palm(p: Paint): void {
-  for (let i = 0; i < 17; i++) p(-2 + Math.floor(i / 6), -3 * i - 3, 4, 3, i % 3 ? ink : "#82396d");
-  for (const s of [-1, 1])
-    for (let i = 0; i < 9; i++) {
-      p(s * i * 2 - 1, -52 - i * 2 + (i * i) / 4, 3, 5, "#094d61");
-      p(s * i * 2 - 1, -49 - i + (i * i) / 4, 3, 5, jade);
-      p(s * i - 1, -46 + (i * i) / 6, 3, 6, ink);
-    }
-  p(-4, -49, 7, 3, gold);
 }
 function parasol(p: Paint): void {
   post(p, 34);
@@ -226,11 +251,28 @@ function cableCar(p: Paint): void {
   }
   p(-12, -32, 24, 2, cream);
   p(-11, -24, 22, 3, ink);
+  p(-12, -46, 24, 0.86, cream);
+  for (const x of [-10, -3, 4]) {
+    p(x + 1, -42, 4, 1.5, shade);
+    p(x + 1, -41, 1, 4, cream);
+    p(x, -27, 2, 1, gold);
+  }
   p(-3, -29, 6, 6, gold);
   p(-2, -28, 4, 4, cream);
+  for (const x of [-10, 6]) {
+    p(x, -20, 4, 2, shade);
+    p(x, -19, 1, 2, cream);
+    p(x, -45, 3, 1, cream);
+  }
+  p(-8, -50, 16, 2, ink);
+  for (let j = 0; j < 5; j++) p(-7 + j * 3, -50, 2, 1, gold);
+  p(-12, -33, 24, 1, shade);
+  p(-11, -22, 22, 0.66, gold);
 }
 function obelisk(p: Paint): void {
   p(-10, -6, 20, 6, ink);
+  p(-10, -5, 20, 0.82, gold);
+  p(-9, -3, 18, 1.4, shade);
   p(-8, -9, 16, 4, gold);
   for (let i = 0; i < 6; i++) {
     const w = 7 - i * 0.5;
@@ -242,22 +284,27 @@ function obelisk(p: Paint): void {
   for (let i = 0; i < 5; i++) p(-4 + i, -58 - i * 1.5, 9 - i * 2, 2, cream);
 }
 const peachStone = "#ffb859";
-const props: Partial<Record<City, readonly [Prop, Prop, Prop]>> = {
-  London: [booth, lamp, roundel],
-  "Hong Kong": [(p) => neon(p, true), lanterns, (p) => neon(p, false)],
-  Shanghai: [pearl, deco, lanterns],
-  Moscow: [spire, fir, lamp],
-  Sydney: [pier, surfboards, beachFlag],
-  Rio: [parasol, palm, surfboards],
-  Singapore: [supertree, palm, pearl],
-  "San Francisco": [cableCar, pier, lamp],
-  Cairo: [obelisk, palm, lamp],
+const streetLamp = prop(lamp, 65, 20, 3.15);
+const pairedLanterns = prop(lanterns, 58, 34, 2.42);
+const boards = prop(surfboards, 48, 30, 2.08);
+const palmTree = prop(palm, 67, 40, 5.6);
+const globe = prop(pearl, 65, 16, 2.72);
+const dock = prop(pier, 41, 22, 1.37);
+const props: Partial<Record<City, readonly [RoadProp, RoadProp, RoadProp]>> = {
+  London: [prop(booth, 46, 32, 2.5), streetLamp, prop(roundel, 49, 30, 2.16)],
+  "Hong Kong": [
+    prop((p) => neon(p, true), 57, 30, 2.24),
+    pairedLanterns,
+    prop((p) => neon(p, false), 57, 30, 2.24),
+  ],
+  Shanghai: [globe, prop(deco, 65, 24, 2.5), pairedLanterns],
+  Moscow: [prop(spire, 63, 18, 3.1), prop(fir, 58, 28, 4.35), streetLamp],
+  Sydney: [dock, boards, prop(beachFlag, 52, 32, 2.68)],
+  Rio: [prop(parasol, 34, 36, 2.22), palmTree, boards],
+  Singapore: [prop(supertree, 62, 34, 4.42), palmTree, globe],
+  "San Francisco": [prop(cableCar, 52, 28, 2.33), dock, streetLamp],
+  Cairo: [prop(obelisk, 65, 20, 3.85), palmTree, streetLamp],
 };
-
-export function drawEastProp(p: Paint, city: City, index: number, side: number): void {
-  const variations = props[city];
-  if (!variations) return;
-  const variant = Math.abs(index + (side > 0 ? 1 : 0)) % 3;
-  const draw = variations[variant] ?? variations[0];
-  draw(p);
+export function eastProp(city: City, index: number, side: number): RoadProp | undefined {
+  return props[city]?.[Math.abs(index + (side > 0 ? 1 : 0)) % 3];
 }

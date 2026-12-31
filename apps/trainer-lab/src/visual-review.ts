@@ -2,6 +2,7 @@ import { defaultKit } from "./rider-kit";
 import { downloadText } from "./services";
 import { createScene, type Frame } from "./ui/circuit-art";
 import { cities, cityForLap } from "./ui/circuit-map";
+import { startAngle } from "./ui/rider-geometry";
 import { cyclist } from "./ui/cyclist";
 import { byId } from "./ui/dom";
 import { FrameClock } from "./ui/animation";
@@ -24,7 +25,7 @@ const rubric = {
 
 function frame(t = 0, distance = 0): Frame {
   const start = meters[moment.selectedIndex] ?? 0;
-  const angle = t * 3 * Math.PI;
+  const angle = startAngle + t * 3 * Math.PI;
   const m = start + distance;
   return {
     meters: m,

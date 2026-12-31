@@ -1,4 +1,4 @@
-import { bike, legPose, projectRider as project, type Point } from "./rider-geometry";
+import { bike, mmPerUnit, legPose, projectRider as project, type Point } from "./rider-geometry";
 import type { RiderKit } from "../rider-kit";
 type Paint = (x: number, y: number, w: number, h: number, color: string) => void;
 
@@ -55,7 +55,7 @@ function section(p: Paint, a: Point, b: Point, profile: Profile, color: string, 
     const t = j / Math.max(1, count);
     const x = a[0] + dx * t,
       y = a[1] + dy * t;
-    if (t > (profile[i]?.[0] ?? 1)) i++;
+    while (t > (profile[i]?.[0] ?? 1)) i++;
     const left = profile[i - 1],
       right = profile[i];
     if (!left || !right) continue;
@@ -82,7 +82,7 @@ function stroke(p: Paint, a: Point, b: Point, w: number, color: string): void {
 
 function wheel(p: Paint, hub: Point, angle: number): void {
   const [cx, cy] = hub;
-  const radius = bike.radius / 27.5;
+  const radius = bike.radius / mmPerUnit;
   for (let i = 0; i < 6; i++) {
     const a = angle + (i * Math.PI) / 6;
     const x = Math.cos(a) * 3.2,
@@ -151,16 +151,23 @@ function shoe(p: Paint, heel: Point, toe: Point, pedal: Point, kit: RiderKit): v
   stroke(p, heel, toe, 3.5, ink);
   stroke(p, heel, toe, 2.35, white);
   stroke(p, [x - 1, y + 1.2], [toe[0] + 0.7, toe[1] + 1.1], 0.68, steel);
+  // Carbon sole, heel cup and two dials along the outer edge of the shoe.
+  p(x - 1.52, y - 1.25, 2.34, 1.72, white);
+  p(x - 1.52, y - 0.62, 0.54, 1.62, shade);
   p(x - 1.15, y - 0.5, 2, 0.87, red);
   p(x - 0.72, y + 0.39, 1.4, 0.45, kit.shorts);
-  p(pedal[0] - 0.4, pedal[1] - 2.3, 0.82, 0.7, steel);
+  for (const t of [0.55, 0.85]) {
+    const [u, v] = mix(heel, toe, t);
+    p(u + 0.22, v - 0.93, 0.65, 0.8, steel);
+  }
+  p(pedal[0] - 0.66, pedal[1] - 0.22, 1.32, 0.56, ink);
 }
 
 function leg(p: Paint, kit: RiderKit, phase: number, reach: number, side: number): void {
   const pose = legPose(phase, reach);
   const offset = side * 103;
   const hip = project(bike.hip, offset);
-  const knee = project(pose.knee, offset);
+  const knee = project(pose.knee, offset + side * 12);
   const ankle = project(pose.ankle, offset);
   const pedal = project(pose.pedal, offset);
   stroke(p, project(bike.bottom, side * 52), pedal, 1.4, ink);
@@ -203,6 +210,11 @@ function leg(p: Paint, kit: RiderKit, phase: number, reach: number, side: number
     white,
   );
   const [x, y] = mix(knee, ankle, 0.68);
+  // A curved calf shadow and a narrow contrast band above the sock.
+  const calf = mix(knee, ankle, 0.3);
+  const tendon = mix(knee, ankle, 0.56);
+  stroke(p, [calf[0] + 0.72, calf[1]], [tendon[0] + 0.08, tendon[1]], 0.65, shade);
+  stroke(p, [calf[0] - 1.48, calf[1] - 1.4], [calf[0] - 1.3, calf[1] + 1.1], 0.48, shine);
   p(x - 1.42, y, 2.84, 0.6, kit.jersey);
   p(x + 0.32, y + 0.9, 0.5, 1.2, steel);
   shoe(p, project(pose.heel, offset), project(pose.toe, offset), pedal, kit);
@@ -218,12 +230,14 @@ function leg(p: Paint, kit: RiderKit, phase: number, reach: number, side: number
     ],
     kit.shorts,
   );
+  const panel = mix(hip, hem, 0.46);
+  stroke(p, [panel[0] + side * 2.28, panel[1]], [hem[0] + side * 1.78, hem[1] - 1.6], 0.66, shade);
   p(hem[0] - 2.5, hem[1] - 0.64, 5, 0.65, kit.jersey);
   p(hem[0] - 1.6, hem[1] - 1.2, 3.8, 0.4, shade);
 }
 
 function back(p: Paint, kit: RiderKit, sway: number): void {
-  const high: Point = [7.45 + sway, 10.2];
+  const high: Point = [6.65 + sway, 10.25];
   const waist: Point = [2.65, 22.7];
   section(
     p,
@@ -240,6 +254,9 @@ function back(p: Paint, kit: RiderKit, sway: number): void {
     ],
     kit.jersey,
   );
+  // The sunlit side panel sweeps into the waist.
+  stroke(p, [0.6 + sway, 14.6], [-0.82, 18.85], 0.88, white);
+  stroke(p, [0.98 + sway, 15.2], [0.04, 18.8], 0.54, shade);
   stroke(p, [4 + sway, 11.3], [1.4 + sway, 14.6], 0.52, shine);
   stroke(p, [10 + sway, 11.3], [11.4 + sway, 14.2], 0.52, shade);
   stroke(p, [11.4 + sway, 14.2], [8.55, 19.9], 0.8, shade);
@@ -255,6 +272,8 @@ function back(p: Paint, kit: RiderKit, sway: number): void {
     p(-1.9 + i * 3.25, 20.2, 2.7, 0.42, shine);
   }
   p(-2.17, 22.4, 9.8, 0.54, white);
+  p(5.42, 20.86, 1.62, 0.73, ink);
+  p(5.52, 20.86, 0.7, 0.36, white);
 }
 
 // Hand-inked rear three-quarter helmet. Keep the dark vents and the
@@ -294,6 +313,9 @@ function helmet(p: Paint, color: string, tone: string): void {
   p(10.4, 5.55, 3.32, 2.68, ink);
   p(11, 6.1, 2.69, 1.05, "#70dffc");
   p(12.42, 6.1, 1, 0.55, white);
+  stroke(p, [5.5, 7.4], [9.32, 10.34], 0.74, ink);
+  stroke(p, [9.32, 10.34], [10.25, 8.6], 0.66, ink);
+  p(8.4, 9.65, 1.35, 0.64, steel);
   for (const [row, line] of shell.entries()) {
     const x = line.search(/\S/) * 0.5;
     p(x, row * 0.5, line.trim().length * 0.5, 0.5, color);
@@ -306,16 +328,18 @@ function helmet(p: Paint, color: string, tone: string): void {
   p(2.5, 7.15, 0.72, 0.35, white);
 }
 function arm(p: Paint, kit: RiderKit, side: number, sway: number): void {
-  const shoulder: Point = [6.6 + sway + side * 6.2, 11.7 + side * 0.6];
-  const elbow: Point = [7.4 + side * 9.3, 20.8 + side * 0.55];
+  const shoulder: Point = [6.12 + sway + side * 6.28, 11.96 + side * (0.55 + sway * 0.4)];
+  const elbow: Point = [5.7 + side * 10.8 + sway * 0.42, 20.28 + side * (0.5 + sway * 0.35)];
   const hand = project(bike.hood, side * 194);
   const cuff = mix(shoulder, elbow, 0.59);
   stroke(p, project(bike.stem), hand, 1.25, ink);
   stroke(p, hand, [hand[0] - 1.3, hand[1] + 3.4], 1.75, ink);
   stroke(p, [hand[0] - 1.3, hand[1] + 3.4], [hand[0] - 2.8, hand[1] + 3.25], 1.3, ink);
-  stroke(p, elbow, hand, 3.45, ink);
-  stroke(p, elbow, hand, 2.35, kit.skin);
-  stroke(p, elbow, hand, 0.65, shine);
+  const wrist = mix(elbow, hand, 0.8);
+  stroke(p, elbow, hand, 3.18, ink);
+  stroke(p, elbow, wrist, 2.25, kit.skin);
+  stroke(p, [elbow[0], elbow[1] - 0.64], [wrist[0], wrist[1] - 0.62], 0.52, shine);
+  stroke(p, [elbow[0], elbow[1] + 0.66], [wrist[0], wrist[1] + 0.56], 0.68, shade);
   section(
     p,
     cuff,
@@ -338,14 +362,20 @@ function arm(p: Paint, kit: RiderKit, side: number, sway: number): void {
     ],
     kit.jersey,
   );
+  p(cuff[0] - 1.84, cuff[1] - 1.35, 3.65, 1.1, ink);
   p(cuff[0] - 1.78, cuff[1] - 0.72, 3.6, 0.6, white);
+  const cap = mix(shoulder, cuff, 0.36);
+  stroke(p, [shoulder[0] - 0.45, shoulder[1]], [cap[0] + 1.52 * side, cap[1]], 0.63, shine);
   p(hand[0] - 1.65, hand[1] - 1.6, 3.3, 3, ink);
   p(hand[0] - 1.12, hand[1] - 0.9, 2.35, 0.8, kit.bike);
-  p(hand[0] + 0.5, hand[1] + 0.55, 0.6, 0.88, rim);
+  p(hand[0] + 0.55, hand[1] - 0.64, 0.68, 1.52, steel);
+  p(hand[0] - 0.8, hand[1] - 0.88, 1.33, 0.48, white);
+  p(hand[0] - 0.55, hand[1] + 1.25, 0.66, 0.84, rim);
 }
 
 function chase(p: Paint, kit: RiderKit, phase: number, reach: number, wheelAngle: number): void {
-  const sway = phase * 0.65;
+  // The upper body follows the downstroke with a small phase lag.
+  const sway = phase * 0.72 - reach * 0.26;
   leg(p, kit, -phase, -reach, -1);
   bicycle(p, kit.bike, wheelAngle);
   arm(p, kit, -1, sway);
@@ -362,13 +392,16 @@ function chase(p: Paint, kit: RiderKit, phase: number, reach: number, wheelAngle
     ],
     kit.shorts,
   );
-  p(-1, 25, 2.8, 0.5, shine);
-  p(2, 24, 0.6, 3.6, shade);
-  p(6, 24.6, 1.85, 0.56, shade);
+  stroke(p, [-3.15, 23.78], [-1.28, 25.6], 0.6, shine);
+  stroke(p, [1.68, 23.46], [0.94, 26.98], 0.67, shade);
+  stroke(p, [6.82, 23.52], [4.78, 26.75], 0.94, shade);
+  stroke(p, [4.78, 26.75], [2.18, 27.46], 0.65, shade);
+  p(-0.45, 27.85, 4.32, 0.91, ink);
+  p(0.63, 28.18, 2.21, 0.48, rim);
   arm(p, kit, 1, sway);
   back(p, kit, sway);
   helmet(
-    (x, y, w, h, c) => p(0.25 + x + sway, y - 1.05 + 0.18 * reach * reach, w, h, c),
+    (x, y, w, h, c) => p(-0.02 + x + sway * 0.78, y - 1.05 + 0.28 * reach * reach, w, h, c),
     kit.helmet,
     kit.skin,
   );
