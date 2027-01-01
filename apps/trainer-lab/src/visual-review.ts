@@ -136,6 +136,7 @@ function roadsideDetails(): void {
   function card(name: string, items: (RoadProp | undefined)[], dest: string, href?: string): void {
     const link = document.createElement(href ? "a" : "figure");
     if (href) link.setAttribute("href", href);
+    if (dest === "objects" && name === "CDMX") link.id = "cdmx";
     if (items[0]?.draw === musician) link.id = "musician";
     const canvas = document.createElement("canvas");
     canvas.width = dest === "objects" ? 720 : 416;
@@ -203,6 +204,7 @@ function roadsideDetails(): void {
     Singapore: "Last leaf",
     "San Francisco": "Seed round",
     Cairo: "Pyramid scheme",
+    CDMX: "Lucha libre",
   };
   cities.forEach((name) => {
     const items = [...new Set(Array.from({ length: 3 }, (_, i) => roads[name].props(name, i, -1)))];
@@ -399,4 +401,5 @@ if (location.hash === "#alpine") browse(true);
 else if (location.hash === "#riders") browse();
 
 if (location.hash === "#satire") byId("satire").scrollIntoView();
+if (location.hash === "#cdmx") byId("cdmx").scrollIntoView({ block: "center" });
 if (location.hash === "#musician") byId("musician").scrollIntoView({ block: "center" });

@@ -1,3 +1,4 @@
+import { cdmx } from "./cdmx-skyline";
 import { corcovado } from "./corcovado";
 // The chase camera uses 480 × 97 logical units. Half a unit is a physical pixel.
 type Paint = (x: number, y: number, width: number, height: number, color: string) => void;
@@ -225,6 +226,7 @@ const views = {
     sun: 211,
     water: "#435494",
   },
+  CDMX: { draw: cdmx, sky: ["#3d2585", "#ff6397", "#ffbb5a"], sun: 220, water: null },
   Cairo: { draw: cairo, sky: ["#591456", "#f15656", "#ffce72"], sun: 292, water: "#71315c" },
 };
 
@@ -256,6 +258,7 @@ export function drawWorldSkyline(ctx: CanvasRenderingContext2D, city: keyof type
     if (i <= 0 || i % 5 !== 0) p(view.sun - w, 40 + i, w * 2, 0.5, i > 6 ? peach : cream);
   }
   view.draw(p);
+  if (view.water === null) return;
   p(0, 78, 480, 19, view.water);
   for (let i = 0; i < 410; i++) {
     const x = (i * 173) % 480,

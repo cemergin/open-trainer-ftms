@@ -13,7 +13,7 @@ import { westProp } from "./roadside-west";
 import { eastProp } from "./roadside-east";
 
 export type Paint = (x: number, y: number, width: number, height: number, color: string) => void;
-type Surface = "coast" | "canal" | "night" | "stone" | "park" | "desert";
+type Surface = "coast" | "canal" | "night" | "stone" | "park" | "desert" | "boulevard";
 type Prop = typeof westProp;
 
 function route(
@@ -73,6 +73,7 @@ export const roads = {
   Singapore: route("park", "#223655", "#155052", "#367968", "#47f6cd", 10, 128, eastProp),
   "San Francisco": route("canal", "#454365", "#37567e", "#6387a1", "#ff715e", 40, 120, eastProp),
   Cairo: route("desert", "#794656", "#c36b54", "#efa363", "#ffd584", 19, 137, eastProp),
+  CDMX: route("boulevard", "#493856", "#322841", "#503977", "#ff88cb", 21, 128, eastProp),
 } as const satisfies Record<City, Road>;
 
 const horizon = 97;

@@ -1,3 +1,4 @@
+import { cdmxProps } from "./cdmx-street";
 import type { City } from "./circuit-map";
 
 import { prop, type RoadProp } from "./scene-scale";
@@ -652,6 +653,7 @@ const props: Partial<Record<City, readonly [RoadProp, RoadProp, RoadProp]>> = {
   Singapore: [prop(supertree, 62, 34, 4.42), palmTree, prop(gardenLanterns, 65, 16, 2.72)],
   "San Francisco": [prop(burnBarrel, 64, 36, 2.08), dock, streetLamp],
   Cairo: [prop(obelisk, 65, 20, 3.85), palmTree, streetLamp],
+  CDMX: cdmxProps,
 };
 export function eastProp(city: City, index: number, side: number): RoadProp | undefined {
   return props[city]?.[Math.abs(index + (side > 0 ? 1 : 0)) % 3];

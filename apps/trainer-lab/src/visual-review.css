@@ -153,3 +153,10 @@ button {
 #encounters canvas {
   margin-bottom: 6px;
 }
+
+#cdmx:target {
+  scroll-margin-top: 72px;
+  grid-column: 1 / -1;
+  width: min(100%, 800px);
+  justify-self: center;
+}

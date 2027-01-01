@@ -19,6 +19,7 @@ export const cities = [
   "Singapore",
   "San Francisco",
   "Cairo",
+  "CDMX",
 ] as const;
 export type City = (typeof cities)[number];
 

@@ -63,7 +63,24 @@ const quay: Border = (stripe, track, d, t) => {
   stripe(104 + 8 * Math.sin(d + t), 11, track.trim + "66");
 };
 
+const boulevard: Border = (stripe, track, d) => {
+  const slab = Math.floor(d * 1.5);
+  stripe(9, 95, slab % 2 ? "#965e78" : "#9e657e");
+  if (d * 1.5 - slab < 0.08) stripe(9, 95, "#522f53");
+  stripe(40, 2, "#613355");
+  stripe(87, 4, "#e4a080");
+  stripe(94, 12, "#f7bc84");
+  stripe(105, 17, "#402753");
+  stripe(122, 67, track.verge);
+  stripe(129, 46, "#297268");
+  stripe(175, 12, "#1f4552");
+  stripe(190, 6, "#fe925d");
+  stripe(197, 90, "#543e63");
+  if (slab % 5 < 2) stripe(284, 5, "#f6cdbd");
+};
+
 const borders = {
+  boulevard,
   night: promenade,
   stone: promenade,
   coast: shore,
@@ -97,6 +114,16 @@ export function vergeRow(
     borders[track.surface](stripe, track, d, time);
     stripe(0, 9, "#17122e55");
     stripe(0, 2, "#ffeddb80");
+    if (track.surface === "boulevard") {
+      const seed = Math.sin(Math.floor(d * 9) * 47);
+      stripe(49 + seed * 36, 3, seed > 0.4 ? "#c990c9" : "#f6b79a");
+      stripe(152 + seed * 18, 9, "#d18bea");
+      if (seed > 0.25) {
+        stripe(29 + seed * 52, 3, "#ec9fe6");
+        stripe(21 + seed * 14, 4, "#9951bd");
+      }
+      continue;
+    }
     // Short irregular flecks catch sunset or reflected signage.
     const ripple = Math.sin(Math.floor(d * 4) * 21 + Math.sin(time + d) * 0.4);
     stripe(32 + ripple * 18, 9, "#fff6d751");

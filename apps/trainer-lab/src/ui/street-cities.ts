@@ -1,3 +1,4 @@
+import { libre } from "./cdmx-street";
 import { tea, pizza, magpie } from "./street-animals";
 import { person, arm } from "./street-people";
 import { prop, type RoadProp } from "./scene-scale";
@@ -492,4 +493,5 @@ export const localScenes: Record<City, RoadProp> = {
   Singapore: prop(cleaner, 36, 50, 1.45),
   "San Francisco": prop(startup, 74, 42, 2.15),
   Cairo: prop(souvenirs, 46, 44, 2.25),
+  CDMX: prop(libre, 44, 36, 2.17),
 };

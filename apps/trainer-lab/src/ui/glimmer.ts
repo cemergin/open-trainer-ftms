@@ -1,3 +1,4 @@
+import { reformaLights } from "./cdmx-skyline";
 import { towerLights } from "./tokyo-tower";
 import type { City } from "./circuit-map";
 import type { Paint } from "./road";
@@ -29,6 +30,10 @@ export function glimmer(p: Paint, t: number, city: City): void {
     for (let i = 0; i < 15; i++)
       p(x + i * 1.5, y - i * 0.28, 1.6, 0.65, i < 5 ? "#ffeac8ba" : "#ffb2cd64");
     flare(p, x, y, 1.65, "#fff2dc");
+  }
+  if (city === "CDMX") {
+    reformaLights(p, t);
+    return;
   }
   // Broken vertical reflections below the skyline, plus the sunset path.
   for (let i = 0; i < 19; i++) {

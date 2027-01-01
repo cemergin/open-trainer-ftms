@@ -1,3 +1,4 @@
+import { boulevard } from "./cdmx-skyline";
 import { drawPaywall, type StreetEffort } from "./street-satire";
 import { sprintLines } from "./sprint-lines";
 import { riderLight, roadLight, edgeFalloff } from "./lens-light";
@@ -174,7 +175,8 @@ export function createScene(canvas: HTMLCanvasElement): (frame: Frame) => void {
     const pan = snap(camera.skyline);
     if (cache) ctx.drawImage(backdrop, pan - skyMargin, 0, skyWidth, horizon);
     const quay: Paint = (x, y, w, h, c) => rect(x + camera.quay, y, w, h, c);
-    waterfront(quay, roads[frame.city], frame.city === "Miami" ? 81 : 78, 4);
+    if (frame.city === "CDMX") boulevard(quay);
+    else waterfront(quay, roads[frame.city], frame.city === "Miami" ? 81 : 78, 4);
     if (frame.still) return;
     const time = frame.ambient ?? frame.elapsed;
     const sky: Paint = (x, y, w, h, c) => rect((x * skyWidth) / W + pan - skyMargin, y, w, h, c);

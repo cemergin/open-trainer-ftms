@@ -1,3 +1,4 @@
+import { balloons } from "./cdmx-street";
 import type { City } from "./circuit-map";
 import { tourCameos, type Paint } from "./tour-cameos";
 
@@ -171,6 +172,7 @@ const appearances: Record<City, (p: Paint, t: number) => void> = {
   Bangkok: longtail,
   Sydney: dolphin,
   Rio: gulls,
+  CDMX: balloons,
   Singapore: airship,
   "San Francisco": ferry,
   ...tourCameos,
