@@ -1,3 +1,4 @@
+import { streetProp, type StreetEffort } from "./street-satire";
 import { sunlight, caster, castShadow } from "./course-light";
 import { laneMark, surfaceFinish } from "./road-finish";
 import { lightPosition } from "./skyline";
@@ -184,7 +185,7 @@ export function drawRoad(p: Paint, view: View, time = 0): void {
 
 // Draw ground lighting before any upright sprites so shadows cannot
 // paint over riders, flower beds or other scenery on a nearby plane.
-export function roadside(p: Paint, view: View, city: City, time = 0): void {
+export function roadside(p: Paint, view: View, city: City, time = 0, satire?: StreetEffort): void {
   const spacing = 18;
   const first = Math.floor(view.meters / spacing);
   const objects: { item: RoadProp; ahead: number; index: number; side: number }[] = [];
@@ -192,7 +193,7 @@ export function roadside(p: Paint, view: View, city: City, time = 0): void {
   for (let i = 5; i >= -1; i--) {
     const index = first + i;
     for (const side of [-1, 1]) {
-      const item = view.track.props(city, index, side);
+      const item = (satire && streetProp(city, index, side)) ?? view.track.props(city, index, side);
       const ahead = index * spacing + spacing * 0.5 + side * 1.4 - view.meters;
       if (!item || ahead < -3.6 - (item.wall?.depth ?? 0)) continue;
       if (ahead > -3.5 && ahead < 42) {
@@ -215,7 +216,7 @@ export function roadside(p: Paint, view: View, city: City, time = 0): void {
       paint(x + u * unit, y + v * unit, w * unit, h * unit, color);
     p(x - half * 0.56, y - depth, half * 1.12, 2 * depth, "#110f3366");
     sideWall(paint, view, item, side, ahead);
-    item.draw(sprite, time + index * 2 + side);
+    item.draw(sprite, time + index * 2 + side, satire);
   }
   for (let i = 5; i >= -1; i--) vergeAccents(p, view, (first + i) * spacing, time);
 }

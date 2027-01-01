@@ -142,3 +142,14 @@ button {
   margin-bottom: 12px;
   color: var(--color-text-secondary);
 }
+#satire {
+  scroll-margin-top: 75px;
+  margin: 24px 0 8px;
+}
+#encounters {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 212px), 1fr));
+  row-gap: 24px;
+}
+#encounters canvas {
+  margin-bottom: 6px;
+}

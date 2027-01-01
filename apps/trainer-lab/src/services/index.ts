@@ -224,3 +224,4 @@ export {
 export type { SensorSourceSnapshot, SensorMetricSource } from "./sensors";
 
 export { saveKit, loadKit, savePins, loadPins } from "./kit-storage";
+export { loadStreetSatire, saveStreetSatire } from "./arcade-preferences";

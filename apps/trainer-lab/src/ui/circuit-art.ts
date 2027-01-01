@@ -1,3 +1,4 @@
+import { drawPaywall, type StreetEffort } from "./street-satire";
 import { sprintLines } from "./sprint-lines";
 import { riderLight, roadLight, edgeFalloff } from "./lens-light";
 import { cornerLean, tyreContacts, wheelSpan, wheelRotation } from "./bike-motion";
@@ -49,6 +50,7 @@ export interface Frame {
   pedalReach?: number;
   boost: boolean;
   pickupAge?: number;
+  satire?: StreetEffort;
 }
 
 export function createScene(canvas: HTMLCanvasElement): (frame: Frame) => void {
@@ -326,7 +328,7 @@ export function createScene(canvas: HTMLCanvasElement): (frame: Frame) => void {
     roadLight(ctx, view);
     const gate = gateDistance(frame.meters);
     if (gate > -3.6 && gate < 110) gateShadow(rect, view, gate);
-    roadside(rect, view, frame.city, time);
+    roadside(rect, view, frame.city, time, frame.satire);
     balustrade(rect, view);
     if (gate < 110) {
       ctx.globalAlpha = Math.min(1, (110 - gate) / 40);
@@ -334,6 +336,7 @@ export function createScene(canvas: HTMLCanvasElement): (frame: Frame) => void {
       ctx.globalAlpha = 1;
     }
     if (view.track.surface === "coast") railBird(rect, view, frame.still);
+    if (frame.satire) drawPaywall(rect, view, frame.satire, frame.still);
     edgeFalloff(ctx);
     objects(frame, view);
   };

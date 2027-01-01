@@ -66,6 +66,11 @@ it("animates scenery without moving the pack and suspends animation on Dashboard
   motion.matches = true;
   update(ride);
   expect(frames.at(-1)?.still).toBe(true);
+  expect(frames.at(-1)?.satire).toBeUndefined();
+  element("street-satire").onclick?.();
+  expect(frames.at(-1)?.satire?.pedaling).toBe(false);
+  element("street-satire").onclick?.();
+  expect(frames.at(-1)?.satire).toBeUndefined();
   expect(pending.size).toBe(0);
   motion.matches = false;
   ride = {

@@ -1,3 +1,4 @@
+import type { StreetEffort } from "./street-satire";
 import { mmPerUnit } from "./rider-geometry";
 import type { Paint } from "./road";
 
@@ -24,7 +25,7 @@ export interface SideWall {
 
 export interface RoadProp {
   wall: SideWall | undefined;
-  draw: (p: Paint, time: number) => void;
+  draw: (p: Paint, time: number, effort?: StreetEffort) => void;
   height: number;
   width: number;
   unit: number;

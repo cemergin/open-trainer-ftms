@@ -1,3 +1,7 @@
+import { streetEffort } from "./ui/street-satire";
+import { localScenes } from "./ui/street-cities";
+import { ads, rareSigns, reactions } from "./ui/street-ads";
+import type { RoadProp } from "./ui/scene-scale";
 import { poses as riderOptions, poseName, riderPose } from "./rider-poses";
 import { openGallery } from "./ui/rider-gallery";
 import { loadKit, saveKit, downloadText } from "./services";
@@ -18,7 +22,7 @@ const moment = byId("moment", HTMLSelectElement);
 const play = byId("play", HTMLButtonElement);
 const gallery = byId("gallery", HTMLButtonElement);
 gallery.textContent = `Browse ${riderOptions.length} riders`;
-const meters = [0, 39, 112, 989, 8, 64, 6.35, 20.8];
+const meters = [0, 39, 112, 989, 8, 64, 6.35, 20.8, 0, 113];
 const rubric = {
   Definition: "Read both digits on the moving rider at normal size. Check stair steps and edges.",
   Detail: "Recognize the kit, wheels, landmark and road surface independently.",
@@ -33,6 +37,7 @@ function frame(t = 0, distance = 0): Frame {
   const angle = startAngle + t * 3 * Math.PI;
   const m = start + distance;
   return {
+    ...(moment.selectedIndex >= 8 ? { satire: streetEffort(90, 165, 165, Math.sin(angle)) } : {}),
     meters: m,
     speedKph: 25.2,
     elapsed: start / 7 + t,
@@ -127,24 +132,23 @@ function roadsideDetails(): void {
   };
   document.addEventListener("visibilitychange", sync);
   sync();
-  for (const name of cities) {
-    const items = [...new Set(Array.from({ length: 3 }, (_, i) => roads[name].props(name, i, -1)))];
-    const link = document.createElement("a");
-    link.href = "?city=" + encodeURIComponent(name) + "&moment=Slipstream";
+  function card(name: string, items: (RoadProp | undefined)[], dest: string, href?: string): void {
+    const link = document.createElement(href ? "a" : "figure");
+    if (href) link.setAttribute("href", href);
     const canvas = document.createElement("canvas");
-    canvas.width = 720;
+    canvas.width = dest === "objects" ? 720 : 416;
     canvas.height = 324;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
     const sky = ctx.createLinearGradient(0, 0, 0, 300);
     sky.addColorStop(0, "#635a98");
     sky.addColorStop(1, "#ffbf9e");
-    const width = 720 / items.length;
+    const width = canvas.width / items.length;
     const render = (time: number): void => {
       ctx.fillStyle = sky;
-      ctx.fillRect(0, 0, 720, 324);
+      ctx.fillRect(0, 0, canvas.width, 324);
       ctx.fillStyle = "#564976";
-      ctx.fillRect(0, 278, 720, 46);
+      ctx.fillRect(0, 278, canvas.width, 46);
       items.forEach((item, index) => {
         if (!item) return;
         const cx = width * (index + 0.5);
@@ -166,6 +170,9 @@ function roadsideDetails(): void {
             );
           },
           time + index * 2,
+          dest === "objects"
+            ? undefined
+            : streetEffort(105, 200, 200, Math.sin(time * 3.5 * Math.PI)),
         );
       });
     };
@@ -173,8 +180,48 @@ function roadsideDetails(): void {
     drawCards.set(canvas, render);
     observer.observe(canvas);
     link.append(canvas, name);
-    byId("objects").append(link);
+    byId(dest).append(link);
   }
+  const captions: Record<(typeof cities)[number], string> = {
+    Miami: "Buy high",
+    Tokyo: "Just five minutes",
+    Istanbul: "Table for one",
+    "New York": "Express slice",
+    "Los Angeles": "Golden hour",
+    Amsterdam: "Canal parking",
+    Athens: "Greek withdrawal",
+    Bangkok: "Same-day delivery",
+    Paris: "Bread strike",
+    London: "Going, going…",
+    "Hong Kong": "Open plan",
+    Shanghai: "Copy and paste",
+    Moscow: "Cold surveillance",
+    Sydney: "Duck!",
+    Rio: "Keep it up",
+    Singapore: "Last leaf",
+    "San Francisco": "Seed round",
+    Cairo: "Pyramid scheme",
+  };
+  cities.forEach((name) => {
+    const items = [...new Set(Array.from({ length: 3 }, (_, i) => roads[name].props(name, i, -1)))];
+    const url = "?city=" + encodeURIComponent(name) + "&moment=";
+    card(name, items, "objects", url + "Slipstream");
+    card(name + " · " + captions[name], [localScenes[name]], "encounters", url + "Street%20satire");
+  });
+  const labels = [
+    "Premium air",
+    "Forever on trial",
+    "Our software",
+    "Pay per revolution",
+    "You own this bike",
+    "Subscription not found",
+    "Sprint · Pigeon race",
+    "Cadence · Street musician",
+    "On target · Closing time",
+  ];
+  [...ads, ...rareSigns, ...reactions].forEach((item, i) =>
+    card(labels[i] ?? "Street satire", [item], "encounters"),
+  );
 }
 
 function contactSheet(): void {
@@ -348,3 +395,5 @@ function browse(previewAlpine = false): void {
 gallery.onclick = () => browse();
 if (location.hash === "#alpine") browse(true);
 else if (location.hash === "#riders") browse();
+
+if (location.hash === "#satire") byId("satire").scrollIntoView();

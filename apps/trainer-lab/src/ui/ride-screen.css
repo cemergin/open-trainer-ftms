@@ -1088,3 +1088,28 @@ body.riding .secondary-metrics .metric-label {
     padding-inline-start: var(--space-1);
   }
 }
+
+#street-satire {
+  font-size: 12px;
+  padding-inline: 9px;
+  white-space: nowrap;
+}
+#street-satire[aria-pressed="true"] {
+  background: var(--color-accent);
+  color: var(--color-text-on-accent);
+}
+.race-tools {
+  flex-wrap: wrap;
+}
+@media (max-width: 480px) {
+  #street-satire svg {
+    display: none;
+  }
+  #street-satire,
+  #edit-kit {
+    padding-inline: 6px;
+  }
+  #city {
+    max-width: 32%;
+  }
+}

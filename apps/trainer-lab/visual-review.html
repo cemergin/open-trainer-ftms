@@ -14,6 +14,7 @@
           <h1>Arcade review</h1>
         </div>
         <button id="gallery" class="button primary" aria-haspopup="dialog">Browse riders</button>
+        <a href="#satire">Street satire</a>
         <a href="#roadside">Roadside details</a>
         <a href="./">Back to ride</a>
       </header>
@@ -31,7 +32,9 @@
               <option>Under the arch</option>
               <option>Corner exit</option>
               <option>Arch shadow</option>
-              <option>Roadside shadows</option></select
+              <option>Roadside shadows</option>
+              <option>Street satire</option>
+              <option>Paywall</option></select
             ><button id="play" class="button primary">Play 5 seconds</button>
           </div>
         </div>
@@ -72,12 +75,23 @@
       <div id="sheet" class="contact-sheet"></div>
       <div class="controls" id="roadside">
         <h2>Roadside details</h2>
-        <button id="toggle-scenery" class="button subtle" type="button" aria-controls="objects">
+        <button
+          id="toggle-scenery"
+          class="button subtle"
+          type="button"
+          aria-controls="objects encounters"
+        >
           Pause motion
         </button>
       </div>
       <p>Enlarged for comparison. Select a city to see its scenery at riding scale.</p>
       <div id="objects" class="contact-sheet"></div>
+      <h2 id="satire">Street satire</h2>
+      <p>
+        Choose a city to preview its cameo. In Arcade, turn on Street satire beside the city
+        selector. <a href="?moment=Paywall">Preview the breakaway paywall</a> and press Play.
+      </p>
+      <div id="encounters" class="contact-sheet"></div>
     </main>
   </body>
 </html>
