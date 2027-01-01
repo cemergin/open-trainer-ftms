@@ -4,7 +4,6 @@ import { point } from "../src/ui/nevsehir/legs";
 import { bike } from "../src/ui/rider-geometry";
 import { afterEach, expect, it, vi } from "vitest";
 import { defaultKit } from "../src/rider-kit";
-import { loadCrowds, saveCrowds } from "../src/services";
 import { valleyView } from "../src/ui/nevsehir/valley";
 import { cheeringAt, extraCrowds } from "../src/ui/spectators";
 import { streetEffort } from "../src/ui/street-satire";
@@ -62,16 +61,6 @@ it("adds cheering sections during hard efforts and returns to normal after recov
   expect(cheeringAt(460, true)).toBe(false);
   expect(cheeringAt(-1, true)).toBe(false);
 });
-it("remembers crowds locally and stays usable with storage blocked", () => {
-  const store = new Map<string, string>();
-  vi.stubGlobal("localStorage", { getItem: store.get.bind(store), setItem: store.set.bind(store) });
-  expect(loadCrowds()).toBe(true);
-  saveCrowds(false);
-  expect(loadCrowds()).toBe(false);
-  vi.stubGlobal("localStorage", undefined);
-  expect(() => saveCrowds(false)).not.toThrow();
-  expect(loadCrowds()).toBe(true);
-});
 it("doesn't overwrite a pixel city if loading fails after changing course", async () => {
   const fillText = vi.fn();
   const ctx = {
@@ -101,17 +90,13 @@ it("doesn't overwrite a pixel city if loading fails after changing course", asyn
   expect(fillText).toHaveBeenLastCalledWith(expect.stringContaining("unavailable"), 240, 108);
 });
 
-it("preserves local market details with crowds off and leaves open road between stalls", () => {
-  const all = (crowds: boolean, hard: boolean): (string | undefined)[] =>
-    Array.from({ length: 100 }, (_, i) =>
-      [-1, 1].map((side) => decoration(i, side, crowds, hard)),
-    ).flat();
-  const count = (crowds: boolean, hard: boolean): number =>
-    all(crowds, hard).filter((item) => item === "fans").length;
-  expect(count(false, true)).toBe(0);
-  expect(count(true, true)).toBeGreaterThan(count(true, false));
-  expect(count(true, false)).toBeGreaterThan(0);
-  expect(all(false, false)).toEqual(
+it("preserves local market details between cheering sections and leaves open road between stalls", () => {
+  const all = (hard: boolean): (string | undefined)[] =>
+    Array.from({ length: 100 }, (_, i) => [-1, 1].map((side) => decoration(i, side, hard))).flat();
+  const count = (hard: boolean): number => all(hard).filter((item) => item === "fans").length;
+  expect(count(true)).toBeGreaterThan(count(false));
+  expect(count(false)).toBeGreaterThan(0);
+  expect(all(false)).toEqual(
     expect.arrayContaining(["carpets", "pottery", "nazar", "tea", "lavender", "fruit", undefined]),
   );
 });
@@ -199,8 +184,8 @@ it("renders the latest frame after decode and returns to pixel art without a sta
   draw({ ...scene, meters: 946, elapsed: 100, boost: true, pickupAge: 0.2 });
   expect(commands.some(([src, , v]) => src === art.roadside && v === 501)).toBe(true);
   commands.length = 0;
-  draw({ ...scene, meters: 946, elapsed: 100, crowds: false, still: true });
-  expect(commands.some(([src, , v]) => src === art.roadside && v === 501)).toBe(false);
+  draw({ ...scene, meters: 946, elapsed: 100, still: true });
+  expect(commands.some(([src, , v]) => src === art.roadside && v === 501)).toBe(true);
   expect(ctx.putImageData).toHaveBeenCalledTimes(6);
   const recolored = ctx.putImageData.mock.calls[0]?.[0] as ImageData;
   // Preserve the hands and blend out only the lower middle of the photo.

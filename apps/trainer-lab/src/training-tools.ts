@@ -53,7 +53,7 @@ export function mountTrainingTools(callbacks: {
     custom = workout;
     byId("custom-workout").textContent = `Selected: ${workout.name}`;
     callbacks.refresh();
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo({ top: 0 });
   });
   for (const item of ROUTES) route.add(new Option(`${item.name} · ${item.lengthKm} km`, item.id));
   for (const input of [mode, route, ghost]) input.addEventListener("change", callbacks.refresh);
@@ -119,6 +119,37 @@ export function mountTrainingTools(callbacks: {
       callbacks.reload();
     });
   });
+  function updateTerrain(ride: Ride | undefined, history: RideRecord[]): void {
+    const selectedRoute = findRoute(route.value);
+    renderTerrain(selectedRoute, ride?.distanceKm ?? 0);
+    const comparable = compatibleGhosts(history, selectedRoute.id, ride?.simulator ?? false).filter(
+      (record) => record.startedAt !== ride?.startedAt,
+    );
+    const key = JSON.stringify(comparable.map((record) => [record.startedAt, record.seconds]));
+    if (key !== ghostKey) {
+      ghostKey = key;
+      const chosen = ghost.value;
+      ghost.replaceChildren(new Option("Ride solo", ""));
+      for (const record of comparable)
+        ghost.add(
+          new Option(
+            `${new Date(record.startedAt).toLocaleDateString()} · ${formatTime(Math.floor(record.seconds))}`,
+            record.startedAt,
+          ),
+        );
+      if (comparable.some((record) => record.startedAt === chosen)) ghost.value = chosen;
+    }
+    const ghostRide = comparable.find((record) => record.startedAt === ghost.value);
+    const ghostKm = ghostRide ? ghostDistance(ghostRide, ride?.elapsed ?? 0) : null;
+    const lead = (ride?.distanceKm ?? 0) - (ghostKm ?? 0);
+    byId("ghost-status").textContent = ghostRide
+      ? ghostKm === null
+        ? "Ghost has finished its recorded ride."
+        : `${Math.abs(lead * 1000).toFixed(0)} m ${lead >= 0 ? "ahead of" : "behind"} your ghost`
+      : comparable.length
+        ? "Choose a past ride to race your own line."
+        : "Complete a terrain ride to unlock a matching ghost.";
+  }
   return {
     sensors,
     get customWorkout(): Workout | undefined {
@@ -175,50 +206,8 @@ export function mountTrainingTools(callbacks: {
       const terrain = mode.value === "terrain";
       byId("terrain-setup").hidden = !terrain;
       byId("terrain-progress").hidden = !terrain;
-      const selectedRoute = findRoute(route.value);
-      if (terrain) renderTerrain(selectedRoute, ride?.distanceKm ?? 0);
-      const comparable = compatibleGhosts(
-        history,
-        selectedRoute.id,
-        ride?.simulator ?? false,
-      ).filter((record) => record.startedAt !== ride?.startedAt);
-      const key = JSON.stringify(comparable.map((record) => [record.startedAt, record.seconds]));
-      if (key !== ghostKey) {
-        ghostKey = key;
-        const chosen = ghost.value;
-        ghost.replaceChildren(new Option("Ride solo", ""));
-        for (const record of comparable)
-          ghost.add(
-            new Option(
-              `${new Date(record.startedAt).toLocaleDateString()} · ${formatTime(Math.floor(record.seconds))}`,
-              record.startedAt,
-            ),
-          );
-        if (comparable.some((record) => record.startedAt === chosen)) ghost.value = chosen;
-      }
-      const ghostRide = comparable.find((record) => record.startedAt === ghost.value);
-      const ghostKm = ghostRide ? ghostDistance(ghostRide, ride?.elapsed ?? 0) : null;
-      const lead = (ride?.distanceKm ?? 0) - (ghostKm ?? 0);
-      byId("ghost-status").textContent = ghostRide
-        ? ghostKm === null
-          ? "Ghost has finished its recorded ride."
-          : `${Math.abs(lead * 1000).toFixed(0)} m ${lead >= 0 ? "ahead of" : "behind"} your ghost`
-        : comparable.length
-          ? "Choose a past ride to race your own line."
-          : "Complete a terrain ride to unlock a matching ghost.";
-      const available =
-        ["riding", "paused"].includes(ride?.status ?? "") &&
-        !ride?.busy &&
-        ride?.workout?.seconds !== null;
-      byId("skip-interval", HTMLButtonElement).disabled = !available;
-      byId("extend-interval", HTMLButtonElement).disabled = !available;
-      const stage = ride?.workout ? currentStep(ride.workout, ride.workoutElapsed) : undefined;
-      byId("cadence-cue").textContent = stage?.step.cadenceRpm
-        ? `aim ${stage.step.cadenceRpm} rpm`
-        : "rpm";
-      const heartRate = ride?.telemetry?.heartRateBpm;
-      byId("heart-rate").hidden = !ride?.active || heartRate === undefined;
-      byId("heart-rate").textContent = `♥ ${heartRate ?? "—"} bpm`;
+      if (terrain) updateTerrain(ride, history);
+      updateCues(ride);
       coach.update(ride);
       const wake = screenAwakeStatus();
       const wakeText = {
@@ -244,6 +233,24 @@ export function mountTrainingTools(callbacks: {
   };
 }
 
+function updateCues(ride: Ride | undefined): void {
+  const available =
+    ["riding", "paused"].includes(ride?.status ?? "") &&
+    !ride?.busy &&
+    ride?.workout?.seconds !== null;
+  for (const id of ["skip-interval", "extend-interval"]) {
+    const button = byId(id, HTMLButtonElement);
+    button.disabled = !available;
+    button.hidden = ride?.workout?.seconds === null;
+  }
+  const stage = ride?.workout ? currentStep(ride.workout, ride.workoutElapsed) : undefined;
+  byId("cadence-cue").textContent = stage?.step.cadenceRpm
+    ? `aim ${stage.step.cadenceRpm} rpm`
+    : "rpm";
+  const heartRate = ride?.telemetry?.heartRateBpm;
+  byId("heart-rate").hidden = !ride?.active || heartRate === undefined;
+  byId("heart-rate").textContent = `♥ ${heartRate ?? "—"} bpm`;
+}
 function renderTerrain(route: ReturnType<typeof findRoute>, distance: number): void {
   byId("route-title").textContent = route.name;
   byId("route-distance").textContent =

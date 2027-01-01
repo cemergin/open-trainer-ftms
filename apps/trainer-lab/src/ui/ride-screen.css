@@ -165,7 +165,7 @@ body:not(.riding, .arcade) .profile-heading,
 body:is(.arcade, .riding) .workout-outline,
 body.riding :is(#preview-stats, .feedback-top > div:first-child .metric-label),
 body.riding .ride-feedback[data-band="pocket"] #feedback-guidance,
-body.riding #up-next-countdown,
+body.riding .up-next:not([data-soon="true"]) #up-next-countdown,
 body:not(.arcade) .circuit,
 body.riding .setup-panel,
 body.ended .setup-panel,
@@ -645,6 +645,12 @@ body.riding.arcade .ride-panel {
 .live-chart-panel {
   grid-area: graph;
 }
+body.riding.open-ride :is(.profile-heading, .workout-profile, .profile-axis) {
+  display: none;
+}
+body.riding.open-ride .live-chart-panel {
+  grid-column: 1 / -1;
+}
 .coaching-strip {
   grid-area: coach;
 }
@@ -668,7 +674,7 @@ body.riding .target-metric strong {
   font-weight: 700;
 }
 body.riding .square-button {
-  width: clamp(52px, 5vw, 72px);
+  width: clamp(56px, 5.4vw, 76px);
   height: var(--size-adjust);
   color: var(--color-accent);
   font-size: 28px;
@@ -761,9 +767,6 @@ body.riding .live-chart-panel svg {
   #workout-duration,
   #spice-index {
     display: none;
-  }
-  body.riding .square-button {
-    width: 43px;
   }
 }
 
@@ -1057,6 +1060,12 @@ body.riding .up-next[data-soon="true"] {
 }
 body.riding #up-next-countdown {
   font-size: var(--text-brand);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-accent);
+}
+body.riding .secondary-metrics strong,
+body.riding .instrument-board strong {
+  font-variant-numeric: tabular-nums;
 }
 body.riding #up-next-label {
   color: var(--color-cyan);
@@ -1073,7 +1082,7 @@ body.riding .secondary-metrics .metric-label {
 }
 @media (max-width: 660px) {
   body.riding .instrument-board .square-button {
-    width: 44px;
+    width: clamp(44px, 9vw, 56px);
   }
   body.riding .instrument-board .target-controls {
     gap: 4px;
@@ -1089,14 +1098,6 @@ body.riding .secondary-metrics .metric-label {
   }
 }
 
-#crowds {
-  font-size: 12px;
-  padding-inline: 9px;
-}
-#crowds[aria-pressed="true"] {
-  color: var(--color-accent);
-  background: var(--color-accent-subtle);
-}
 .race-tools {
   flex-wrap: wrap;
 }

@@ -75,9 +75,6 @@ it("animates scenery without moving the pack and suspends animation on Dashboard
   const start = frames[0]?.phase;
   expect(Math.abs(start ?? 0)).toBeGreaterThan(0.5);
   expect(frames.at(-1)).toMatchObject({ meters: 0, phase: start, elapsed: 0 });
-  expect(frames.at(-1)?.crowds).toBe(true);
-  element("crowds").onclick?.();
-  expect(frames.at(-1)?.crowds).toBe(false);
   element("dashboard-view").onclick?.();
   expect(pending.size).toBe(0);
   element("arcade-view").onclick?.();
@@ -100,6 +97,18 @@ it("animates scenery without moving the pack and suspends animation on Dashboard
   advance(time + 200);
   expect(frames.at(-1)?.phase).not.toBe(start);
   expect(frames.at(-1)?.effort?.pedaling).toBe(true);
+  const last = frames.at(-1)?.phase;
+  const telemetry = ride.telemetry;
+  if (!telemetry) throw new Error("Missing simulated telemetry");
+  delete telemetry.instantaneousCadenceRpm;
+  telemetry.instantaneousPowerWatts = 130;
+  advance(time + 260);
+  const animated = frames.at(-1)?.phase;
+  expect(animated).not.toBe(last);
+  expect(telemetry.instantaneousCadenceRpm).toBeUndefined();
+  telemetry.instantaneousCadenceRpm = 0;
+  advance(time + 320);
+  expect(frames.at(-1)?.phase).toBe(animated);
   ride.status = "paused";
   update(ride);
   expect(pending.size).toBe(0);

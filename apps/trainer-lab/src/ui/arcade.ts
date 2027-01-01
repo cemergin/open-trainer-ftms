@@ -1,7 +1,7 @@
 import { startAngle } from "./rider-geometry";
 import { FrameClock } from "./animation";
 import { streetEffort } from "./street-satire";
-import { loadKit, loadCrowds, saveCrowds } from "../services";
+import { loadKit } from "../services";
 import { mountKitEditor } from "./kit-editor";
 import { Circuit, boostSeconds, circuitMeters, position, type Race } from "../arcade";
 import type { Ride } from "../ride";
@@ -68,15 +68,6 @@ export function mountArcade(refresh: () => void): (ride: Ride | undefined) => vo
   const drawMap = createMap(byId("map", HTMLCanvasElement));
   addCourses(city);
   city.value = namedCourse(new URLSearchParams(location.search).get("city")) ?? "tour";
-  const crowds = byId("crowds", HTMLButtonElement);
-  crowds.setAttribute("aria-pressed", String(loadCrowds()));
-  crowds.onclick = () => {
-    const enabled = crowds.getAttribute("aria-pressed") !== "true";
-    crowds.setAttribute("aria-pressed", String(enabled));
-    saveCrowds(enabled);
-    painted = false;
-    refresh();
-  };
   city.onchange = refresh;
 
   const dashboard = byId("dashboard-view");
@@ -126,7 +117,11 @@ export function mountArcade(refresh: () => void): (ride: Ride | undefined) => vo
     previousTime = time;
 
     const telemetry = current?.telemetry;
-    const rpm = telemetry?.instantaneousCadenceRpm ?? 0;
+    // Power-only trainers still animate. Never invent a recorded RPM or
+    // override a measured zero when the rider is coasting.
+    const watts = telemetry?.instantaneousPowerWatts ?? 0;
+    const rpm =
+      telemetry?.instantaneousCadenceRpm ?? (watts > 0 ? Math.min(95, 60 + watts / 6) : 0);
     if (running) phase += (dt * rpm * Math.PI) / 30;
     display.effort = streetEffort(
       telemetry?.instantaneousCadenceRpm,
@@ -151,7 +146,6 @@ export function mountArcade(refresh: () => void): (ride: Ride | undefined) => vo
     display.city = cityForLap(city.value, race.lap);
     display.pedalReach = Math.cos(phase);
     display.phase = Math.sin(phase);
-    display.crowds = crowds.getAttribute("aria-pressed") === "true";
     display.hard = hardSection;
     display.boost = current?.status === "riding" && race.boostPercent > 0;
     display.pickupAge = display.elapsed - lastPickup;
@@ -187,12 +181,11 @@ export function mountArcade(refresh: () => void): (ride: Ride | undefined) => vo
     if (!changed && next.pickups > race.pickups) lastPickup = elapsed;
     race = next;
     const paused = ride?.status === "paused";
-    const active = ride?.status === "riding";
     if (notice) {
       event.textContent = notice;
       until = elapsed + 1.5;
     }
-    if (paused || !active || elapsed >= until || event.textContent === "PAUSED")
+    if (ride?.status !== "riding" || elapsed >= until || event.textContent === "PAUSED")
       event.textContent = paused ? "PAUSED" : "";
     if (view && ride?.active) drawMap(elapsed, race.meters);
     standings(ride, race, elapsed);

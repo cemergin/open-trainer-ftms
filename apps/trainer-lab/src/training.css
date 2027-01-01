@@ -199,7 +199,8 @@
 }
 .zone-row {
   display: grid;
-  grid-template-columns: 28px 1fr 70px;
+  grid-template-columns: 9em 1fr 5em;
+  font-variant-numeric: tabular-nums;
   gap: var(--space-3);
   align-items: center;
   font-size: 0.75rem;

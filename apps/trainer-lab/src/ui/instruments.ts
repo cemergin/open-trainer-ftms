@@ -20,6 +20,7 @@ interface Instruments extends Controls {
   elapsed: number;
   remaining: number;
   duration: number | null;
+  distanceKm: number;
   referenceWatts: number | undefined;
   autoPause: number | null;
   settling: boolean;
@@ -141,7 +142,13 @@ function renderGuidance({
     status === "riding",
     settling,
   );
-  if (controlMode !== "erg") {
+  if (status === "paused") {
+    text("feedback-label", "Ride paused");
+    text("feedback-guidance", "Changes apply when you resume.");
+  } else if (controlMode === "erg" && target === 0 && status === "riding") {
+    text("feedback-label", "Zero-watt interval");
+    text("feedback-guidance", "No power target to chase.");
+  } else if (controlMode !== "erg") {
     text("feedback-label", controlMode === "terrain" ? "Follow the road" : "Find your effort");
     text(
       "feedback-guidance",
@@ -150,12 +157,12 @@ function renderGuidance({
         : "Adjust resistance, gears, and cadence to set your effort.",
     );
   }
-  byId("ride-feedback").classList.toggle("no-power-target", controlMode !== "erg");
+  byId("ride-feedback").classList.toggle("no-power-target", controlMode !== "erg" || target === 0);
 }
 
-function renderClock({ elapsed, duration, remaining }: Instruments): void {
+function renderClock({ elapsed, duration, remaining, distanceKm }: Instruments): void {
   text("elapsed", formatTime(Math.floor(elapsed)));
-  text("total-time", duration === null ? "elapsed" : `/ ${formatTime(duration)}`);
-  text("remaining", formatTime(remaining));
-  text("remaining-label", duration === null ? "YOUR PACE" : "INTERVAL LEFT");
+  text("total-time", duration === null ? "elapsed" : `/ ${formatTime(Math.round(duration))}`);
+  text("remaining", duration === null ? `${distanceKm.toFixed(2)} km` : formatTime(remaining));
+  text("remaining-label", duration === null ? "DISTANCE" : "INTERVAL LEFT");
 }

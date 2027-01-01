@@ -73,6 +73,46 @@ async function setup(sourceSnapshot?: () => SensorSourceSnapshot): Promise<{
 }
 
 describe("ride control modes", () => {
+  it.each([
+    { minimum: 101, maximum: 120, increment: 1 },
+    { minimum: -10, maximum: -1, increment: 1 },
+    { minimum: -3, maximum: 1, increment: 5 },
+  ])(
+    "rejects resistance ranges with no selectable level before taking control (%o)",
+    async (range) => {
+      const { ride, trainer } = await setup();
+      const caps = trainer.capabilities.current;
+      if (!caps) throw new Error("Missing mock capabilities.");
+      caps.resistanceRange = range;
+      const acquire = vi.spyOn(trainer, "acquireControl");
+      await ride.start(workout, { controlMode: "resistance" });
+      expect(acquire).not.toHaveBeenCalled();
+      expect(() => resistanceTarget(5, range)).toThrow();
+      await ride.start(workout);
+      expect(ride.status).toBe("riding");
+    },
+  );
+  it("does not reissue commands at the resistance floor", async () => {
+    const { ride, trainer } = await setup();
+    await ride.start(workout, { controlMode: "resistance", resistance: 0 });
+    const send = vi.spyOn(trainer, "setResistanceLevel");
+    await ride.adjust(-1);
+    await ride.skipInterval();
+    expect(send).not.toHaveBeenCalled();
+  });
+  it("retains intensity for later efforts when the current target rounds to the same step", async () => {
+    const { ride, trainer } = await setup();
+    const caps = trainer.capabilities.current;
+    if (!caps) throw new Error("Missing mock capabilities.");
+    caps.powerRange = { minimum: 0, maximum: 600, increment: 20 };
+    await ride.start(workout);
+    const send = vi.spyOn(trainer, "setTargetPower");
+    await ride.adjustIntensity(5);
+    expect(ride.intensity).toBe(105);
+    expect(send).not.toHaveBeenCalled();
+    await ride.skipInterval();
+    expect(send).toHaveBeenCalledExactlyOnceWith(80);
+  });
   it.each(["erg", "resistance", "terrain"] as const)(
     "sends only the %s target command",
     async (controlMode) => {

@@ -368,6 +368,7 @@ function validRecord(value: unknown): value is RideRecord {
     !timestamp(value.startedAt) ||
     typeof value.simulator !== "boolean" ||
     typeof value.completed !== "boolean" ||
+    (value.openEnded !== undefined && typeof value.openEnded !== "boolean") ||
     !nonnegative(value.seconds) ||
     !nonnegative(value.distanceKm) ||
     value.distanceKm > Number.MAX_SAFE_INTEGER / 1000 ||

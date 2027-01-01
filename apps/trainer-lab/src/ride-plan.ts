@@ -4,7 +4,29 @@ import { suggestedTarget, WORKOUT_OPTIONS, type WorkoutMode } from "./workout";
 type History = Pick<
   RideRecord,
   "name" | "simulator" | "completed" | "controlMode" | "referenceWatts" | "intensity"
->;
+> &
+  Partial<Pick<RideRecord, "seconds" | "workoutElapsed">>;
+
+// Workout position advances on Skip. Active time does not.
+export function projectedDuration(
+  duration: number | null,
+  elapsed: number,
+  position: number,
+): number | null {
+  return duration === null ? null : elapsed + Math.max(0, duration - position);
+}
+
+function hasSkips(ride: Pick<History, "seconds" | "workoutElapsed">): boolean {
+  return (ride.workoutElapsed ?? 0) > (ride.seconds ?? 0) + 0.001;
+}
+
+export function rideOutcome(
+  ride: Pick<RideRecord, "completed" | "seconds" | "workoutElapsed" | "openEnded">,
+): string {
+  if (ride.openEnded) return "Open-ended";
+  if (!ride.completed) return "Partial ride";
+  return hasSkips(ride) ? "Finished with skips" : "Workout complete";
+}
 
 // Never compound a warm-up and recovery average into the next workout.
 export function referenceFor(mode: WorkoutMode, history: readonly History[]): number {
@@ -12,6 +34,7 @@ export function referenceFor(mode: WorkoutMode, history: readonly History[]): nu
   const previous = history.find(
     (ride) =>
       ride.completed &&
+      !hasSkips(ride) &&
       !ride.simulator &&
       ride.controlMode === "erg" &&
       ride.referenceWatts !== undefined &&

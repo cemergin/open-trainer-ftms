@@ -20,17 +20,26 @@ export function supportsMode(
   return mode === "erg"
     ? capabilities.supportsPowerTarget && usablePowerRange(capabilities.powerRange)
     : mode === "resistance"
-      ? capabilities.supportsResistanceTarget
+      ? capabilities.supportsResistanceTarget &&
+        resistanceBounds(capabilities.resistanceRange) !== null
       : capabilities.supportsSimulation;
 }
-export function resistanceTarget(value: number, range?: ValueRange): number {
+// Only request levels on the trainer's grid within the app's 0–100 range.
+function resistanceBounds(range?: ValueRange): ValueRange | null {
   const origin = range?.minimum ?? 0;
   const increment = Math.max(0.1, range?.increment ?? 1);
-  const first = Math.max(0, Math.ceil((Math.max(0, origin) - origin) / increment));
-  const ceiling = Math.max(origin + first * increment, Math.min(100, range?.maximum ?? 100));
-  const last = Math.max(first, Math.floor((ceiling - origin) / increment + 1e-8));
-  const step = Math.min(last, Math.max(first, Math.round((value - origin) / increment)));
-  return Number((origin + step * increment).toFixed(2));
+  const ceiling = Math.min(100, range?.maximum ?? 100);
+  const first = Math.max(0, Math.ceil(-origin / increment - 1e-8));
+  const last = Math.floor((ceiling - origin) / increment + 1e-8);
+  if (!(first <= last) || !Number.isFinite(increment)) return null;
+  return { minimum: origin + first * increment, maximum: origin + last * increment, increment };
+}
+export function resistanceTarget(value: number, range?: ValueRange): number {
+  const bounds = resistanceBounds(range);
+  if (!bounds || !Number.isFinite(value)) throw new Error("No supported resistance level.");
+  const { minimum, maximum, increment } = bounds;
+  const step = Math.max(0, Math.round((value - minimum) / increment));
+  return Number(Math.min(maximum, minimum + step * increment).toFixed(2));
 }
 export function terrainTarget(
   routeId: string | undefined,

@@ -1,5 +1,5 @@
 import { SPICE_LEVEL_LABELS, spiceWorkout } from "../workout-spice";
-import type { SpiceLevel, Workout, WorkoutMode } from "../workout";
+import { formatTime, type SpiceLevel, type Workout, type WorkoutMode } from "../workout";
 import type { RideControlMode } from "../ride-control";
 import { byId } from "./dom";
 
@@ -63,11 +63,11 @@ export function mountWorkoutSpice(
       byId("spice-index").textContent = workout.spice
         ? `${SPICE_LEVEL_LABELS[workout.spice.level ?? "spicy"]} mix ${workout.spice.variation}`
         : "";
-      const pushes = workout.steps.filter((step) => step.effort === "hard").length;
+      const pushes = workout.steps.filter((step) => step.effort === "hard");
       byId("spice-help").textContent = !available
         ? "Choose a timed ERG preset to use Spice."
         : mode === "city"
-          ? `${pushes} ${pushes === 1 ? "sprint" : "sprints"} · ${Math.round(workout.steps.filter((step) => step.effort === "hard").reduce((sum, s) => sum + s.seconds, 0))}s of work · easy bends between`
+          ? `${pushes.length} ${pushes.length === 1 ? "sprint" : "sprints"} · ${formatTime(pushes.reduce((sum, s) => sum + s.seconds, 0))} total effort · easy bends between`
           : workout.spice
             ? `${workout.steps.length} intervals · ${effectiveLevel === "mild" ? "Smooth changes" : effectiveLevel === "hot" ? "Sharp peaks and valleys" : "Rolling efforts"}`
             : "Change the hills and recoveries, keep the duration.";

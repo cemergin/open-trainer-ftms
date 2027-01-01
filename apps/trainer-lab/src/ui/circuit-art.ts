@@ -48,7 +48,6 @@ export interface Frame {
   speedKph?: number;
   ambient?: number;
   city: Course;
-  crowds?: boolean;
   hard?: boolean;
   still: boolean;
   phase: number;
@@ -338,7 +337,7 @@ export function createScene(
     roadLight(ctx, view);
     const gate = gateDistance(frame.meters);
     if (gate > -3.6 && gate < 110) gateShadow(rect, view, gate);
-    roadside(rect, view, frame.city, time, frame.effort, frame.crowds, extraCrowds(frame));
+    roadside(rect, view, frame.city, time, frame.effort, extraCrowds(frame));
     balustrade(rect, view);
     if (gate < 110) {
       ctx.globalAlpha = Math.min(1, (110 - gate) / 40);

@@ -8,11 +8,11 @@ Desktop is the current priority. Mobile-specific polish and phone trainer testin
 
 ## Implemented experience
 
-- Seven workouts: Steady ride, Five efforts, Recovery spin, Tempo cruise, Rolling hills, Mountain climb, and Free ride. These are general warm-up/main/cool-down power profiles, not personalized training prescriptions. Hills and mountain use ERG power rather than simulated routes.
-- Optional steady target. Auto provides a conservative preset and can lower it using a previous completed physical ride's average power. The rider can override or adjust it; Auto makes no measured-FTP claim.
+- Eight workouts include seven timed profiles and an open-ended Free ride. City sprints alternates short efforts with easier bends. Rolling hills and Mountain climb use ERG power. Terrain mode follows a separate grade profile.
+- Auto uses the last fully ridden physical ERG session for that preset. It remembers a reduced intensity and caps the suggestion at the preset default. Riders can set their own reference watts.
 - Large power, cadence, speed, and time readouts; a below/on/above-target gauge with text; interval profile, countdown, and next-step guidance. Live movement and on-target animation respect reduced motion.
 - Explicit control acquisition, acknowledged targets, Pause/Resume and End ride. Late commands cannot restart an ended ride. Disconnect/control loss interrupts the session; stale data, sleep, and sustained low cadence trigger a pause.
-- Last 30 rides, per-ride CSV, and a JSON backup export. Unfinished-ride checkpoints save every five seconds of recorded riding and on lifecycle/page-exit events. Recovery requires reconnecting and explicitly resuming; recorded time, workout, adjustment, samples, and measurements return paused.
+- Up to 100 rides, per-ride FIT and CSV, and a JSON backup export. Unfinished-ride checkpoints save every five seconds of recorded riding and on lifecycle/page-exit events. Recovery requires reconnecting and explicitly resuming; recorded time, workout, adjustment, samples, and measurements return paused.
 - Browser local storage behind the service boundary. No cookies or cloud are used, and simulator data stays visibly distinguished from physical rides.
 - Rebuilt Trainer Lab with shared UI tokens/components, richer telemetry and freshness indicators, power/cadence chart, capability/range inspection, manual controls, packet/command history, diagnostic exports, and an 80 W simulator-only test sequence.
 
@@ -23,7 +23,7 @@ Desktop is the current priority. Mobile-specific polish and phone trainer testin
 3. The combined app and library suites run under the strict hardening gates: formatting, typed lint, coverage, release checks, types, build, and packed-package verification.
 4. Desktop browser verification covered workout selection, start/adjust/pause/resume/end, feedback, history, and reload recovery. A fresh-page recovery stayed paused, then resumed with the recorded data preserved. All ride controls fit at 1366 × 768. Trainer Lab's 80 W simulator sequence, 95 W adjustment, and Stop completed with a clean console.
 5. Final read-only Codeflow assessment against clean baseline `a0bcf55e7109703a4357d36504dc96faff98a73a` found no material cleanup candidates. Missing analyzer inputs are recorded privately as unavailable. GitHub Pages is published over HTTPS; the hosted ride app and Lab load correctly and the simulator flow works. See [GITHUB_PAGES.md](./GITHUB_PAGES.md).
-6. The local app is available at `http://127.0.0.1:4173`. A physical KICKR CORE session remains the final compatibility/response check.
+6. Use the local URL printed by the development server. A physical KICKR CORE session remains the final compatibility/response check.
 
 ## Architecture and design contracts
 

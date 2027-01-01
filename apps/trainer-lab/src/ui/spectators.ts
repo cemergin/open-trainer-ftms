@@ -28,7 +28,7 @@ export const fans = prop(
     const wave = time * pace;
     for (const [i, shirt] of [pink, aqua, gold].entries()) {
       const bounce = Math.sin(wave + i * 2);
-      const fan = offset(p, (i - 1) * 13, -Math.max(0, bounce * 2));
+      const fan = offset(p, (i - 1) * 13, 0);
       person(fan, shirt, bounce);
       for (const side of [-1, 1]) {
         const lift = Math.sin(wave + side + i);
@@ -38,7 +38,9 @@ export const fans = prop(
     const sign = offset(p, 0, Math.sin(wave) * 1.4);
     sign(-12, -21, 24, 11, ink);
     sign(-11, -20, 22, 9, cream);
-    lettering(sign, "GO", -19, 1.4, ink);
+    // A small roadside joke for the fast lane.
+    if (effort?.sprint) lettering(sign, "NO FEES", -18, 0.73, ink);
+    else lettering(sign, effort?.onTarget ? "YES" : "GO", -19, 1.4, ink);
   },
   40,
   48,

@@ -65,14 +65,9 @@ const right = [
   "olive",
   "lavender",
 ] as const;
-export function decoration(
-  index: number,
-  side: number,
-  crowds: boolean,
-  hard: boolean,
-): Prop | undefined {
+export function decoration(index: number, side: number, hard: boolean): Prop | undefined {
   const at = index * 10 + 5 + side * 2;
-  if (crowds && cheeringAt(at, hard) && (index + side + 3) % 3 !== 0) return "fans";
+  if (cheeringAt(at, hard) && (index + side + 3) % 3 !== 0) return "fans";
   const items = side < 0 ? left : right;
   return items[index % items.length] ?? undefined;
 }
@@ -158,11 +153,12 @@ function drawProp(
 
 export function verge(ctx: Ctx, view: ValleyView, art: Art, frame: Frame, t: number): void {
   const start = Math.floor(view.meters / 10);
+  const hard = extraCrowds(frame);
   for (let i = start + 7; i >= start - 1; i--) {
     for (const side of [1, -1]) {
       const ahead = i * 10 + 5 + side * 2 - view.meters;
       if (ahead < -2 || ahead > 68) continue;
-      const kind = decoration(i, side, frame.crowds !== false, extraCrowds(frame));
+      const kind = decoration(i, side, hard);
       const { x, y, scale } = view.project(ahead);
       ctx.globalAlpha = Math.min(1, (68 - ahead) / 32);
       if (kind) item(ctx, art, kind, i * 5 + side + 5, side, x, y, scale, t);

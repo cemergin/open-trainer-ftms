@@ -26,7 +26,7 @@ export {
   rideStorageInfo,
   BACKUP_BYTE_LIMIT,
   type RideCheckpoint,
-} from "../storage";
+} from "./storage";
 
 export function createTrainerConnection(
   simulator: boolean,
@@ -223,4 +223,4 @@ export {
 
 export type { SensorSourceSnapshot, SensorMetricSource } from "./sensors";
 
-export { saveCrowds, loadCrowds, saveKit, loadKit, savePins, loadPins } from "./kit-storage";
+export { saveKit, loadKit, savePins, loadPins } from "./kit-storage";

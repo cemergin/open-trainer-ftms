@@ -202,7 +202,6 @@ export function roadside(
   city: City,
   time = 0,
   effort?: StreetEffort,
-  crowds = true,
   hard = false,
 ): void {
   const spacing = pairSpacing;
@@ -214,7 +213,7 @@ export function roadside(
     for (const side of [-1, 1]) {
       const at = index * spacing + spacing * 0.5 + side * 1.4;
       const ahead = at - view.meters;
-      const group = crowds && cheeringAt(at, hard);
+      const group = cheeringAt(at, hard);
       const item =
         streetProp(city, index, side) ?? (group ? fans : view.track.props(city, index, side));
       if (!item || ahead < -3.6 - (item.wall?.depth ?? 0)) continue;

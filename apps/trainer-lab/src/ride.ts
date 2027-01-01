@@ -49,6 +49,7 @@ export interface RideRecord {
   workKj: number;
   measuredSeconds?: number;
   completed: boolean;
+  openEnded?: boolean;
   samples: RideSample[];
   controlMode?: RideControlMode;
   routeId?: string;
@@ -162,6 +163,11 @@ export class Ride {
     if (this.status !== "ready" || this.busy)
       throw new Error("Only a new ride can restore a checkpoint.");
     const measuredSeconds = checkpointMeasuredSeconds(workout, record, this.simulator, adjustment);
+    if (
+      record.controlMode === "resistance" &&
+      !supportsMode(this.trainer.capabilities.current, "resistance")
+    )
+      throw new Error("This trainer cannot resume the saved resistance level.");
     const intensity = record.intensity ?? 100;
     const target =
       (record.controlMode ?? "erg") === "erg"
@@ -204,10 +210,11 @@ export class Ride {
     }
     this.controlMode = controlMode;
     this.routeId = controlMode === "terrain" ? findRoute(options.routeId).id : undefined;
-    this.resistance = resistanceTarget(
-      options.resistance ?? 5,
-      this.trainer.capabilities.current?.resistanceRange,
-    );
+    if (controlMode === "resistance")
+      this.resistance = resistanceTarget(
+        options.resistance ?? 5,
+        this.trainer.capabilities.current?.resistanceRange,
+      );
     this.workout = workout;
     this.startedAt = new Date().toISOString();
     this.status = "starting";
@@ -291,19 +298,14 @@ export class Ride {
               Math.max(1, this.trainer.capabilities.current?.resistanceRange?.increment ?? 1),
           this.trainer.capabilities.current?.resistanceRange,
         );
-      if (this.status === "paused") this.controlTarget = this.#desiredTarget();
-      else await this.#operate((epoch) => this.#sendTarget(epoch));
+      await this.#applyAdjustment();
       return;
     }
     const base = currentStep(this.workout, this.workoutElapsed).step.watts;
     const range = this.trainer.capabilities.current?.powerRange;
     const change = Math.sign(watts) * Math.max(Math.abs(watts), range?.increment ?? 1);
     this.adjustment = (trainerWatts(this.target + change, range) * 100) / this.intensity - base;
-    if (this.status === "paused") {
-      this.target = this.controlTarget = this.#desiredTarget();
-      return;
-    }
-    await this.#operate((epoch) => this.#sendTarget(epoch));
+    await this.#applyAdjustment();
   }
 
   async adjustIntensity(delta: number): Promise<void> {
@@ -324,8 +326,15 @@ export class Ride {
     );
     if (intensity === this.intensity) return;
     this.intensity = intensity;
+    await this.#applyAdjustment();
+  }
+
+  async #applyAdjustment(): Promise<void> {
+    const target = this.#desiredTarget();
+    if (target === this.controlTarget) return;
     if (this.status === "paused") {
-      this.target = this.controlTarget = this.#desiredTarget();
+      this.controlTarget = target;
+      this.target = this.controlMode === "erg" ? target : 0;
       return;
     }
     await this.#operate((epoch) => this.#sendTarget(epoch));
@@ -337,11 +346,7 @@ export class Ride {
       return;
     this.workoutElapsed += currentStep(this.workout, this.workoutElapsed).remaining;
     if (this.workoutElapsed >= this.workout.seconds) await this.finish();
-    else if (this.status === "riding") await this.#operate((epoch) => this.#sendTarget(epoch));
-    else {
-      this.controlTarget = this.#desiredTarget();
-      this.target = this.controlMode === "erg" ? this.controlTarget : 0;
-    }
+    else await this.#applyAdjustment();
   }
 
   extendInterval(seconds = 60): void {
@@ -436,6 +441,7 @@ export class Ride {
       averagePower: this.averagePower,
       workKj: this.workKj,
       measuredSeconds: this.#measuredSeconds,
+      ...(this.workout?.seconds === null ? { openEnded: true } : {}),
       completed:
         this.status === "finished" &&
         this.workout?.seconds !== null &&

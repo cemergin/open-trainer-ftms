@@ -40,19 +40,3 @@ export function savePins(ids: Set<number>): boolean {
     return false;
   }
 }
-
-const crowdsKey = "open-trainer:crowds:v1";
-export function loadCrowds(): boolean {
-  try {
-    return localStorage.getItem(crowdsKey) !== "off";
-  } catch {
-    return true;
-  }
-}
-export function saveCrowds(enabled: boolean): void {
-  try {
-    localStorage.setItem(crowdsKey, enabled ? "on" : "off");
-  } catch {
-    // The toggle still works for this tab if storage is unavailable.
-  }
-}

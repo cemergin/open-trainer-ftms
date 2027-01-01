@@ -56,6 +56,7 @@ const active = {
   target: 113,
   elapsed: 12,
   duration: 900,
+  distanceKm: 1.256,
   remaining: 80,
   referenceWatts: 110,
   autoPause: null,
@@ -79,6 +80,9 @@ it("keeps actual watts, target, intensity, speed and the valid integer range dis
   expect(get("ride-feedback").dataset.band).toBe("pocket");
   expect(get("elapsed").textContent).toBe("00:12");
   expect(get("remaining").textContent).toBe("01:20");
+  renderInstruments({ ...active, target: 0 });
+  expect(get("feedback-label").textContent).toBe("Zero-watt interval");
+  expect(get("ride-feedback").dataset.band).toBe("waiting");
   renderInstruments({ ...active, intensity: 150, telemetry: null, autoPause: 0 });
   expect(get("power-up").disabled).toBe(true);
   expect(get("power").textContent).toBe("—");
@@ -92,6 +96,7 @@ it("keeps actual watts, target, intensity, speed and the valid integer range dis
     telemetry: { timestamp: 14000, instantaneousPowerWatts: 0 },
   });
   expect(get("power-down").disabled).toBe(true);
+  expect(get("feedback-label").textContent).toBe("Ride paused");
   expect(get("power").textContent).toBe("0");
   expect(get("auto-pause").hidden).toBe(true);
 });
@@ -106,7 +111,8 @@ it.each(["resistance", "terrain"] as const)("removes ERG targets in %s mode", (c
     source: "external",
   });
   expect(get("target-detail").hidden).toBe(true);
-  expect(get("remaining-label").textContent).toBe("YOUR PACE");
+  expect(get("remaining-label").textContent).toBe("DISTANCE");
+  expect(get("remaining").textContent).toBe("1.26 km");
   expect(get("power-up").disabled).toBe(true);
   expect(get("power-down").disabled).toBe(true);
   expect(get("power-caption").textContent).toContain("external");

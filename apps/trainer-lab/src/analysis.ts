@@ -1,5 +1,14 @@
 import { inPocket } from "./effort";
 import type { RideRecord } from "./ride";
+// Upper bounds are inclusive. The final zone has no ceiling.
+export const zoneLimits = [55, 75, 90, 105, 120, 150] as const;
+
+export function zoneRange(index: number, ftp: number): string {
+  const previous = zoneLimits[index - 1],
+    upper = zoneLimits[index];
+  const low = previous === undefined ? 0 : Math.floor((ftp * previous) / 100) + 1;
+  return upper === undefined ? `${low}+ W` : `${low}–${Math.floor((ftp * upper) / 100)} W`;
+}
 export interface RideAnalysis {
   measuredSeconds: number;
   targetSeconds: number;
@@ -37,8 +46,8 @@ export function analyzeRide(record: RideRecord, ftp = 200): RideAnalysis {
       const watts = Math.max(0, sample.watts);
       result.measuredSeconds += delta;
       result.peakPower = Math.max(result.peakPower ?? 0, watts);
-      const zone = [0.55, 0.75, 0.9, 1.05, 1.2, 1.5].findIndex((limit) => watts / ftp <= limit);
-      const zoneIndex = zone === -1 ? 6 : zone;
+      const zone = zoneLimits.findIndex((limit) => watts * 100 <= ftp * limit);
+      const zoneIndex = zone === -1 ? zoneLimits.length : zone;
       result.zones[zoneIndex] = (result.zones[zoneIndex] ?? 0) + delta;
       if ((record.controlMode ?? "erg") === "erg" && sample.target > 0) {
         result.targetSeconds += delta;

@@ -1,4 +1,5 @@
 import type { RideRecord } from "../ride";
+import { rideOutcome } from "../ride-plan";
 import { formatTime } from "../workout";
 
 export function renderRideHistory(
@@ -44,7 +45,7 @@ export function renderRideHistory(
     duration.className = "history-metric";
     duration.textContent = formatTime(Math.floor(record.seconds));
     const status = document.createElement("small");
-    status.textContent = record.completed ? "Workout complete" : "Partial ride";
+    status.textContent = rideOutcome(record);
     duration.append(status);
     const power = document.createElement("span");
     power.className = "history-metric";

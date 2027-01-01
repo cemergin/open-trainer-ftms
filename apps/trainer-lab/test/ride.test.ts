@@ -789,7 +789,7 @@ describe("ride lifecycle against the FTMS simulator", () => {
     expect(ride.status).toBe("riding");
     await ride.finish();
     expect(trainer.activity.current).toBe("idle");
-    expect(ride.record().completed).toBe(false);
+    expect(ride.record()).toMatchObject({ completed: false, openEnded: true });
   });
   it("interrupts on disconnect, clears stale telemetry, and never restarts on reconnect", async () => {
     const { ride, tick, trainer } = await setup();

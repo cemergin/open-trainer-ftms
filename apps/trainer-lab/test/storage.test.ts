@@ -14,7 +14,7 @@ import {
   saveCheckpoint,
   saveRide,
   type RideCheckpoint,
-} from "../src/storage";
+} from "../src/services/storage";
 
 const KEY = "open-trainer:rides:v2";
 const LEGACY_KEY = "open-trainer:last-ride:v1";
@@ -50,6 +50,13 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("saved ride history", () => {
+  it("keeps open-ended rides distinct from unfinished workouts", () => {
+    expect(saveRide({ ...record, openEnded: true })).toBe(true);
+    expect(loadRide()?.openEnded).toBe(true);
+    stored.set(KEY, JSON.stringify([{ ...record, openEnded: "false" }]));
+    expect(listRides()).toEqual([]);
+  });
+
   it("round-trips measurements and upserts the same ride instead of duplicating autosaves", () => {
     expect(saveRide(record)).toBe(true);
     expect(loadRide()).toEqual(record);

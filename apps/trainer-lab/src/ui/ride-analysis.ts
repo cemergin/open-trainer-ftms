@@ -1,4 +1,4 @@
-import { analyzeRide } from "../analysis";
+import { analyzeRide, zoneRange } from "../analysis";
 import type { RideRecord } from "../ride";
 import { formatTime } from "../workout";
 import { byId } from "./dom";
@@ -25,7 +25,7 @@ export function showAnalysis(record: RideRecord, records: RideRecord[]): void {
   byId("analysis-ftp", HTMLInputElement).oninput = render;
   panel.open = true;
   render();
-  panel.scrollIntoView({ behavior: "smooth", block: "start" });
+  panel.scrollIntoView({ block: "start" });
 }
 function renderAnalysis(record: RideRecord, compare?: RideRecord): void {
   byId("analysis-title").textContent = `${record.simulator ? "Demo · " : ""}${record.name}`;
@@ -69,7 +69,7 @@ function renderAnalysis(record: RideRecord, compare?: RideRecord): void {
       const row = document.createElement("div");
       row.className = "zone-row";
       const label = document.createElement("span");
-      label.textContent = `Z${index + 1}`;
+      label.textContent = `Z${index + 1} · ${zoneRange(index, ftp.valueAsNumber)}`;
       const track = document.createElement("div");
       track.className = "zone-track";
       const bar = document.createElement("i");

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { analyzeRide } from "../src/analysis";
+import { analyzeRide, zoneRange } from "../src/analysis";
 import type { RideRecord, RideSample } from "../src/ride";
 
 function record(samples: RideSample[], overrides: Partial<RideRecord> = {}): RideRecord {
@@ -53,6 +53,9 @@ describe("ride analysis", () => {
   });
 
   it("uses FTP boundaries for all seven power zones", () => {
+    expect(zoneRange(0, 201)).toBe("0–110 W");
+    expect(zoneRange(1, 201)).toBe("111–150 W");
+    expect(zoneRange(6, 201)).toBe("302+ W");
     const analysis = analyzeRide(
       record(
         [110, 150, 180, 210, 240, 300, 301].map((watts, index) => sample(index + 1, watts, null)),
