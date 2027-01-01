@@ -1106,3 +1106,83 @@ body.riding .secondary-metrics .metric-label {
     display: none;
   }
 }
+
+#share-app {
+  display: flex;
+  width: auto;
+  min-width: 36px;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding-inline: var(--space-3);
+  color: var(--color-accent);
+  font-size: var(--text-small);
+  font-weight: var(--weight-semibold);
+}
+#share-app:hover {
+  background: var(--color-surface-raised);
+}
+#share-dialog {
+  width: min(440px, 94vw);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  color: var(--color-text);
+  border-radius: var(--radius-panel);
+  padding: var(--space-5);
+  font-size: var(--text-body);
+  line-height: 1.4;
+}
+#share-dialog::backdrop {
+  background: #100f14d9;
+}
+#share-dialog form,
+#share-dialog .summary-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+}
+#share-dialog img,
+#share-url {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-block: var(--space-4);
+  border-radius: var(--radius-control);
+}
+#share-url {
+  color: var(--color-text);
+  background: var(--color-surface-inset);
+  border: 1px solid var(--color-border);
+  padding: var(--space-3);
+}
+#share-dialog a,
+#share-status {
+  color: var(--color-accent);
+}
+#share-status:not(:empty) {
+  display: block;
+  margin-top: var(--space-3);
+}
+@media (max-width: 820px) {
+  #share-app span {
+    display: none;
+  }
+  #share-app {
+    padding: 0;
+  }
+  .header-right {
+    gap: var(--space-2);
+    white-space: nowrap;
+  }
+}
+@media (max-width: 660px) {
+  body.ended .header-right {
+    grid-column: 2;
+  }
+}
+@media (max-width: 405px) {
+  .brand-mark {
+    display: none;
+  }
+}

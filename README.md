@@ -131,7 +131,7 @@ Simulator tests and trace replay do not qualify physical hardware. The first KIC
 
 ## Share and contribute
 
-- **Riders** can share the [rider guide](https://cemergin.github.io/open-trainer-ftms/guide.html) or a city link like [Tokyo](https://cemergin.github.io/open-trainer-ftms/?city=Tokyo). A link carries no ride history.
+- **Riders** can use **Share** in the header to send the public app link or copy it when system sharing is unavailable. You can also share the [rider guide](https://cemergin.github.io/open-trainer-ftms/guide.html) or a city link like [Tokyo](https://cemergin.github.io/open-trainer-ftms/?city=Tokyo). A link carries no ride history.
 - **Testers** can [report a bug or trainer compatibility](https://github.com/cemergin/open-trainer-ftms/issues/new/choose). Remove device identifiers and personal data first. Report security issues [privately](./SECURITY.md).
 - **Contributors** can start with the [developer setup](./CONTRIBUTING.md), [architecture](./ARCHITECTURE.md) and [design system](./DESIGN.md). The project is [MIT licensed](./LICENSE).
 

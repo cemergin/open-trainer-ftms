@@ -137,6 +137,18 @@ function downloadBlob(blob: Blob, filename: string): void {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+/** A dismissed share sheet is a completed interaction. Only failures need a fallback. */
+export async function shareLink(url: string): Promise<boolean> {
+  const browser: Partial<Navigator> = navigator;
+  if (!browser.share) return false;
+  try {
+    await browser.share({ title: "Open Trainer", url });
+    return true;
+  } catch (error) {
+    return error instanceof DOMException && error.name === "AbortError";
+  }
+}
+
 export async function copyText(content: string): Promise<void> {
   const browser: Partial<Navigator> = navigator;
   if (!browser.clipboard) throw new Error("Clipboard is unavailable. Use Download instead.");

@@ -240,3 +240,33 @@ test("sharing uses the public card and a fixed invite with a clipboard fallback"
   const response = await page.request.get("guide/rider-guide.pdf");
   expect((await response.body()).subarray(0, 5).toString()).toBe("%PDF-");
 });
+
+test("the main Share button opens a public link fallback and leaves the workout running", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "share", { value: undefined });
+    Object.defineProperty(navigator, "clipboard", { value: undefined });
+  });
+  await page.goto("./?city=London&private=test");
+  await page.locator("#connect-simulator").click();
+  await page.locator("#start").click();
+  await expect(page.locator("#ride-state")).toHaveText("● RIDING");
+  const share = page.getByRole("button", { name: "Share Open Trainer" });
+  await share.click();
+  const modal = page.getByRole("dialog", { name: "Share Open Trainer" });
+  await expect(modal).toBeVisible();
+  await expect.poll(() => modal.locator("img").evaluate((img) => img.naturalWidth)).toBe(1200);
+  const link = modal.getByLabel("Public link");
+  await expect(link).toHaveValue("https://cemergin.github.io/open-trainer-ftms/");
+  await modal.getByRole("button", { name: "Copy link" }).click();
+  await expect(link).toBeFocused();
+  await expect(modal.getByRole("status")).toContainText("Copy command");
+  await page.keyboard.press("Escape");
+  await expect(modal).toBeHidden();
+  await expect(page.locator("#ride-state")).toHaveText("● RIDING");
+  await share.click();
+  await page.keyboard.press("Escape");
+  await expect(modal).toBeHidden();
+  await expect(page.locator("#ride-state")).toHaveText("● RIDING");
+});

@@ -1,5 +1,6 @@
 import { EffortGrace } from "./effort";
 import { referenceFor, projectedDuration } from "./ride-plan";
+import { mountShare } from "./ui/share";
 import { mountRecap, summaryCopy } from "./ui/recap";
 import { mountTrainingTools } from "./training-tools";
 import { supportsMode, usablePowerRange, type RideControlMode } from "./ride-control";
@@ -60,6 +61,7 @@ const ui = {
   summary: byId("summary"),
   newRide: byId("new-ride", HTMLButtonElement),
 };
+mountShare();
 mountWorkoutPicker(ui.options);
 let historyRecords = listRides();
 let recovery = loadCheckpoint();
@@ -804,7 +806,7 @@ document.addEventListener("keydown", (event) => {
     currentRide?.status === "riding" &&
     !(
       event.target instanceof HTMLElement &&
-      event.target.closest("input,select,textarea,[contenteditable]")
+      event.target.closest("dialog,input,select,textarea,[contenteditable]")
     ) &&
     !document.fullscreenElement &&
     !event.repeat

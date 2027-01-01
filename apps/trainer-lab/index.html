@@ -8,7 +8,7 @@
       name="description"
       content="Ride through 20 cities on your indoor trainer. Pick a workout or try the free demo in your browser. No account required."
     />
-    <link rel="canonical" href="https://cemergin.github.io/open-trainer-ftms/" />
+    <link id="public-site" rel="canonical" href="https://cemergin.github.io/open-trainer-ftms/" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Open Trainer" />
     <meta property="og:url" content="https://cemergin.github.io/open-trainer-ftms/" />
@@ -74,6 +74,28 @@
           </button>
         </div>
         <div class="header-right">
+          <button
+            type="button"
+            class="icon-button"
+            id="share-app"
+            aria-label="Share Open Trainer"
+            title="Share Open Trainer"
+          >
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M12 15V3m-5 5 5-5 5 5 M5 12H3v9h18v-9h-2" />
+            </svg>
+            <span>Share</span>
+          </button>
           <a id="lab-link" href="./lab.html">Trainer Lab ↗</a>
           <button
             id="fullscreen"
@@ -645,6 +667,26 @@
         ><a href="./guide.html#share" target="_blank" rel="noopener">Share Open Trainer ↗</a>
       </footer>
     </div>
+    <dialog id="share-dialog" aria-labelledby="share-heading">
+      <form method="dialog">
+        <h2 id="share-heading">Share Open Trainer</h2>
+        <button class="icon-button" aria-label="Close sharing" autofocus>×</button>
+      </form>
+      <img
+        loading="lazy"
+        src="./share/preview.png"
+        alt="Ride without subscriptions. Tokyo arcade circuit."
+        width="1200"
+        height="630"
+      />
+      <p>Sharing is caring. This link opens the app without your ride data.</p>
+      <input id="share-url" aria-label="Public link" readonly />
+      <div class="summary-actions">
+        <button class="button primary" id="copy-link" type="button">Copy link</button>
+        <a href="./guide.html#share" target="_blank" rel="noopener">Invite &amp; posters ↗</a>
+      </div>
+      <span id="share-status" role="status"></span>
+    </dialog>
     <dialog id="kit-editor" aria-labelledby="kit-heading">
       <form id="kit-form">
         <header>
