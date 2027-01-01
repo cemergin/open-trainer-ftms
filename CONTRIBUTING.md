@@ -33,21 +33,21 @@ npm run build
 npm run test:e2e
 ```
 
-The browser suite serves the built app at the Pages subpath on port 4197. Each test uses an isolated browser context and simulator data. Rebuild after editing the app. On failure, inspect the screenshot and open a trace with `npx playwright show-trace path/to/trace.zip`. CI retains browser failure artifacts and coverage reports for seven days. Physical trainer evidence still requires the [hardware validation procedure](./HARDWARE_VALIDATION.md).
+The browser suite serves the built app on port 4197 at the Pages subpath by default or at the root with `OPENTRAINER_DOMAIN=opentrainer.me`. Each test uses an isolated browser context and simulator data. Rebuild after editing the app. On failure, inspect the screenshot and open a trace with `npx playwright show-trace path/to/trace.zip`. CI retains browser failure artifacts and coverage reports for seven days. Physical trainer evidence still requires the [hardware validation procedure](./HARDWARE_VALIDATION.md).
 
 ## Where to make changes
 
-| Area                                 | Start here                                                                                                     |
-| ------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
-| Workout timing, control and recovery | `apps/trainer-lab/src/ride.ts`, `ride-control.ts`, `services/storage.ts`                                       |
-| Bluetooth and simulator              | `packages/ftms/src` and the package tests                                                                      |
-| Dashboard, rider and city art        | `apps/trainer-lab/src/ui` and [visual review](https://cemergin.github.io/open-trainer-ftms/visual-review.html) |
-| Illustrated manual                   | `apps/trainer-lab/guide.html`, `src/guide.css` and `public/guide` within the app                               |
-| Browser tests and deployment         | `e2e/trainer.spec.mjs`, `playwright.config.mjs`, [Pages deployment](./GITHUB_PAGES.md)                         |
+| Area                                 | Start here                                                                               |
+| ------------------------------------ | ---------------------------------------------------------------------------------------- |
+| Workout timing, control and recovery | `apps/trainer-lab/src/ride.ts`, `ride-control.ts`, `services/storage.ts`                 |
+| Bluetooth and simulator              | `packages/ftms/src` and the package tests                                                |
+| Dashboard, rider and city art        | `apps/trainer-lab/src/ui` and [visual review](https://opentrainer.me/visual-review.html) |
+| Illustrated manual                   | `apps/trainer-lab/guide.html`, `src/guide.css` and `public/guide` within the app         |
+| Browser tests and deployment         | `e2e/trainer.spec.mjs`, `playwright.config.mjs`, [Pages deployment](./GITHUB_PAGES.md)   |
 
 The city regression test compares the Cheering section for each city with a 16 × 9 reference in `e2e/scene-colors.json`. When artwork intentionally changes, review the full scene first. Use the same high-quality canvas downsampling as the test, then replace only the affected city’s value with the base64 PNG data from `sample` after its comma. Rerun all 20 comparisons. The small images detect broad changes to color and layout, while fine details still need visual review.
 
-For documentation screenshots, use a fresh browser profile and the simulator. Set a 1440 × 960 viewport, choose Tokyo, City surges, 20 minutes and Spicy mix 1. Use the demo heart rate sensor. For live screenshots only, skip the simulator warm-up to reach the first straight, then capture Dashboard on the first bend. Check images for personal information. Open `guide.html` locally and check the print preview before sharing. When the guide changes, print the published URL to an A4 PDF with default margins and browser headers off. Replace `public/guide/rider-guide.pdf` in the app. Check every page and make sure links resolve to the public site. The [sharing panel](https://cemergin.github.io/open-trainer-ftms/guide.html#share) uses a 1200 × 630 gameplay card and an illustrated poster. Forks deploying elsewhere should update absolute preview URLs and the invitation in `index.html` and `guide.html`.
+For documentation screenshots, use a fresh browser profile and the simulator. Set a 1440 × 960 viewport, choose Tokyo, City surges, 20 minutes and Spicy mix 1. Use the demo heart rate sensor. For live screenshots only, skip the simulator warm-up to reach the first straight, then capture Dashboard on the first bend. Check images for personal information. Open `guide.html` locally and check the print preview before sharing. When the guide changes, print the published URL to an A4 PDF with default margins and browser headers off. Replace `public/guide/rider-guide.pdf` in the app. Check every page and make sure links resolve to the public site. The [sharing panel](https://opentrainer.me/guide.html#share) uses a 1200 × 630 gameplay card and an illustrated poster. Forks deploying elsewhere should update absolute preview URLs and the invitation in `index.html` and `guide.html`.
 
 ## Pull requests
 

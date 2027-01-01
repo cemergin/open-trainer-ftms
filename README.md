@@ -4,15 +4,15 @@
 
 Ride indoor workouts on your own smart trainer, race through 20 cities, and keep your history in your browser. Open Trainer is free and open source. No account, subscription or install required.
 
-**[Try a ride](https://cemergin.github.io/open-trainer-ftms/)** · **[Illustrated rider guide](https://cemergin.github.io/open-trainer-ftms/guide.html)** · [PDF manual](https://cemergin.github.io/open-trainer-ftms/guide/rider-guide.pdf) · [Share with a friend](https://cemergin.github.io/open-trainer-ftms/guide.html#share) · [Trainer Lab](https://cemergin.github.io/open-trainer-ftms/lab.html) · [FTMS library](./packages/ftms/README.md)
+**[Try a ride](https://opentrainer.me/)** · **[Illustrated rider guide](https://opentrainer.me/guide.html)** · [PDF manual](https://opentrainer.me/guide/rider-guide.pdf) · [Share with a friend](https://opentrainer.me/guide.html#share) · [Trainer Lab](https://opentrainer.me/lab.html) · [FTMS library](./packages/ftms/README.md)
 
-[![A simulated Tokyo ride with live power, cadence, heart rate and the next interval](./apps/trainer-lab/public/guide/arcade.png)](https://cemergin.github.io/open-trainer-ftms/?city=Tokyo)
+[![A simulated Tokyo ride with live power, cadence, heart rate and the next interval](./apps/trainer-lab/public/guide/arcade.png)](https://opentrainer.me/?city=Tokyo)
 
 **Start with Try a demo.** It works without hardware. For a real ride, use desktop Chrome or Edge and a Bluetooth FTMS trainer. Physical qualification is pending, including KICKR CORE. See the [compatibility record](./hardware/compatibility.json).
 
 ## Your first ride
 
-1. Open the [ride app](https://cemergin.github.io/open-trainer-ftms/) in desktop Chrome or Edge.
+1. Open the [ride app](https://opentrainer.me/) in desktop Chrome or Edge.
 2. Choose **Try a demo**, or power on your trainer, close other apps using it, and choose **Connect trainer**. Pairing requires your button click and browser permission.
 3. Pick a workout and duration. Leave **Reference power** on **Auto**, or choose a comfortable starting watt value.
 4. Preview the profile, start pedaling, and press **Start ride**. Adjust **Workout intensity** with the large −/+ buttons as you go.
@@ -25,9 +25,9 @@ For a physical trainer, use HTTPS or localhost and a device that advertises Blue
 **Arcade** opens a pixel bike race. **Dashboard** shows the workout without the game. Switch views during a ride without pausing or changing the trainer target. Try **City surges** with Spice on for short pushes and recovery bends. A 30-minute City surges ride has 6 Mild, 10 Spicy or 15 Hot pushes.
 
 - With power and no cadence reading, the rider animates at an illustrative pace. Recorded cadence stays blank. A measured zero stops the legs.
-- Watch for local jokes, subscription spoofs and a breakaway paywall as you ride. Arcade mixes these surprises into the regular scenery automatically. Sprint to race a pigeon, pedal to set the busker’s tempo or hold your target to make the office worker cheer. These animations leave trainer resistance and scoring alone. [Preview the encounters](https://cemergin.github.io/open-trainer-ftms/visual-review.html#satire).
+- Watch for local jokes, subscription spoofs and a breakaway paywall as you ride. Arcade mixes these surprises into the regular scenery automatically. Sprint to race a pigeon, pedal to set the busker’s tempo or hold your target to make the office worker cheer. These animations leave trainer resistance and scoring alone. [Preview the encounters](https://opentrainer.me/visual-review.html#satire).
 - In Arcade, open **Edit rider** before starting. Choose your riding stance, art style, jersey, shorts, helmet, frame, skin tone and race number (01–99). **Save rider** keeps the kit in this browser, separate from ride backups. Pedal to follow the racing line and collect diamonds hands-free. World tour changes scenery each virtual kilometre across 20 cities. The tour visits Miami, Tokyo, Istanbul, New York, Los Angeles, Amsterdam, Athens, Bangkok, Paris, London, Hong Kong, Shanghai, Moscow, Sydney, Rio de Janeiro, Singapore, San Francisco, Cairo, Ciudad de México and Nevşehir. Pick a single skyline to keep it through the ride. A lime ring marks your bike on the road. The map shows your lime dot and five rivals. The angled chase view keeps your race number visible as you pedal.
-- Choose **Cinematic → [Nevşehir](https://cemergin.github.io/open-trainer-ftms/?city=Nev%C5%9Fehir)** for a sunrise ride through Cappadocia. [Explore the roadside market](https://cemergin.github.io/open-trainer-ftms/visual-review.html?city=Nev%C5%9Fehir#nevsehir) to see kilims, pottery, a steaming tea cart and a nazar tree. This imagined course combines generated scenery with a moving road, articulated legs and wheels. It uses your colors and bib with a fixed chase pose. The other 19 cities retain their pixel art and rider styles.
+- Choose **Cinematic → [Nevşehir](https://opentrainer.me/?city=Nev%C5%9Fehir)** for a sunrise ride through Cappadocia. [Explore the roadside market](https://opentrainer.me/visual-review.html?city=Nev%C5%9Fehir#nevsehir) to see kilims, pottery, a steaming tea cart and a nazar tree. This imagined course combines generated scenery with a moving road, articulated legs and wheels. It uses your colors and bib with a fixed chase pose. The other 19 cities retain their pixel art and rider styles.
 - Spectators cheer automatically on all 20 courses. Look for them along the route and near the lap line. Hard ERG intervals, grades of 3% or more and sprints draw bigger crowds. In the pixel cities, watch the signs when you sprint. Scenery never sends trainer commands.
 - Race five virtual riders around 1 km laps. Earn one point per metre and 50 per gold diamond collected while pedaling. In ERG, every 10 consecutive seconds in the power pocket earns 100 more. After 10 seconds, hold the target for a 20% virtual speed boost. After a target change greater than 10%, you have five seconds to settle without losing the streak while pedaling with power. Maintain cadence within 5 rpm of the start of your in-pocket streak for 25 additional points every ten seconds. In Resistance and Terrain, steady cadence earns the boost and 100 points every ten seconds. When cadence is unavailable the game uses positive power to detect pedaling.
 - ERG game speed scales to the current target and tops out at 21.6 km/h before bonuses. Going over target adds no speed. Missing power falls back to capped trainer speed. Other modes use trainer speed or an estimate from power and pace the pack to your unboosted progress. Game bonuses never change trainer commands or recorded workout distance.
@@ -115,17 +115,17 @@ Clearing browser data removes local records. Download backups to keep them or mo
 
 ## Arcade visual review
 
-[Ride through Ciudad de México](https://cemergin.github.io/open-trainer-ftms/visual-review.html?city=Ciudad%20de%20M%C3%A9xico&moment=Street%20satire) to preview the palace, the Ángel and the luchador. [Inspect the jacaranda, Metro sign and taco stand](https://cemergin.github.io/open-trainer-ftms/visual-review.html#cdmx) at a larger scale.
+[Ride through Ciudad de México](https://opentrainer.me/visual-review.html?city=Ciudad%20de%20M%C3%A9xico&moment=Street%20satire) to preview the palace, the Ángel and the luchador. [Inspect the jacaranda, Metro sign and taco stand](https://opentrainer.me/visual-review.html#cdmx) at a larger scale.
 
-[Browse 51 riders](https://cemergin.github.io/open-trainer-ftms/visual-review.html#riders) to try ten riding stances in Anime, Arcade, Cartoon, Manga and Neon, plus [Alpine Glow](https://cemergin.github.io/open-trainer-ftms/visual-review.html#alpine). Select **Compare #51** in the style menu to see its Climber stance, wider Tour shoulders and neon highlights alongside the original riders. Star a few, open **Favorites** and press **Play** to compare them at the same cadence. Drag **Pedal** to inspect a single frame. **Use** saves the selection in this browser. In the Arcade kit editor, confirm changes with **Save rider**.
+[Browse 51 riders](https://opentrainer.me/visual-review.html#riders) to try ten riding stances in Anime, Arcade, Cartoon, Manga and Neon, plus [Alpine Glow](https://opentrainer.me/visual-review.html#alpine). Select **Compare #51** in the style menu to see its Climber stance, wider Tour shoulders and neon highlights alongside the original riders. Star a few, open **Favorites** and press **Play** to compare them at the same cadence. Drag **Pedal** to inspect a single frame. **Use** saves the selection in this browser. In the Arcade kit editor, confirm changes with **Save rider**.
 
-[Open the visual evaluator](https://cemergin.github.io/open-trainer-ftms/visual-review.html) to replay eleven moments across 20 cities, compare pedal positions and measure drawing time. Rate the six criteria and export a review before switching scenes. See [the comparison procedure](./DESIGN.md#visual-review-loop). **Run 4 scenes · 20 s** plays the pack start, corner exit, roadside shadows and cheering section, reports timing for each, then restores your selected moment. The evaluator uses your local rider and scripted motion. It never connects to a trainer.
+[Open the visual evaluator](https://opentrainer.me/visual-review.html) to replay eleven moments across 20 cities, compare pedal positions and measure drawing time. Rate the six criteria and export a review before switching scenes. See [the comparison procedure](./DESIGN.md#visual-review-loop). **Run 4 scenes · 20 s** plays the pack start, corner exit, roadside shadows and cheering section, reports timing for each, then restores your selected moment. The evaluator uses your local rider and scripted motion. It never connects to a trainer.
 
 ## Trainer Lab
 
-[Run capability checks](https://cemergin.github.io/open-trainer-ftms/lab.html#checks) after ending your ride and disconnecting. Choose **Use simulator → Checks → Run checks** for a rehearsal. For hardware, secure the bike, leave it unoccupied and stationary and review the proposed low targets before confirming. The sequence checks supported targets, activity commands and fresh telemetry, then attempts Stop. Acknowledgments cannot verify physical resistance or release. **Copy report** omits device names and sensor values. See the [walkthrough](https://cemergin.github.io/open-trainer-ftms/guide.html#checks).
+[Run capability checks](https://opentrainer.me/lab.html#checks) after ending your ride and disconnecting. Choose **Use simulator → Checks → Run checks** for a rehearsal. For hardware, secure the bike, leave it unoccupied and stationary and review the proposed low targets before confirming. The sequence checks supported targets, activity commands and fresh telemetry, then attempts Stop. Acknowledgments cannot verify physical resistance or release. **Copy report** omits device names and sensor values. See the [walkthrough](https://opentrainer.me/guide.html#checks).
 
-[Open Trainer Lab](https://cemergin.github.io/open-trainer-ftms/lab.html) for diagnostics and development. Use the section shortcuts and sticky Stop control during a test. Freeze the chart to inspect a trace while packet collection continues. The command panel separates queue time from transport latency.
+[Open Trainer Lab](https://opentrainer.me/lab.html) for diagnostics and development. Use the section shortcuts and sticky Stop control during a test. Freeze the chart to inspect a trace while packet collection continues. The command panel separates queue time from transport latency.
 
 - Inspect capabilities, supported ranges, decoded telemetry, recent charts, machine-status packets, and command timing.
 - Exercise individual trainer controls and download snapshots or session logs.
@@ -137,7 +137,7 @@ Simulator tests and trace replay do not qualify physical hardware. The first KIC
 
 ## Share and contribute
 
-- **Riders** can use **Share** in the header to send the public app link or copy it when system sharing is unavailable. You can also share the [rider guide](https://cemergin.github.io/open-trainer-ftms/guide.html) or a city link like [Tokyo](https://cemergin.github.io/open-trainer-ftms/?city=Tokyo). A link carries no ride history.
+- **Riders** can use **Share** in the header to send the public app link or copy it when system sharing is unavailable. You can also share the [rider guide](https://opentrainer.me/guide.html) or a city link like [Tokyo](https://opentrainer.me/?city=Tokyo). A link carries no ride history.
 - **Testers** can [report a bug or trainer compatibility](https://github.com/cemergin/open-trainer-ftms/issues/new/choose). Remove device identifiers and personal data first. Report security issues [privately](./SECURITY.md).
 - **Contributors** can start with the [developer setup](./CONTRIBUTING.md), [architecture](./ARCHITECTURE.md) and [design system](./DESIGN.md). The project is [MIT licensed](./LICENSE).
 
@@ -179,7 +179,7 @@ See the [package README](./packages/ftms/README.md) for API examples, [ARCHITECT
 
 ## Publish the app for free
 
-After CI passes on `main`, GitHub Actions deploys the same production build tested in Chromium to [GitHub Pages](https://cemergin.github.io/open-trainer-ftms/). See [GITHUB_PAGES.md](./GITHUB_PAGES.md) for deployment checks, local reproduction and rollback.
+After CI passes on `main`, GitHub Actions deploys the same production build tested in Chromium to [GitHub Pages](https://opentrainer.me/). See [GITHUB_PAGES.md](./GITHUB_PAGES.md) for deployment checks, local reproduction and rollback.
 
 <details>
 <summary>Maintainers · npm releases, versioning and hardware checks</summary>

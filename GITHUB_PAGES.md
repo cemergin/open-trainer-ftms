@@ -1,12 +1,12 @@
 # GitHub Pages
 
-The public site includes the [ride app](https://cemergin.github.io/open-trainer-ftms/), [Trainer Lab](https://cemergin.github.io/open-trainer-ftms/lab.html) and [visual review](https://cemergin.github.io/open-trainer-ftms/visual-review.html).
+The public site includes the [ride app](https://opentrainer.me/), [Trainer Lab](https://opentrainer.me/lab.html) and [visual review](https://opentrainer.me/visual-review.html).
 
 ## Release flow
 
-1. [CI](./.github/workflows/ci.yml) builds the site on Node 22 and 24. The required Node 22 job runs Chromium against the production files under the project subpath.
+1. [CI](./.github/workflows/ci.yml) builds the site on Node 22 and 24. The required Node 22 job runs Chromium against the production files at the configured site path.
 2. On pushes to `main` and manual CI runs on `main` in this repository, that job uploads the tested directory as the Pages artifact. Pull requests can run browser tests without deployment credentials.
-3. The Pages job waits for both builds, the Node 20 consumer check, package verification, coverage, lint, release tests and audit. Only this job has Pages and identity token write permissions. It checks the current tip of `main` before publishing and verifies [revision.txt](https://cemergin.github.io/open-trainer-ftms/revision.txt) afterwards.
+3. The Pages job waits for both builds, the Node 20 consumer check, package verification, coverage, lint, release tests and audit. Only this job has Pages and identity token write permissions. It checks the current tip of `main` before publishing and verifies [revision.txt](https://opentrainer.me/revision.txt) afterwards.
 4. Check [Actions](https://github.com/cemergin/open-trainer-ftms/actions/workflows/ci.yml) for failures. A failed verification leaves the previous site in place. A revision mismatch after publication requires checking the live site and deployment logs.
 
 ## Reproduce and recover
@@ -19,7 +19,7 @@ The Pages source is **GitHub Actions**. The `github-pages` environment allows de
 
 Publishing the FTMS package to npm remains a separate manual workflow.
 
-## Switching to opentrainer.me
+## Custom domain and ride backups
 
 Before redirecting the old origin, finish any open ride and export **Past rides → Export ride backup**. Export favorite workouts separately. Reimport rides under **Past rides → Manage local ride data → Merge ride backup** on the new origin. Browser permissions, rider settings and recovery checkpoints stay on the original origin.
 
