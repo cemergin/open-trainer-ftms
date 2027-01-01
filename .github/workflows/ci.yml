@@ -16,7 +16,8 @@ on:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # Keep an in-flight publication intact. Only the newest queued main build runs next.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 permissions:
   contents: read
@@ -55,6 +56,31 @@ jobs:
       - name: Build workspace
         run: npm run build
 
+      - name: Install test Chromium
+        if: matrix.node-version == 22
+        run: npx --no-install playwright install --with-deps --only-shell chromium
+
+      - name: Exercise production site under the Pages subpath
+        if: matrix.node-version == 22
+        run: |
+          echo "$GITHUB_SHA" > apps/trainer-lab/dist/revision.txt
+          npm run test:e2e
+
+      - name: Save browser failure traces
+        if: failure() && matrix.node-version == 22
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: browser-failures
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Stage the tested site
+        if: matrix.node-version == 22 && github.ref == 'refs/heads/main' && github.repository == 'cemergin/open-trainer-ftms'
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: apps/trainer-lab/dist
+
   quality:
     name: Lint, format, coverage, and audit
     runs-on: ubuntu-latest
@@ -90,8 +116,18 @@ jobs:
       - name: Run coverage gates
         run: npm run test:coverage
 
-      - name: Test Trainer Lab qualification reports
-        run: npm run test:lab
+      - name: Check ride app and Trainer Lab coverage
+        run: npm run test:lab:coverage
+
+      - name: Save coverage reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage
+          path: |
+            packages/ftms/coverage/
+            apps/trainer-lab/coverage/
+          retention-days: 7
 
       - name: Test release gates
         run: npm run test:release-gate
@@ -151,3 +187,49 @@ jobs:
 
       - name: Verify packed package
         run: npm run verify:package
+
+  pages:
+    name: Deploy verified site to GitHub Pages
+    needs: [verify, quality, runtime-node20, package]
+    if: >-
+      github.repository == 'cemergin/open-trainer-ftms' &&
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Guard against redeploying a superseded commit
+        id: revision
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          head=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          if [[ "$head" == "$GITHUB_SHA" ]]; then
+            echo "current=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Skipping outdated deployment. Current main is $head."
+          fi
+      - name: Publish the Chromium-tested artifact
+        if: steps.revision.outputs.current == 'true'
+        id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+      - name: Verify the live revision
+        if: steps.revision.outputs.current == 'true'
+        env:
+          SITE: ${{ steps.deploy.outputs.page_url }}
+        run: |
+          for attempt in {1..12}; do
+            if curl --fail --silent --show-error --max-time 10 "${SITE%/}/revision.txt?$GITHUB_SHA" | grep -Fxq "$GITHUB_SHA"; then
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::Published revision did not match $GITHUB_SHA"
+          exit 1

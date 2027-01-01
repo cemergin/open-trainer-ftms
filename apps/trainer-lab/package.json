@@ -7,7 +7,8 @@
     "test": "vitest run",
     "build": "vite build",
     "dev": "vite",
-    "typecheck": "node ../../node_modules/typescript-build/bin/tsc -p tsconfig.json --noEmit"
+    "typecheck": "node ../../node_modules/typescript-build/bin/tsc -p tsconfig.json --noEmit",
+    "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
     "@fontsource-variable/archivo": "6.0.2",

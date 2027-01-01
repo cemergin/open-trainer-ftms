@@ -3,3 +3,6 @@
 node_modules
 package-lock.json
 .vitest/
+
+test-results
+playwright-report

@@ -6,14 +6,16 @@ The repository separates software readiness from physical-hardware qualification
 
 - Strict TypeScript and type-aware ESLint.
 - Prettier formatting with a zero-diff check.
-- 95% statement, line, and function coverage; 80% branch coverage.
+- FTMS library coverage of at least 95% for statements, lines and functions and 80% for branches.
+- App coverage of at least 87% for statements and lines, 77% for functions and 82% for branches, plus per-file checks for critical paths.
+- Chromium tests of the production site before automated GitHub Pages deployment.
 - Node 22 and 24 build verification, plus an installed-package runtime check on Node 20.
 - Clean `npm ci`, complete dependency-graph audit, package build, consumer compilation, `publint`, Are the Types Wrong, clean tarball installation, and runtime import smoke tests.
 - Pull requests that change the publishable package must include a Changeset; dependency installation in automation disables lifecycle scripts.
 - Immutable commit SHAs for GitHub Actions, dependency review, and Dependabot configuration.
 - Changesets-managed versions and a manual OIDC/provenance publish workflow.
 
-Run the same pipeline locally with `npm run verify`.
+Run `npm run verify` and the [Chromium checks](./CONTRIBUTING.md#test-the-desktop-app) locally. CI also audits dependencies and tests multiple Node versions.
 
 ## Repository controls
 

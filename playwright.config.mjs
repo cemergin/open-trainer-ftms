@@ -1,0 +1,19 @@
+import { defineConfig } from "@playwright/test";
+
+const baseURL = "http://127.0.0.1:4197/open-trainer-ftms/";
+
+export default defineConfig({
+  testDir: "./e2e",
+  forbidOnly: Boolean(process.env.CI),
+  reporter: process.env.CI ? "github" : "list",
+  use: {
+    baseURL,
+    viewport: { width: 1366, height: 768 },
+    trace: "retain-on-failure",
+    screenshot: "only-on-failure",
+  },
+  webServer: {
+    command: "vite preview apps/trainer-lab --base /open-trainer-ftms/ --port 4197 --strictPort",
+    url: baseURL,
+  },
+});

@@ -21,6 +21,20 @@ npm run verify
 
 Use `npm run dev` and the simulator for normal Trainer Lab development. Physical-trainer tests must begin at low resistance on an unoccupied bike, with another trainer application fully disconnected.
 
+## Test the desktop app
+
+Run `npm run test:lab:coverage` after building the library. The suite mounts the real ride and Lab HTML in jsdom with simulated FTMS devices. It reports on all app source files, including unimported ones. The [Vitest configuration](./apps/trainer-lab/vitest.config.ts) also checks individual ride, storage and entry point files so graphics coverage cannot mask a control regression.
+
+Run these commands from the root for the separate Chromium gate. On a clean Linux runner add `--with-deps` to the install command.
+
+```sh
+npx playwright install --only-shell chromium
+npm run build
+npm run test:e2e
+```
+
+The browser suite serves the built app at the Pages subpath on port 4197. Each test uses an isolated browser context and simulator data. Rebuild after editing the app. On failure, inspect the screenshot and open a trace with `npx playwright show-trace path/to/trace.zip`. CI retains browser failure artifacts and coverage reports for seven days. Physical trainer evidence still requires the [hardware validation procedure](./HARDWARE_VALIDATION.md).
+
 ## Pull requests
 
 Keep protocol parsing, trainer semantics, transports, and UI concerns in their existing boundaries. Add or update tests before changing observable library behavior. Avoid model-name conditionals when a capability check or compatibility profile can express the behavior.

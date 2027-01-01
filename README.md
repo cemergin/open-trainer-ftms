@@ -144,7 +144,7 @@ Open the URL printed by Vite: by default, [the ride app](http://127.0.0.1:4173/)
 npm run verify
 ```
 
-Verification runs formatting, strict typed lint, library coverage checks, app and release-gate tests, type checking, production builds, and a clean packed-package consumer. Library coverage gates require 95% statements, lines, and functions, and 80% branches. See [CONTRIBUTING.md](./CONTRIBUTING.md) for the workflow and toolchain details.
+Verification runs formatting, strict typed lint, library and app coverage checks, release-gate tests, type checking, production builds, and a clean packed-package consumer. Library coverage gates require 95% statements, lines, and functions, and 80% branches. See [CONTRIBUTING.md](./CONTRIBUTING.md) for the workflow and toolchain details.
 
 ## Package and app architecture
 
@@ -165,14 +165,7 @@ See the [package README](./packages/ftms/README.md) for API examples, [ARCHITECT
 
 ## Publish the app for free
 
-The live app is hosted over HTTPS on GitHub Pages. **Merging into `main` does not automatically publish the site.** From a clean, committed checkout, use the publishing script:
-
-```sh
-node scripts/publish-pages.mjs --dry-run
-node scripts/publish-pages.mjs
-```
-
-The script verifies and builds the app, then publishes the generated site to `gh-pages`. See [GITHUB_PAGES.md](./GITHUB_PAGES.md) for GitHub CLI authentication, permissions, and deployment status checks. App hosting and npm package releases are separate.
+After CI passes on `main`, GitHub Actions deploys the same production build tested in Chromium to [GitHub Pages](https://cemergin.github.io/open-trainer-ftms/). See [GITHUB_PAGES.md](./GITHUB_PAGES.md) for deployment checks, local reproduction and rollback.
 
 ## Manual npm release
 
