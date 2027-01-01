@@ -48,6 +48,12 @@ it("validates setup, records active time across interval edits and resets for an
     const activeSeconds = loadCheckpoint()?.record.seconds;
     expect(activeSeconds).toBeGreaterThan(0);
     byId("skip-interval").click();
+    expect(byId("skip-interval").textContent).toContain("Confirm");
+    expect(byId("step-count").textContent).toBe("INTERVAL 1 / 3");
+    await vi.advanceTimersByTimeAsync(5100);
+    expect(byId("skip-interval").textContent).toBe("Skip interval →");
+    byId("skip-interval").click();
+    byId("skip-interval").click();
     await vi.advanceTimersByTimeAsync(250);
     expect(byId("step-count").textContent).toBe("INTERVAL 2 / 3");
     expect(byId("target-detail").textContent).toBe("Target 150 W");

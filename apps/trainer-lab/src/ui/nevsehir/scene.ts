@@ -61,7 +61,7 @@ function renderer(ctx: Ctx, art: Art): (frame: Frame) => void {
     pavement(ctx, view, art.road);
     verge(ctx, view, art, frame, t);
     diamonds(ctx, view, frame);
-    for (const { i, ahead, lane } of racePack(frame.elapsed, frame.meters)) {
+    for (const { i, ahead, lane } of racePack(frame.rivalSeconds ?? frame.elapsed, frame.meters)) {
       const kit = pack[i],
         sprite = kits[i + 1];
       if (!kit || !sprite) continue;

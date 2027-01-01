@@ -12,6 +12,7 @@ import {
   type RideControlMode,
   type RideOptions,
 } from "./ride-control";
+import { ErgTransition } from "./erg-transition";
 import { findRoute } from "./routes";
 import { currentStep, trainerWatts, type Workout } from "./workout";
 import {
@@ -33,6 +34,8 @@ export interface RideSample {
   cadence: number | null;
   speed: number | null;
   target: number;
+  intervalIndex?: number;
+  intervalName?: string;
   heartRate?: number | null;
   distanceKm?: number;
   grade?: number;
@@ -82,6 +85,8 @@ export class Ride {
   #measuredSeconds = 0;
   #lastTick = 0;
   #lastTelemetry = -Infinity;
+  #packets = 0;
+  readonly #erg = new ErgTransition();
   #lastSample = -1;
   #lowCadenceSince: number | undefined;
   #resumedAt = 0;
@@ -101,7 +106,10 @@ export class Ride {
   ) {
     this.#subscriptions = [
       trainer.telemetry.subscribe((value) => {
-        if (value) this.#lastTelemetry = this.now();
+        if (value) {
+          this.#lastTelemetry = this.now();
+          this.#packets++;
+        }
       }),
       trainer.connection.subscribe((state) => {
         if (state !== "ready" && this.active)
@@ -135,6 +143,12 @@ export class Ride {
     }
   }
 
+  get plannedTarget(): number {
+    return this.controlMode === "erg" ? this.#desiredTarget() : 0;
+  }
+  get ergGuidance(): string {
+    return this.status === "riding" ? this.#erg.guidance : "";
+  }
   get busy(): boolean {
     return this.#pending !== undefined;
   }
@@ -188,7 +202,10 @@ export class Ride {
     this.distanceKm = record.distanceKm;
     this.workKj = record.workKj;
     this.#measuredSeconds = measuredSeconds;
-    for (const sample of record.samples) this.samples.push({ ...sample });
+    for (const sample of record.samples) {
+      if (sample.cadence !== null) this.#erg.observeCadence();
+      this.samples.push({ ...sample });
+    }
     for (const change of record.sourceChanges ?? []) this.#sourceChanges.push(change);
     this.#sourceKey = JSON.stringify(this.#sourceChanges.at(-1)?.sources ?? null);
     this.#lastSample = Math.floor(this.samples.at(-1)?.seconds ?? -1);
@@ -221,7 +238,7 @@ export class Ride {
     await this.#operate(async (epoch) => {
       await this.trainer.acquireControl();
       if (epoch !== this.#epoch) return;
-      await this.#sendTarget(epoch);
+      await this.#sendTarget(epoch, this.#initialTarget(false));
       if (epoch !== this.#epoch) return;
       await this.trainer.start();
       if (epoch !== this.#epoch) return;
@@ -240,7 +257,7 @@ export class Ride {
     await this.#operate(async (epoch) => {
       if (this.trainer.control.current !== "owned") await this.trainer.acquireControl();
       if (epoch !== this.#epoch) return;
-      await this.#sendTarget(epoch);
+      await this.#sendTarget(epoch, this.#initialTarget(true));
       if (epoch !== this.#epoch) return;
       await this.trainer.start();
       if (epoch === this.#epoch) this.#resumeClock();
@@ -304,7 +321,8 @@ export class Ride {
     const base = currentStep(this.workout, this.workoutElapsed).step.watts;
     const range = this.trainer.capabilities.current?.powerRange;
     const change = Math.sign(watts) * Math.max(Math.abs(watts), range?.increment ?? 1);
-    this.adjustment = (trainerWatts(this.target + change, range) * 100) / this.intensity - base;
+    this.adjustment =
+      (trainerWatts(this.plannedTarget + change, range) * 100) / this.intensity - base;
     await this.#applyAdjustment();
   }
 
@@ -330,14 +348,25 @@ export class Ride {
   }
 
   async #applyAdjustment(): Promise<void> {
-    const target = this.#desiredTarget();
-    if (target === this.controlTarget) return;
+    const planned = this.#desiredTarget();
     if (this.status === "paused") {
-      this.controlTarget = target;
-      this.target = this.controlMode === "erg" ? target : 0;
+      this.controlTarget = planned;
+      this.target = this.controlMode === "erg" ? planned : 0;
       return;
     }
-    await this.#operate((epoch) => this.#sendTarget(epoch));
+    const target =
+      this.controlMode === "erg"
+        ? this.#erg.next(
+            planned,
+            this.controlTarget,
+            this.trainer.capabilities.current?.powerRange,
+            this.elapsed,
+            this.#packets,
+            this.telemetry,
+          )
+        : planned;
+    if (target !== this.controlTarget)
+      await this.#operate((epoch) => this.#sendTarget(epoch, target));
   }
 
   async skipInterval(): Promise<void> {
@@ -414,12 +443,10 @@ export class Ride {
     const seconds = Math.min(delta, (this.workout.seconds ?? Infinity) - this.workoutElapsed);
     this.elapsed += seconds;
     this.workoutElapsed += seconds;
-    this.#record(seconds);
+    this.#record(seconds, this.workout);
     if (this.workout.seconds !== null && this.workoutElapsed >= this.workout.seconds) {
       await this.finish();
-    } else if (!this.busy && this.#desiredTarget() !== this.controlTarget) {
-      await this.#operate((epoch) => this.#sendTarget(epoch));
-    }
+    } else if (!this.busy) await this.#applyAdjustment();
   }
 
   record(): RideRecord {
@@ -477,8 +504,20 @@ export class Ride {
     );
   }
 
-  async #sendTarget(epoch: number): Promise<void> {
-    const target = this.#desiredTarget();
+  #initialTarget(resume: boolean): number {
+    const planned = this.#desiredTarget();
+    return this.controlMode === "erg"
+      ? this.#erg.begin(
+          planned,
+          this.trainer.capabilities.current?.powerRange,
+          this.elapsed,
+          this.#packets,
+          resume,
+        )
+      : planned;
+  }
+
+  async #sendTarget(epoch: number, target: number): Promise<void> {
     if (this.controlMode === "erg") await this.trainer.setTargetPower(target);
     else if (this.controlMode === "resistance") await this.trainer.setResistanceLevel(target);
     else await this.trainer.setSimulation({ gradePercent: target });
@@ -523,7 +562,7 @@ export class Ride {
     this.status = "interrupted";
   }
 
-  #record(delta: number): void {
+  #record(delta: number, workout: Workout): void {
     const sources = this.sourceSnapshot?.();
     if (sources) {
       const key = JSON.stringify(sources);
@@ -543,7 +582,11 @@ export class Ride {
     const second = Math.floor(this.elapsed);
     if (second === this.#lastSample) return;
     this.#lastSample = second;
+    // A sample at an interval boundary describes the effort that just ended.
+    const { index, step } = currentStep(workout, this.workoutElapsed - delta);
     this.samples.push({
+      intervalIndex: index,
+      intervalName: step.name.slice(0, 100),
       seconds: this.elapsed,
       watts: watts ?? null,
       cadence: telemetry?.instantaneousCadenceRpm ?? null,
@@ -602,6 +645,7 @@ function assertCheckpointWorkout(workout: Workout, elapsed: number): void {
     throw new Error("This workout has an invalid number of intervals.");
   const validSteps = workout.steps.every(
     (step) =>
+      typeof step.name === "string" &&
       validWorkoutPower(step.watts) &&
       (step.endWatts === undefined || validWorkoutPower(step.endWatts)) &&
       (step.cadenceRpm === undefined || validWorkoutCadence(step.cadenceRpm)) &&

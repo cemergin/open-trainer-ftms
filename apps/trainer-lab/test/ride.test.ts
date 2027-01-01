@@ -226,7 +226,8 @@ describe("ride recovery", () => {
     expect(transport.commandHistory).toEqual([]);
     const power = vi.spyOn(trainer, "setTargetPower");
     await ride.resume();
-    expect(power).toHaveBeenCalledWith(192);
+    expect(power).toHaveBeenCalledExactlyOnceWith(50);
+    expect(ride.plannedTarget).toBe(192);
     expect(ride.record().intensity).toBe(120);
   });
   it("rejects completed, overrun, incompatible and corrupted checkpoints without changing the ride", async () => {
@@ -389,12 +390,20 @@ describe("workout-wide ride intensity", () => {
     const original = structuredClone(shortWorkout);
     await ride.start(shortWorkout);
     expect(ride.intensity).toBe(100);
+    await tick(1, { instantaneousPowerWatts: 81, instantaneousCadenceRpm: 80 });
     await ride.adjustIntensity(20);
     expect(ride.target).toBe(72);
-    await tick(2, { instantaneousPowerWatts: 81 });
-    expect(ride.target).toBe(144);
     await tick(1, { instantaneousPowerWatts: 81 });
-    expect(ride.samples.at(-1)).toMatchObject({ watts: 81, target: 144 });
+    expect(ride.plannedTarget).toBe(144);
+    expect(ride.target).toBe(90);
+    expect(ride.samples.at(-1)).toMatchObject({ intervalIndex: 0, intervalName: "Warm up" });
+    await tick(1, { instantaneousPowerWatts: 81 });
+    expect(ride.samples.at(-1)).toMatchObject({
+      watts: 81,
+      target: 90,
+      intervalIndex: 1,
+      intervalName: "Steady",
+    });
     expect(ride.averagePower).toBe(81);
     await tick(1);
     expect(ride.target).toBe(60);
@@ -407,7 +416,7 @@ describe("workout-wide ride intensity", () => {
     await ride.start(rampWorkout);
     await ride.adjustIntensity(-20);
     expect(ride.target).toBe(80);
-    await tick(1);
+    await tick(1, { instantaneousCadenceRpm: 80 });
     expect(ride.target).toBe(100);
     await tick(1);
     expect(ride.target).toBe(120);
@@ -416,12 +425,14 @@ describe("workout-wide ride intensity", () => {
   });
 
   it("clamps intensity to a five-point grid independently of the trainer power grid", async () => {
-    const { ride, trainer } = await setup();
+    const { ride, trainer, tick } = await setup();
     const capabilities = trainer.capabilities.current;
     if (!capabilities) throw new Error("Missing trainer capabilities.");
     capabilities.powerRange = { minimum: 25, maximum: 248, increment: 10 };
     await ride.start(createWorkout("free", 30, 200));
     await ride.adjustIntensity(1000);
+    expect(ride.plannedTarget).toBe(245);
+    for (let i = 0; i < 8; i++) await tick(1, { instantaneousCadenceRpm: 80 });
     expect(ride.intensity).toBe(150);
     expect(ride.target).toBe(245);
     const power = vi.spyOn(trainer, "setTargetPower");
@@ -433,6 +444,7 @@ describe("workout-wide ride intensity", () => {
     await ride.adjustIntensity(-1000);
     expect(ride.intensity).toBe(50);
     expect(ride.target).toBe(105);
+    await tick(1);
     await ride.adjustIntensity(5.6);
     expect(ride.intensity).toBe(55);
     expect(ride.target).toBe(115);
@@ -441,7 +453,7 @@ describe("workout-wide ride intensity", () => {
     expect(ride.record().intensity).toBe(50);
   });
 
-  it("updates a paused target without hardware commands and applies it on resume", async () => {
+  it("updates a paused target without hardware commands and ramps toward it on resume", async () => {
     const { ride, trainer } = await setup();
     await ride.start(shortWorkout);
     await ride.pause();
@@ -453,25 +465,33 @@ describe("workout-wide ride intensity", () => {
     expect(ride.controlTarget).toBe(132);
     expect(power).not.toHaveBeenCalled();
     await ride.resume();
-    expect(power).toHaveBeenCalledExactlyOnceWith(132);
+    expect(power).toHaveBeenCalledExactlyOnceWith(50);
+    expect(ride.plannedTarget).toBe(132);
   });
 
   it("retains physical watt adjustment semantics after intensity has changed", async () => {
-    const { ride, trainer } = await setup();
+    const { ride, trainer, tick } = await setup();
     const capabilities = trainer.capabilities.current;
     if (!capabilities) throw new Error("Missing trainer capabilities.");
     capabilities.powerRange = { minimum: 25, maximum: 248, increment: 10 };
     await ride.start(createWorkout("free", 30, 100));
+    await tick(1, { instantaneousCadenceRpm: 80 });
     await ride.adjustIntensity(20);
+    await tick(1);
     expect(ride.target).toBe(125);
     await ride.adjust(5);
+    expect(ride.plannedTarget).toBe(135);
+    await tick(1);
     expect(ride.target).toBe(135);
     await ride.pause();
     await ride.adjust(-5);
     expect(ride.target).toBe(125);
     await ride.resume();
-    expect(ride.target).toBe(125);
+    expect(ride.target).toBe(45);
+    expect(ride.plannedTarget).toBe(125);
     await ride.adjust(1000);
+    expect(ride.plannedTarget).toBe(245);
+    for (let i = 0; i < 10; i++) await tick(1, { instantaneousCadenceRpm: 80 });
     expect(ride.target).toBe(245);
   });
 
@@ -514,12 +534,13 @@ describe("workout-wide ride intensity", () => {
   });
 
   it("ignores busy changes and lets Stop win over a pending intensity command", async () => {
-    const { ride, transport } = await setup(25);
+    const { ride, transport, tick } = await setup(25);
     const start = ride.start(shortWorkout);
     await ride.adjustIntensity(10);
     expect(ride.intensity).toBe(100);
     await vi.advanceTimersByTimeAsync(100);
     await start;
+    await tick(1, { instantaneousCadenceRpm: 80 });
     const adjustment = ride.adjustIntensity(10);
     expect(ride.busy).toBe(true);
     expect(ride.target).toBe(60);
@@ -535,8 +556,9 @@ describe("workout-wide ride intensity", () => {
   });
 
   it("stops and interrupts after a rejected intensity target without claiming acknowledgement", async () => {
-    const { ride, trainer } = await setup();
+    const { ride, trainer, tick } = await setup();
     await ride.start(shortWorkout);
+    await tick(1, { instantaneousCadenceRpm: 80 });
     vi.spyOn(trainer, "setTargetPower").mockRejectedValueOnce(new Error("Power command rejected"));
     await ride.adjustIntensity(10);
     expect(ride.status).toBe("interrupted");
@@ -563,7 +585,8 @@ describe("ride lifecycle against the FTMS simulator", () => {
     await ride.resume();
     await tick(1);
     expect(ride.elapsed).toBe(2);
-    expect(ride.target).toBe(120);
+    expect(ride.plannedTarget).toBe(120);
+    expect(ride.target).toBe(68);
   });
 
   it.each([
@@ -620,8 +643,9 @@ describe("ride lifecycle against the FTMS simulator", () => {
     expect(transport.commandHistory).toEqual([0x00, 0x05, 0x07]);
     expect(ride.status).toBe("riding");
     expect(ride.target).toBe(60);
-    await tick(2);
-    expect(ride.target).toBe(120);
+    await tick(2, { instantaneousCadenceRpm: 80 });
+    expect(ride.plannedTarget).toBe(120);
+    expect(ride.target).toBe(75);
     await tick(2);
     expect(ride.target).toBe(50);
     await tick(2);
@@ -643,7 +667,8 @@ describe("ride lifecycle against the FTMS simulator", () => {
     await ride.resume();
     await tick(1);
     expect(ride.elapsed).toBe(3);
-    expect(ride.target).toBe(60);
+    expect(ride.target).toBe(53);
+    expect(ride.plannedTarget).toBe(60);
   });
   it("prevents duplicate starts and can end while control acquisition is pending", async () => {
     const { ride, transport } = await setup(25);
@@ -728,10 +753,11 @@ describe("ride lifecycle against the FTMS simulator", () => {
   });
 
   it("lets manual Pause cancel a pending adjustment and applies it on explicit Resume", async () => {
-    const { ride, transport } = await setup(0, [
+    const { ride, transport, tick } = await setup(0, [
       { operation: "write", action: "delay", opcode: 0x05, occurrence: 2, delayMs: 100 },
     ]);
     await ride.start(shortWorkout);
+    await tick(1, { instantaneousCadenceRpm: 80 });
     const adjustment = ride.adjustIntensity(10);
     const pause = ride.pause();
     await vi.advanceTimersByTimeAsync(150);
@@ -740,7 +766,8 @@ describe("ride lifecycle against the FTMS simulator", () => {
     expect(ride.status).toBe("paused");
     expect(ride.target).toBe(60);
     await ride.resume();
-    expect(ride.target).toBe(66);
+    expect(ride.target).toBe(50);
+    expect(ride.plannedTarget).toBe(66);
     expect(ride.status).toBe("riding");
   });
 
@@ -783,6 +810,7 @@ describe("ride lifecycle against the FTMS simulator", () => {
   it("ends a free ride only when requested and adjusts watts", async () => {
     const { ride, tick, trainer } = await setup();
     await ride.start(createWorkout("free", 30, 100));
+    await tick(1, { instantaneousCadenceRpm: 80 });
     await ride.adjust(5);
     expect(ride.target).toBe(105);
     for (let i = 0; i < 20; i++) await tick(1);
@@ -831,7 +859,7 @@ describe("ride lifecycle against the FTMS simulator", () => {
     const start = ride.start(createWorkout("free", 30, 100));
     await vi.advanceTimersByTimeAsync(100);
     await start;
-    const adjustment = ride.adjust(5);
+    const adjustment = ride.adjust(-5);
     setClock(30000);
     await ride.tick();
     expect(ride.elapsed).toBe(0);
@@ -908,7 +936,7 @@ describe("ride lifecycle against the FTMS simulator", () => {
     await start;
     for (let second = 1; second <= 20; second++) await tick(1, { instantaneousCadenceRpm: 0 });
     const pause = vi.spyOn(trainer, "pause");
-    const adjustment = ride.adjust(5);
+    const adjustment = ride.adjust(-60);
     if (trainer.telemetry.current) trainer.telemetry.current.instantaneousCadenceRpm = 0;
     setClock(21000);
     await ride.tick();
@@ -941,24 +969,28 @@ describe("ride lifecycle against the FTMS simulator", () => {
     const { ride, tick, trainer } = await setup();
     await ride.start(shortWorkout);
     vi.spyOn(trainer, "setTargetPower").mockRejectedValueOnce(new Error("Power command rejected"));
-    await tick(2);
+    await tick(2, { instantaneousCadenceRpm: 80 });
     expect(ride.status).toBe("interrupted");
     expect(ride.error).toContain("Power command rejected");
     expect(trainer.activity.current).toBe("idle");
     expect(ride.target).toBe(60);
   });
   it("adjusts by at least one supported increment and reports only acknowledged targets", async () => {
-    const { ride, trainer } = await setup();
+    const { ride, trainer, tick } = await setup();
     const capabilities = trainer.capabilities.current;
     if (!capabilities) throw new Error("Missing trainer capabilities.");
     capabilities.powerRange = { minimum: 25, maximum: 248, increment: 10 };
     await ride.start(createWorkout("free", 30, 100));
+    expect(ride.target).toBe(95);
+    await tick(1, { instantaneousCadenceRpm: 80 });
     expect(ride.target).toBe(105);
+    await tick(1);
     await ride.adjust(5);
     expect(ride.target).toBe(115);
     await ride.adjust(-5);
     expect(ride.target).toBe(105);
     await ride.adjust(1000);
+    for (let i = 0; i < 7; i++) await tick(1);
     expect(ride.target).toBe(245);
     vi.spyOn(trainer, "setTargetPower").mockRejectedValueOnce(new Error("Power command rejected"));
     await ride.adjust(-5);
@@ -1041,3 +1073,146 @@ it.each(["resistance", "terrain"] as const)(
     expect(ride.target).toBe(0);
   },
 );
+
+describe("ERG transitions", () => {
+  it("ramps a skipped warm-up from confirmed power and never spends paused time", async () => {
+    const { ride, trainer, tick } = await setup();
+    const power = vi.spyOn(trainer, "setTargetPower");
+    await ride.start(createWorkout("endurance", 15, 150));
+    await ride.skipInterval();
+    expect(ride.plannedTarget).toBe(150);
+    expect(ride.ergGuidance).toContain("waiting");
+    expect(ride.target).toBe(90);
+    for (const expected of [105, 120, 135, 150]) {
+      await tick(1, { instantaneousCadenceRpm: 80 });
+      expect(ride.target).toBe(expected);
+    }
+    expect(ride.ergGuidance).toBe("");
+    await ride.pause();
+    await tick(60);
+    await ride.resume();
+    expect(ride.target).toBe(50);
+    expect(ride.ergGuidance).toContain("pedal");
+    for (let i = 0; i < 4; i++) await tick(1, { instantaneousCadenceRpm: 80 });
+    expect(power.mock.calls.flat()).toEqual([90, 105, 120, 135, 150, 50, 75, 100, 125, 150]);
+  });
+
+  it("never increases on zero or missing cadence, eases sustained slow steps, and recovers", async () => {
+    const { ride, trainer, tick } = await setup();
+    const power = vi.spyOn(trainer, "setTargetPower");
+    await ride.start(createWorkout("free", 15, 180));
+    expect(ride.target).toBe(100);
+    await tick(1, { instantaneousCadenceRpm: 0 });
+    expect(ride.ergGuidance).toContain("low cadence");
+    await tick(1, { instantaneousCadenceRpm: 35 });
+    await tick(1, { instantaneousCadenceRpm: 35 });
+    expect(ride.target).toBe(100);
+    await tick(1, { instantaneousCadenceRpm: 35 });
+    expect(ride.target).toBe(50);
+    expect(ride.ergGuidance).toContain("eased");
+    expect(ride.autoPauseSeconds).toBeNull();
+    await tick(1, { instantaneousCadenceRpm: undefined, instantaneousPowerWatts: 90 });
+    expect(ride.ergGuidance).toContain("check cadence");
+    expect(power.mock.calls.flat()).toEqual([100, 50]);
+    await tick(1, { instantaneousCadenceRpm: 80 });
+    expect(ride.target).toBe(75);
+    expect(ride.ergGuidance).toContain("180 W");
+    await ride.finish();
+    await tick(2);
+    expect(power.mock.calls.flat()).toEqual([100, 50, 75]);
+    expect(ride.ergGuidance).toBe("");
+  });
+
+  it("allows fresh pedaling power when no cadence was ever seen, once per packet", async () => {
+    const { ride, tick, setClock } = await setup();
+    await ride.start(createWorkout("free", 15, 200));
+    await tick(1, { instantaneousCadenceRpm: undefined, instantaneousPowerWatts: 0 });
+    expect(ride.target).toBe(100);
+    await tick(1, { instantaneousCadenceRpm: undefined, instantaneousPowerWatts: 100 });
+    expect(ride.target).toBe(125);
+    setClock(4000);
+    await ride.tick();
+    expect(ride.target).toBe(125);
+    setClock(8000);
+    await ride.tick();
+    expect(ride.status).toBe("paused");
+    expect(ride.target).toBe(125);
+  });
+
+  it("sends reductions without a cooldown, even in a ramp or with stale readings", async () => {
+    const { ride, tick } = await setup();
+    await ride.start(createWorkout("free", 15, 160));
+    await tick(1, { instantaneousCadenceRpm: 85 });
+    expect(ride.target).toBe(115);
+    await ride.adjustIntensity(-50);
+    expect(ride.target).toBe(80);
+    await tick(1, { instantaneousCadenceRpm: 0 });
+    await ride.adjust(-10);
+    expect(ride.target).toBe(70);
+    expect(ride.ergGuidance).toBe("");
+  });
+
+  it("remembers cadence across reloads and never substitutes power for an interrupted signal", async () => {
+    const { ride, tick } = await setup();
+    const plan = createWorkout("free", 15, 160);
+    ride.restore(plan, checkpoint({ name: plan.name }));
+    await ride.resume();
+    await tick(1, { instantaneousCadenceRpm: undefined, instantaneousPowerWatts: 120 });
+    expect(ride.target).toBe(50);
+    expect(ride.ergGuidance).toContain("check cadence");
+    await tick(1, { instantaneousCadenceRpm: 80 });
+    expect(ride.target).toBe(75);
+  });
+
+  it("cancels the next ramp write if Stop arrives before acknowledgement", async () => {
+    const { ride, transport, setClock, trainer } = await setup(25);
+    const start = ride.start(createWorkout("free", 15, 200));
+    await vi.advanceTimersByTimeAsync(100);
+    await start;
+    setClock(1000);
+    await vi.advanceTimersByTimeAsync(500);
+    if (!trainer.telemetry.current) throw new Error("Missing trainer data");
+    trainer.telemetry.current.instantaneousCadenceRpm = 80;
+    const step = ride.tick();
+    expect(ride.busy).toBe(true);
+    const stop = ride.finish();
+    await vi.advanceTimersByTimeAsync(100);
+    await Promise.all([step, stop]);
+    setClock(3000);
+    await ride.tick();
+    expect(transport.commandHistory).toEqual([0, 5, 7, 5, 8]);
+    expect(ride.target).toBe(100);
+    expect(ride.status).toBe("finished");
+  });
+
+  it.each([85, 150])(
+    "refuses ERG when the minimum of %i W exceeds the easing limit",
+    async (minimum) => {
+      const { ride, trainer, transport } = await setup();
+      const caps = trainer.capabilities.current;
+      if (!caps) throw new Error("No capabilities");
+      caps.powerRange = { minimum, maximum: 400, increment: 5 };
+      await ride.start(shortWorkout);
+      expect(ride.status).toBe("ready");
+      expect(transport.commandHistory).toEqual([]);
+      ride.restore(shortWorkout, checkpoint());
+      await ride.resume();
+      expect(ride.status).toBe("paused");
+      expect(transport.commandHistory).toEqual([]);
+    },
+  );
+
+  it("honors a coarse grid without rounding up past the easing limit", async () => {
+    const { ride, trainer, tick } = await setup();
+    const caps = trainer.capabilities.current;
+    if (!caps) throw new Error("No capabilities");
+    caps.powerRange = { minimum: 25, maximum: 180, increment: 30 };
+    const power = vi.spyOn(trainer, "setTargetPower");
+    await ride.start(createWorkout("free", 15, 180));
+    await tick(1, { instantaneousCadenceRpm: 75 });
+    await ride.pause();
+    await ride.resume();
+    for (let i = 0; i < 4; i++) await tick(1, { instantaneousCadenceRpm: 75 });
+    expect(power.mock.calls.flat()).toEqual([85, 115, 25, 55, 85, 115, 145]);
+  });
+});

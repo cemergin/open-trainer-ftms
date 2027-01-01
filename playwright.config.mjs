@@ -1,6 +1,7 @@
 import { defineConfig } from "@playwright/test";
 
-const baseURL = "http://127.0.0.1:4197/open-trainer-ftms/";
+const base = process.env.OPENTRAINER_DOMAIN === "opentrainer.me" ? "/" : "/open-trainer-ftms/";
+const baseURL = "http://127.0.0.1:4197" + base;
 
 export default defineConfig({
   testDir: "./e2e",
@@ -13,7 +14,7 @@ export default defineConfig({
     screenshot: "only-on-failure",
   },
   webServer: {
-    command: "vite preview apps/trainer-lab --base /open-trainer-ftms/ --port 4197 --strictPort",
+    command: `vite preview apps/trainer-lab --base ${base} --port 4197 --strictPort`,
     url: baseURL,
   },
 });

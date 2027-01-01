@@ -16,6 +16,7 @@ import {
   type Unsubscribe,
   type ValueRange,
 } from "./services";
+import { mountCheckPanel } from "./lab-check-panel";
 import { LabControls, packetHex } from "./lab-diagnostics";
 import { createQualificationPanel } from "./qualification-panel";
 import "./lab.css";
@@ -55,6 +56,7 @@ let controls: LabControls | undefined;
 let subscriptions: Unsubscribe[] = [];
 let connecting = false;
 let disconnecting = false;
+let calibrationActive = false;
 let simulator = false;
 let replaying = false;
 let replay: LabReplay | undefined;
@@ -65,6 +67,7 @@ let lastTelemetryAt: number | undefined;
 let actionSerial = 0;
 let pendingLabel = "";
 const qualification = createQualificationPanel(log);
+const checks = mountCheckPanel();
 const supportsBluetooth = bluetoothSupported();
 byId("browser-help").hidden = supportsBluetooth;
 
@@ -124,6 +127,8 @@ function clearTelemetry(): void {
 
 function bind(next: Trainer): void {
   const real = !simulator;
+  checks.reset();
+  calibrationActive = false;
   for (const unsubscribe of subscriptions.splice(0)) unsubscribe();
   trainer = next;
   controls = new LabControls(next, simulator && !replaying);
@@ -138,7 +143,10 @@ function bind(next: Trainer): void {
   byId("packet-empty").hidden = false;
   subscriptions = [
     next.connection.subscribe((state) => {
-      if (state !== "ready") clearTelemetry();
+      if (state !== "ready") {
+        checks.cancel("Trainer disconnected");
+        clearTelemetry();
+      }
       renderState();
       renderSnapshot();
       log(`Connection: ${state}`, state === "error" ? "error" : "info");
@@ -147,10 +155,12 @@ function bind(next: Trainer): void {
       renderState();
       renderSnapshot();
       log(`Control: ${state}`);
-      if (state === "revoked")
+      if (state === "revoked") {
+        checks.cancel("Trainer control revoked");
         showError(
           "Trainer control was lost. Further commands may be rejected; take control again before continuing.",
         );
+      }
     }),
     next.activity.subscribe((state) => {
       renderState();
@@ -162,6 +172,7 @@ function bind(next: Trainer): void {
         lastTelemetryAt = Date.now();
         renderTelemetry(value);
         qualification.telemetry(real);
+        if (real) updateChecks();
       } else clearTelemetry();
       renderSnapshot();
       renderTraceStatus();
@@ -228,7 +239,14 @@ function bind(next: Trainer): void {
       log(
         `Parsed machine status: ${status.kind}${status.decodedParameters ? ` · ${JSON.stringify(status.decodedParameters)}` : ""}`,
       );
+      if (status.kind === "stopped-by-safety-key" || status.kind === "reset")
+        checks.cancel("Trainer interrupted the check");
       if (status.kind === "spin-down-status") {
+        calibrationActive =
+          status.decodedParameters?.status !== "success" &&
+          status.decodedParameters?.status !== "error";
+        if (calibrationActive) checks.cancel("Calibration interrupted checks");
+        updateChecks();
         byId("calibration", HTMLDetailsElement).open = true;
         text(
           "spindown-status",
@@ -297,7 +315,16 @@ async function perform(label: string, operation: () => Promise<unknown>): Promis
   }
 }
 
+function updateChecks(): void {
+  checks.update(
+    replaying ? undefined : controls,
+    Boolean(controls?.busy) || connecting || disconnecting || replaying || calibrationActive,
+  );
+  byId("checks-calibration").hidden = !calibrationActive || trainer?.connection.current !== "ready";
+}
+
 function renderState(): void {
+  updateChecks();
   const connection = trainer?.connection.current ?? "disconnected";
   const control = trainer?.control.current ?? "unavailable";
   const activity = trainer?.activity.current ?? "idle";
@@ -323,6 +350,7 @@ function renderState(): void {
     ready ? (trainer?.deviceName ?? "Unnamed FTMS trainer") : "No device connected",
   );
   byId("simulator-badge").hidden = !simulator || !ready;
+  byId("hardware-pending").hidden = simulator || !ready;
   text(
     "simulator-badge",
     replaying
@@ -659,7 +687,17 @@ for (const [id, label, operation] of [
     const desk = controls;
     if (current && desk) void perform(label, () => desk.run(() => operation(current)));
   });
+input("checks-consent").addEventListener("change", updateChecks);
+button("checks-run").addEventListener("click", () => {
+  const desk = controls;
+  if (!desk || replaying || button("checks-run").disabled) return;
+  void perform("Capability checks", () => checks.start(desk));
+});
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) checks.cancel("Tab hidden. Checks cancelled");
+});
 button("stop").addEventListener("click", () => {
+  if (checks.cancel()) return;
   const desk = controls;
   if (desk) void perform("Stop", () => desk.stop());
 });
@@ -712,6 +750,8 @@ for (const [id, control] of [
     const current = trainer;
     const desk = controls;
     if (!current || !desk || button(id).disabled) return;
+    // Block automatic checks through the calibration result, not just the command acknowledgement.
+    if (control === "start") calibrationActive = true;
     text("spindown-status", "Awaiting machine-status updates.");
     void perform(`Spin-down ${control}`, () =>
       desk.run(async () => {
@@ -814,6 +854,7 @@ button("clear-log").addEventListener("click", () => {
 });
 window.addEventListener("resize", drawChart);
 window.addEventListener("beforeunload", () => {
+  checks.cancel();
   replay?.stop();
   void trainer?.disconnect().catch(() => undefined);
 });

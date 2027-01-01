@@ -1,4 +1,4 @@
-import { inPocket } from "./effort";
+import { inPocket, EffortGrace } from "./effort";
 import type { RideRecord } from "./ride";
 // Upper bounds are inclusive. The final zone has no ceiling.
 export const zoneLimits = [55, 75, 90, 105, 120, 150] as const;
@@ -33,6 +33,7 @@ export function analyzeRide(record: RideRecord, ftp = 200): RideAnalysis {
     peakPower: null,
     targetError: null,
   };
+  const grace = new EffortGrace();
   let previous = 0,
     cadenceSeconds = 0,
     cadenceSum = 0,
@@ -42,6 +43,7 @@ export function analyzeRide(record: RideRecord, ftp = 200): RideAnalysis {
     const delta = sample.seconds - previous;
     previous = sample.seconds;
     if (delta <= 0 || delta > 5) continue;
+    const settling = grace.update(sample.seconds, sample.target);
     if (sample.watts !== null) {
       const watts = Math.max(0, sample.watts);
       result.measuredSeconds += delta;
@@ -49,7 +51,7 @@ export function analyzeRide(record: RideRecord, ftp = 200): RideAnalysis {
       const zone = zoneLimits.findIndex((limit) => watts * 100 <= ftp * limit);
       const zoneIndex = zone === -1 ? zoneLimits.length : zone;
       result.zones[zoneIndex] = (result.zones[zoneIndex] ?? 0) + delta;
-      if ((record.controlMode ?? "erg") === "erg" && sample.target > 0) {
+      if ((record.controlMode ?? "erg") === "erg" && sample.target > 0 && !settling) {
         result.targetSeconds += delta;
         errorSum += Math.abs(watts - sample.target) * delta;
         if (inPocket(watts, sample.target)) result.onTargetSeconds += delta;

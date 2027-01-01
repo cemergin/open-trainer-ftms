@@ -728,3 +728,74 @@ footer > span {
   color: var(--color-text-muted);
   margin-top: var(--space-1);
 }
+
+.checks-panel {
+  margin-block: var(--space-3);
+  font-size: var(--text-body);
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+}
+.checks-panel h2 {
+  color: var(--color-text);
+}
+.checks-panel .notice {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+  cursor: pointer;
+}
+#checks-consent {
+  accent-color: var(--color-accent);
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+#checks-progress,
+#checks-sensors:not(:empty) {
+  margin-block: var(--space-3);
+  color: var(--color-cyan);
+  font-weight: var(--weight-semibold);
+}
+#checks-results {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr));
+  gap: var(--space-2);
+  padding: 0;
+}
+#checks-results:empty {
+  display: none;
+}
+#checks-results li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  padding: var(--space-3);
+  gap: var(--space-1) var(--space-2);
+  background: var(--color-surface-inset);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+}
+#checks-results li span:first-of-type {
+  grid-row: 2;
+  color: var(--color-text-muted);
+  font-size: var(--text-small);
+}
+#checks-results [data-result] {
+  font: var(--text-small) var(--font-mono);
+  align-self: center;
+}
+#checks-results [data-result="Accepted"],
+#checks-copied {
+  color: var(--color-accent);
+}
+#checks-results [data-result="Failed"] {
+  color: var(--color-danger-text);
+}
+#checks-results [data-result="Sending"] {
+  color: var(--color-cyan);
+}
+#checks-report {
+  display: block;
+  width: 100%;
+  font: var(--text-small) var(--font-mono);
+}

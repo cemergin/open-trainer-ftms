@@ -1,3 +1,4 @@
+import { intervals, powerSummary, efficiencyChange } from "../src/ride-insights";
 import { describe, expect, it } from "vitest";
 import { analyzeRide, zoneRange } from "../src/analysis";
 import type { RideRecord, RideSample } from "../src/ride";
@@ -45,9 +46,9 @@ describe("ride analysis", () => {
       analysis.measuredSeconds,
     );
     expect(analysis.peakPower).toBe(210);
-    expect(analysis.targetSeconds).toBe(6);
-    expect(analysis.onTargetSeconds).toBe(4);
-    expect(analysis.targetError).toBeCloseTo(210 / 6);
+    expect(analysis.targetSeconds).toBe(3);
+    expect(analysis.onTargetSeconds).toBe(1);
+    expect(analysis.targetError).toBeCloseTo(200 / 3);
     expect(analysis.cadenceMean).toBeCloseTo(370 / 6);
     expect(analysis.cadenceDeviation).toBeCloseTo(Math.sqrt(34500 / 6 - (370 / 6) ** 2));
   });
@@ -110,5 +111,65 @@ describe("ride analysis", () => {
 
   it.each([0, 24, 601, NaN, Infinity])("rejects invalid FTP %s", (ftp) => {
     expect(() => analyzeRide(record([]), ftp)).toThrow(/FTP/);
+  });
+});
+
+describe("power estimates and interval splits", () => {
+  const steady = Array.from({ length: 1200 }, (_, i) => ({
+    ...sample(i + 1, 150, 80),
+    heartRate: i < 600 ? 100 : 125,
+    intervalIndex: i < 600 ? 0 : 1,
+    intervalName: "Level",
+  }));
+  const ride = record(steady, { seconds: 1200 });
+  it("integrates the 30-second windows and power/heart ratio by active seconds", () => {
+    expect(powerSummary(ride, 200)).toEqual({
+      weighted: 150,
+      factor: 0.75,
+      load: expect.closeTo(18.75, 8),
+    });
+    expect(powerSummary(ride)).toEqual({ weighted: 150 });
+    expect(efficiencyChange(ride)).toBeCloseTo(20);
+    expect(intervals(ride)).toMatchObject([
+      { index: 0, watts: 150, heart: 100, cadence: 80, measured: 600 },
+      { index: 1, watts: 150, heart: 125, cadence: 80, measured: 600 },
+    ]);
+  });
+  it("does not report training load for missing data or short rides", () => {
+    for (const data of [
+      record([]),
+      record(steady.slice(10), { seconds: 1200 }),
+      record(steady.slice(0, -1), { seconds: 1200 }),
+      record([sample(1, null, 80), ...steady.slice(1)], { seconds: 1200 }),
+    ]) {
+      expect(powerSummary(data, 200)).toBeNull();
+      expect(efficiencyChange(data)).toBeNull();
+    }
+  });
+  it("weights irregular sample durations, preserves zeros and omits absent metrics", () => {
+    const entry = { ...sample(0.5, 0, null), intervalIndex: 0 };
+    const rows = intervals(
+      record([
+        entry,
+        entry,
+        { ...entry, seconds: 2, watts: 200 },
+        { ...entry, seconds: 3, watts: null },
+        { ...entry, seconds: 10, watts: 99 },
+      ]),
+    );
+    expect(rows).toMatchObject([
+      { name: "Interval", watts: 150, measured: 2, heart: null, cadence: null },
+    ]);
+  });
+  it("allows five active seconds to settle without discarding measured power", () => {
+    const result = analyzeRide(
+      record(Array.from({ length: 7 }, (_, i) => sample(i + 1, 100, 85, i ? 200 : 100))),
+    );
+    expect(result).toMatchObject({
+      measuredSeconds: 7,
+      targetSeconds: 2,
+      onTargetSeconds: 1,
+      targetError: 50,
+    });
   });
 });

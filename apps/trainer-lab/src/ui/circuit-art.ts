@@ -45,6 +45,7 @@ function noise(i: number): number {
 export interface Frame {
   meters: number;
   elapsed: number;
+  rivalSeconds?: number;
   speedKph?: number;
   ambient?: number;
   city: Course;
@@ -273,7 +274,7 @@ export function createScene(
       kits = rivalKits(lastBib);
     }
     gems(frame, view);
-    for (const { ahead, i, lane } of racePack(frame.elapsed, frame.meters)) {
+    for (const { ahead, i, lane } of racePack(frame.rivalSeconds ?? frame.elapsed, frame.meters)) {
       const kit = kits[i];
       if (!kit) continue;
       const angle = startAngle + i * 2.4 + (frame.still ? 0 : frame.elapsed * (7.6 + i * 0.24));

@@ -57,7 +57,7 @@
       <nav aria-label="On this page">
         <a href="#setup">Setup</a><a href="#controls">Ride controls</a><a href="#arcade">Arcade</a
         ><a href="#recovery">Recovery</a><a href="#history">Past rides</a
-        ><a href="#lab">Trainer Lab</a><a href="#share">Share</a>
+        ><a href="#lab">Trainer Lab</a><a href="#checks">Checks</a><a href="#share">Share</a>
       </nav>
       <section id="setup">
         <h2>01 / Set up a ride</h2>
@@ -82,10 +82,10 @@
               src="./guide/setup.png"
               width="1360"
               height="764"
-              alt="Setup in Tokyo with City sprints, 20 minutes, Auto power and Spicy selected."
+              alt="Setup in Tokyo with City surges, 20 minutes, Auto power and Spicy selected."
           /></a>
           <figcaption>
-            Ready for more variety? Select City sprints, 20 minutes and Spicy to reproduce this
+            Ready for more variety? Select City surges, 20 minutes and Spicy to reproduce this
             example. All screenshots use demo data.
           </figcaption>
         </figure>
@@ -147,7 +147,7 @@
             ><img
               src="./guide/dashboard.png"
               width="1360"
-              height="952"
+              height="932"
               loading="lazy"
               alt="Dashboard with watts, intensity buttons, cadence, timers, the next interval and a two-minute power and heart-rate chart."
           /></a>
@@ -171,13 +171,14 @@
           clock. Free ride has no finish time.
         </p>
         <p>
-          Resume sends the current target. Lower intensity while paused if needed. In ERG, slowing
-          your cadence can increase resistance. See
+          On resume, ERG starts near 50 W or below when supported, then builds toward your target.
+          Confirm a warm-up skip with a second click within five seconds. In ERG, slowing your
+          cadence can increase resistance. See
           <a
             href="https://support.wahoofitness.com/hc/en-us/articles/4402565516946-A-Guide-to-using-ERG-mode"
             >Wahoo’s ERG guide</a
           >
-          for details. Heart rate is a readout without a safety alarm.
+          for details.
         </p>
       </section>
       <section id="arcade">
@@ -198,7 +199,8 @@
           /></a>
           <figcaption>
             In ERG, holding the target while pedaling for ten seconds earns 100 points and a 20%
-            game speed boost. Trainer speed stays separate. Bonuses never change resistance or
+            game speed boost. Extra watts above target add no speed. Steady cadence adds 25 points.
+            In Resistance and Terrain ride steadily for the boost. Bonuses never change the brake or
             recorded distance.
           </figcaption>
         </figure>
@@ -214,7 +216,7 @@
               loading="lazy"
               src="./guide/rider.png"
               width="690"
-              height="620"
+              height="632"
               alt="Rider editor with a pose browser, race number field and five rows of color swatches."
           /></a>
           <figcaption>
@@ -256,13 +258,23 @@
               src="./guide/resume.png"
               width="1360"
               height="838"
-              alt="Recovered Tokyo ride paused at interval two with a 73 W target and Resume ride below the circuit."
+              alt="Recovered Tokyo ride paused at interval two with the planned target and Resume ride below the circuit."
           /></a>
           <figcaption>
             Check the interval, remaining time and target. Use − to lower intensity if needed. Start
             pedaling before you select Resume ride.
           </figcaption>
         </figure>
+        <h3>Personal settings</h3>
+        <p>
+          Save a known FTP in <strong>Rider settings</strong> for analysis. Only
+          <strong>Use FTP as ride reference</strong> applies it to setup. Check the peak before
+          starting. To go from 120% to 125% during a ride press + twice within five seconds.
+        </p>
+        <p>
+          A heart rate reminder is optional for this tab. It needs fresh data and only displays a
+          message. It cannot detect health problems or stop the trainer.
+        </p>
       </section>
       <section id="history">
         <h2>05 / Keep your data</h2>
@@ -286,7 +298,9 @@
           spreadsheet or <strong>FIT</strong> for a compatible activity app.
           <strong>Analyze</strong> shows your power history. Enter a known functional threshold
           power (FTP) to see time in each watt range. This changes analysis only. You can leave it
-          blank.
+          blank. New rides also show averages for each recorded interval. With continuous readings,
+          weighted power appears after ten minutes and a power-to-pulse comparison can appear after
+          twenty.
         </p>
         <figure>
           <a href="./guide/analysis.png"
@@ -294,7 +308,7 @@
               loading="lazy"
               src="./guide/analysis.png"
               width="1280"
-              height="794"
+              height="999"
               alt="Ride analysis with recorded power and target, time in seven zones and an example FTP of 180 watts."
           /></a>
           <figcaption>
@@ -303,7 +317,7 @@
           </figcaption>
         </figure>
         <p>
-          The browser keeps up to 100 rides. Before clearing site data or changing computers, choose
+          The browser keeps up to 100 rides. Before clearing site data or switching sites, choose
           <strong>Export ride backup</strong>. On the destination open
           <strong>Manage local ride data → Merge ride backup</strong> and select the JSON file.
           Export favorite workouts separately in Workout studio. Rider colors stay in the original
@@ -324,7 +338,7 @@
               loading="lazy"
               src="./guide/lab.png"
               width="1360"
-              height="918"
+              height="920"
               alt="Trainer Lab simulator at 80 watts with live response, manual commands and the Stop button."
           /></a>
         </figure>
@@ -340,6 +354,46 @@
           with your browser, OS, trainer model, firmware and steps to reproduce. Remove serial
           numbers, names and personal ride data before sharing.
         </p>
+      </section>
+      <section id="checks">
+        <h2>07 / Check trainer commands</h2>
+        <p>
+          End any ride and disconnect. Open <a href="./lab.html#checks">Trainer Lab → Checks</a>. At
+          the top of the Lab choose <strong>Use simulator</strong> for a rehearsal, then
+          <strong>Checks → Run checks</strong>.
+        </p>
+        <figure>
+          <a href="./guide/checks.png"
+            ><img
+              loading="lazy"
+              src="./guide/checks.png"
+              width="1280"
+              height="498"
+              alt="Simulator results for control, low targets, start, pause, resume and stop, with packet count and reported sensor fields."
+          /></a>
+          <figcaption>
+            Accepted means the device acknowledged a command. Skipped rows explain which controls or
+            low targets were unavailable. No fresh telemetry means the Lab received no new readings
+            in the two seconds after Start.
+          </figcaption>
+        </figure>
+        <h3>Testing a physical trainer</h3>
+        <ol>
+          <li>
+            Connect the trainer. Keep the bike secured, stationary and unoccupied. Review the
+            proposed targets and the confirmation before each run. Commands can change resistance.
+          </li>
+          <li>
+            Keep the tab visible. Select <strong>Run checks</strong>. Press <strong>Stop</strong> to
+            cancel. If Stop is unconfirmed, follow the trainer’s stop procedure and verify release
+            before reconnecting.
+          </li>
+          <li>
+            Use <strong>Copy report</strong> to save the results. It omits device names and sensor
+            values. Verify brake response and release separately. The sequence leaves calibration,
+            resets and hardware qualification to you.
+          </li>
+        </ol>
       </section>
       <section id="share" aria-labelledby="share-title">
         <a href="./share/open-trainer.png" download

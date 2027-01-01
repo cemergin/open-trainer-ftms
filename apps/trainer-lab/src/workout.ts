@@ -45,8 +45,8 @@ export const WORKOUT_OPTIONS = [
   },
   {
     id: "city",
-    name: "City sprints",
-    description: "Sprint on the straights, spin easy through the bends.",
+    name: "City surges",
+    description: "Push on the straights, spin easy through the bends.",
     icon: "city",
     suggestedWatts: 90,
   },

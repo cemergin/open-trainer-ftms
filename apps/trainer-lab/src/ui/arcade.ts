@@ -13,14 +13,16 @@ import { byId } from "./dom";
 function bonus(previous: Race, current: Race): string {
   if (current.lap > previous.lap) return `LAP ${current.lap}`;
   if (current.pickups > previous.pickups) return "DIAMOND +50";
+  const rhythm = current.rhythmBonus > previous.rhythmBonus;
   if (Math.floor(current.streak / boostSeconds) > Math.floor(previous.streak / boostSeconds))
-    return "SLIPSTREAM +100";
+    return rhythm ? "STEADY +125" : "SLIPSTREAM +100";
+  if (rhythm) return "RHYTHM +25";
   return "";
 }
 
-function standings(ride: Ride | undefined, race: Race, elapsed: number): void {
+function standings(ride: Ride | undefined, race: Race): void {
   const paused = ride?.status === "paused";
-  byId("race-position").textContent = `P${position(elapsed, race.meters)} / 6`;
+  byId("race-position").textContent = `P${position(race.rivalSeconds, race.meters)} / 6`;
   byId("race-lap").textContent =
     `LAP ${race.lap} · ${race.estimated ? "~" : ""}${Math.floor(race.meters % circuitMeters)} M`;
   const speed = byId("race-speed");
@@ -36,17 +38,14 @@ function standings(ride: Ride | undefined, race: Race, elapsed: number): void {
 function bonuses(ride: Ride | undefined, race: Race): void {
   const active = ride?.status === "riding";
   const bonusLabel = byId("boost");
-  bonusLabel.hidden =
-    !active || (race.boostPercent === 0 && (ride.controlMode !== "erg" || race.streak === 0));
+  bonusLabel.hidden = !active || race.streak === 0;
   bonusLabel.textContent =
     race.boostPercent > 0
       ? `⚡ +${race.boostPercent}% SPEED`
-      : ride?.controlMode === "erg"
-        ? `BOOST  ${Math.min(race.streak, boostSeconds)}/${boostSeconds}s`
-        : "POWER BOOST";
+      : `${ride?.controlMode === "erg" ? "BOOST" : "RHYTHM"}  ${Math.min(race.streak, boostSeconds)}/${boostSeconds}s`;
   bonusLabel.classList.toggle("charged", race.boostPercent > 0);
   const streak = byId("streak");
-  streak.hidden = ride?.controlMode !== "erg" || !ride.active || race.best === 0;
+  streak.hidden = !ride?.active || race.best === 0;
   streak.textContent =
     race.best === race.streak
       ? `${race.streak}s streak`
@@ -56,7 +55,7 @@ function bonuses(ride: Ride | undefined, race: Race): void {
 function result(ride: Ride | undefined, race: Race, elapsed: number): void {
   byId("race-result").textContent =
     ride?.status === "finished" && elapsed > 0
-      ? `P${position(elapsed, race.meters)}/6 · ${race.points} pts · ${race.pickups} ${race.pickups === 1 ? "diamond" : "diamonds"} · ${(race.meters / 1000).toFixed(2)} km in game${ride.controlMode === "erg" ? ` · ${formatTime(race.best)} best streak` : ""}`
+      ? `P${position(race.rivalSeconds, race.meters)}/6 · ${race.points} pts · ${race.pickups} ${race.pickups === 1 ? "diamond" : "diamonds"} · ${(race.meters / 1000).toFixed(2)} km in game · ${formatTime(race.best)} best streak`
       : "";
 }
 
@@ -83,6 +82,7 @@ export function mountArcade(refresh: () => void): (ride: Ride | undefined) => vo
   let lastSample = 0;
   const distanceClock = new FrameClock();
   const timeClock = new FrameClock();
+  const packClock = new FrameClock();
   let animation = 0;
   let painted = false;
   let hardSection = false;
@@ -102,7 +102,7 @@ export function mountArcade(refresh: () => void): (ride: Ride | undefined) => vo
 
   // Preview animation only advances the environment, never the race clock.
   function previewFrame(time: number): void {
-    if (time - previousTime < 80) {
+    if (time - previousTime < 1000 / 24) {
       animation = requestAnimationFrame(previewFrame);
       return;
     }
@@ -135,6 +135,9 @@ export function mountArcade(refresh: () => void): (ride: Ride | undefined) => vo
       ? distanceClock.sample(race.meters, interval, dt)
       : distanceClock.settle(race.meters);
     display.elapsed = running ? timeClock.sample(elapsed, interval, dt) : timeClock.settle(elapsed);
+    display.rivalSeconds = running
+      ? packClock.sample(race.rivalSeconds, interval, dt)
+      : packClock.settle(race.rivalSeconds);
     lastSample = elapsed;
     display.still = reduced.matches;
     // Ease lean between sensor samples without changing distance or score.
@@ -187,8 +190,8 @@ export function mountArcade(refresh: () => void): (ride: Ride | undefined) => vo
     }
     if (ride?.status !== "riding" || elapsed >= until || event.textContent === "PAUSED")
       event.textContent = paused ? "PAUSED" : "";
-    if (view && ride?.active) drawMap(elapsed, race.meters);
-    standings(ride, race, elapsed);
+    if (view && ride?.active) drawMap(race.rivalSeconds, race.meters);
+    standings(ride, race);
     bonuses(ride, race);
     result(ride, race, elapsed);
   }
@@ -231,6 +234,7 @@ export function mountArcade(refresh: () => void): (ride: Ride | undefined) => vo
       cornerSpeed = 0;
       distanceClock.settle(0);
       timeClock.settle(0);
+      packClock.settle(0);
       lastSample = 0;
     }
     const statusChanged = lastStatus !== ride?.status;

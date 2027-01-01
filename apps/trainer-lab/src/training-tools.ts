@@ -70,13 +70,25 @@ export function mountTrainingTools(callbacks: {
       panel.scrollIntoView({ block: "start" });
     });
   });
-  byId("skip-interval").addEventListener(
-    "click",
-    () =>
-      void callbacks.runRide(async () => {
-        await currentRide?.skipInterval();
-      }),
-  );
+  const skip = byId("skip-interval", HTMLButtonElement);
+  let warmupConfirmation: { ride: Ride; until: number } | undefined;
+  skip.addEventListener("click", () => {
+    if (!currentRide?.workout) return;
+    const stage = currentStep(currentRide.workout, currentRide.workoutElapsed);
+    const warmup = /^warm[ -]?up$/i.test(stage.step.name);
+    if (
+      warmup &&
+      (warmupConfirmation?.ride !== currentRide || performance.now() >= warmupConfirmation.until)
+    ) {
+      warmupConfirmation = { ride: currentRide, until: performance.now() + 5000 };
+      skip.textContent = "Confirm skip warm-up →";
+      return;
+    }
+    const expiredStep = warmupConfirmation && !warmup;
+    warmupConfirmation = undefined;
+    skip.textContent = "Skip interval →";
+    if (!expiredStep) void callbacks.runRide(async () => currentRide?.skipInterval());
+  });
   byId("extend-interval").addEventListener(
     "click",
     () =>
@@ -208,6 +220,15 @@ export function mountTrainingTools(callbacks: {
       byId("terrain-progress").hidden = !terrain;
       if (terrain) updateTerrain(ride, history);
       updateCues(ride);
+      if (
+        warmupConfirmation &&
+        (warmupConfirmation.ride !== ride ||
+          performance.now() >= warmupConfirmation.until ||
+          !ride.active)
+      ) {
+        warmupConfirmation = undefined;
+        skip.textContent = "Skip interval →";
+      }
       coach.update(ride);
       const wake = screenAwakeStatus();
       const wakeText = {

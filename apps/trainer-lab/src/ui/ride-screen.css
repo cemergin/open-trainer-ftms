@@ -1186,3 +1186,115 @@ body.riding .secondary-metrics .metric-label {
     display: none;
   }
 }
+
+#effort-confirm:not(:empty) {
+  color: var(--color-warning-text);
+  font-size: var(--text-body);
+  margin-top: var(--space-2);
+}
+#erg-guidance {
+  color: var(--color-cyan);
+}
+#start:disabled {
+  opacity: 1;
+  color: var(--color-text-secondary);
+  background: var(--color-surface-raised);
+  border-color: var(--color-border-strong);
+}
+body:not(.riding) #action-hint {
+  margin-inline-start: 0;
+}
+body.riding :is(.metric-label, #action-hint, #streak, .live-chart-time, .live-chart-scales) {
+  font-size: 13px;
+}
+body.riding .live-chart-keys {
+  font-size: 14px;
+}
+body.riding.arcade .speed-readout {
+  display: none;
+}
+body.riding.arcade #race-event {
+  top: auto;
+  bottom: 60px;
+  left: auto;
+  right: 12px;
+  transform: none;
+  font-size: 14px;
+}
+#wide-track {
+  font-size: 13px;
+}
+#wide-track[aria-pressed="true"] {
+  color: var(--color-accent);
+}
+@media (min-width: 921px) {
+  body.riding:not(.arcade) .ride-panel {
+    grid-template-areas: "status status" "title title" "power gauge" "metrics gauge" "actions next" "terrain terrain" "graph graph" "heading heading" "profile profile" "axis axis" "coach coach" "wake wake";
+  }
+  body.riding:not(.arcade) .workout-profile {
+    height: 54px;
+  }
+  body.riding:not(.arcade) .live-chart-panel {
+    margin-block: 4px;
+  }
+  body.riding.arcade.wide-track .ride-panel {
+    grid-template-columns: minmax(320px, 1fr) minmax(260px, 1fr) minmax(278px, 1fr);
+    gap: 8px 16px;
+    grid-template-areas: "status title title" "circuit circuit circuit" "power metrics actions" "gauge gauge next" "terrain terrain terrain" "heading graph graph" "profile graph graph" "axis graph graph" "coach coach coach" "wake wake wake";
+  }
+  body.riding.arcade.wide-track .circuit {
+    width: 100%;
+  }
+  body.riding.arcade.wide-track #street {
+    width: 100%;
+    height: clamp(300px, 51vh, 580px);
+    object-fit: contain;
+    background: #12101a;
+  }
+  body.riding.arcade.wide-track .power-metric strong {
+    font-size: 44px;
+  }
+  body.riding.arcade.wide-track .target-metric strong {
+    font-size: 30px;
+  }
+  body.riding.arcade.wide-track .square-button {
+    height: 44px;
+    width: 52px;
+  }
+  body.riding.arcade.wide-track .ride-actions {
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin: 0;
+  }
+  body.riding.arcade.wide-track #action-hint {
+    margin: 0;
+  }
+  body.riding.arcade.wide-track .secondary-metrics strong {
+    font-size: 26px;
+  }
+  body.riding.arcade.wide-track .ride-heading {
+    margin: 0;
+  }
+  body.riding.arcade.wide-track .ride-heading h2 {
+    font-size: 21px;
+  }
+  body.riding.arcade.wide-track .panel-top {
+    margin: 0;
+  }
+  body.riding.arcade.wide-track .main-metrics {
+    padding: 0;
+  }
+  body.riding.arcade.wide-track .up-next {
+    flex-wrap: wrap;
+  }
+  body.riding.arcade.wide-track .up-next > div {
+    flex-wrap: wrap;
+    gap: 4px 12px;
+  }
+}
+@media (max-width: 920px) {
+  #wide-track {
+    display: none;
+  }
+}

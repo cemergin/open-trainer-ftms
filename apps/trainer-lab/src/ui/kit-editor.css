@@ -45,6 +45,12 @@
   border-top: 1px solid var(--color-paper-line);
   padding-top: var(--space-3);
 }
+#kit-poses {
+  white-space: pre-line;
+  line-height: 1.4;
+  padding: var(--space-2);
+  font-size: 13px;
+}
 #kit-number {
   width: 72px;
   background: var(--color-ink);
@@ -73,6 +79,11 @@
   margin-bottom: 4px;
   font-weight: 600;
   font-size: 14px;
+}
+#kit-colors legend span {
+  margin-inline-start: var(--space-2);
+  color: var(--color-text-muted);
+  font-weight: 400;
 }
 #kit-colors input {
   appearance: none;
@@ -107,9 +118,13 @@
     width: 100px;
   }
   .kit-model label {
+    grid-area: 1 / 2;
     border: 0;
     flex-direction: column;
     justify-content: center;
+  }
+  #kit-poses {
+    grid-column: 1 / -1;
   }
   #kit-colors {
     gap: 4px;

@@ -1,5 +1,6 @@
 import { EffortGrace } from "./effort";
 import { referenceFor, projectedDuration } from "./ride-plan";
+import { mountRiderSettings } from "./ui/rider-settings";
 import { mountShare } from "./ui/share";
 import { mountRecap, summaryCopy } from "./ui/recap";
 import { mountTrainingTools } from "./training-tools";
@@ -62,6 +63,7 @@ const ui = {
   newRide: byId("new-ride", HTMLButtonElement),
 };
 mountShare();
+const riderSettings = mountRiderSettings(ui.watts);
 mountWorkoutPicker(ui.options);
 let historyRecords = listRides();
 let recovery = loadCheckpoint();
@@ -161,7 +163,9 @@ function showRecoveredWorkout(): void {
     for (const metric of ["power", "cadence", "heartRate"] as const)
       training.sensors.selectSource(metric, sources[metric].source);
   const selected = WORKOUT_OPTIONS.find((option) =>
-    workout.spice ? option.id === workout.spice.mode : option.name === workout.name,
+    workout.spice
+      ? option.id === workout.spice.mode
+      : option.name === workout.name || (option.id === "city" && workout.name === "City sprints"),
   );
   if (selected) {
     const input = ui.options.querySelector<HTMLInputElement>(`input[value="${selected.id}"]`);
@@ -266,11 +270,14 @@ function render(): void {
   if (ended !== document.body.classList.contains("ended")) window.scrollTo(0, 0);
   document.body.classList.toggle("ended", ended);
   updateArcade(ride);
+  byId("wide-track").hidden = !active;
+  if (ended) setWide(false);
 
   document.body.classList.toggle("open-ride", workout.seconds === null);
   renderConnection(connected, active);
   renderHeading(status, active, ended, workout, stage);
   renderSetup(status, controlMode, workout);
+  riderSettings.update(ride, connected);
   renderActions(status, active, ended, connected, controlMode);
   if (ride?.active) renderLiveMetrics(ride, workout, stage, connected);
   else document.body.classList.remove("in-pocket");
@@ -380,8 +387,8 @@ function renderSetup(status: RideStatus, controlMode: RideControlMode, workout: 
   text(
     "target-help",
     ui.watts.value.trim() === ""
-      ? `Auto sets 100% intensity to ${automaticTarget()} W.`
-      : "Your reference sets power at 100% intensity.",
+      ? `Auto · ${automaticTarget()} W base. Set your own or use saved FTP below. 600 W max.`
+      : "Your base at 100% intensity. Clear for Auto. Targets stop at 600 W.",
   );
   byId("clear-custom").hidden = byId("custom-workout").hidden = !training.customWorkout;
 }
@@ -427,7 +434,7 @@ function renderLiveMetrics(
     telemetry,
     status,
     controlMode,
-    target,
+    target: status === "paused" ? session.plannedTarget : target,
     intensity,
     elapsed,
     controlTarget: session.controlTarget,
@@ -461,7 +468,7 @@ function renderNotice(connected: boolean, controlMode: RideControlMode): void {
       connected &&
       controlMode === "erg" &&
       !usablePowerRange(trainer?.capabilities.current?.powerRange)
-        ? "Trainer power range is outside the supported 0–600 W. Choose another ride control."
+        ? "ERG needs a supported target between 0 and 50 W for resume and easing. Choose another ride control."
         : "",
       connected && !supportsMode(trainer?.capabilities.current, controlMode)
         ? "Trainer connected. Choose a supported mode under Ride control."
@@ -712,7 +719,16 @@ ui.stop.addEventListener(
       await ride?.finish();
     }),
 );
+function setWide(wide: boolean): void {
+  document.body.classList.toggle("wide-track", wide);
+  const button = byId("wide-track");
+  if (button.getAttribute("aria-pressed") !== String(wide))
+    button.setAttribute("aria-pressed", String(wide));
+}
+byId("wide-track").onclick = () => setWide(!document.body.classList.contains("wide-track"));
+
 function adjustRide(direction: 1 | -1): void {
+  if (direction > 0 && ride?.controlMode === "erg" && !riderSettings.confirmIncrease(ride)) return;
   void act(async () => {
     if (ride?.controlMode === "erg") await ride.adjustIntensity(direction * INTENSITY_STEP);
     else await ride?.adjust(direction);

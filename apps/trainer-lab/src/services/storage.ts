@@ -410,6 +410,12 @@ function validSample(value: unknown): value is RideSample {
     object(value) &&
     nonnegative(value.seconds) &&
     nonnegative(value.target) &&
+    (value.intervalIndex === undefined ||
+      (nonnegative(value.intervalIndex) &&
+        Number.isInteger(value.intervalIndex) &&
+        value.intervalIndex < WORKOUT_LIMITS.steps)) &&
+    (value.intervalName === undefined ||
+      (typeof value.intervalName === "string" && value.intervalName.length <= 100)) &&
     (value.heartRate === undefined || value.heartRate === null || nonnegative(value.heartRate)) &&
     (value.distanceKm === undefined || nonnegative(value.distanceKm)) &&
     (value.grade === undefined || finite(value.grade)) &&

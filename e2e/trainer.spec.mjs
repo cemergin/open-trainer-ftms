@@ -1,6 +1,10 @@
 import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 
+const site =
+  process.env.OPENTRAINER_DOMAIN === "opentrainer.me"
+    ? "https://opentrainer.me/"
+    : "https://cemergin.github.io/open-trainer-ftms/";
 test.beforeEach(async ({ page }) => {
   page.on("pageerror", (error) => {
     throw error;
@@ -20,7 +24,7 @@ test("recover a paused workout after reload, then export one ride", async ({ pag
   await page.goto("./");
   await page.getByRole("button", { name: "Try a demo" }).click();
   await page.locator("#duration").selectOption("20");
-  await page.getByText("City sprints", { exact: true }).click();
+  await page.getByText("City surges", { exact: true }).click();
   await page.locator("label:has(#spice-hot)").click();
   await page.locator("#spice-shuffle").click();
   await page.locator("#start").click();
@@ -94,20 +98,35 @@ test("visual review draws each cheering section including the cinematic assets",
   const city = page.locator("#location");
   const names = await city.locator("option").allTextContents();
   expect(names).toHaveLength(20);
+  const references = JSON.parse(
+    await readFile(new URL("./scene-colors.json", import.meta.url), "utf8"),
+  );
   const rendered = new Set();
   for (const name of names) {
     await city.selectOption({ label: name });
     if (name === "Nevşehir")
       await expect(page.locator("#stage")).toHaveAttribute("data-ready", "true");
     await expect(page.locator("#contrast"), name).toHaveText(/changes · [1-9]\d*\.\d%/);
-    // Sample a thumbnail to catch a frozen canvas or two cities drawing the same fallback.
-    const sample = await page.locator("#stage").evaluate((canvas) => {
-      const thumbnail = canvas.ownerDocument.createElement("canvas");
-      thumbnail.width = 32;
-      thumbnail.height = 16;
-      thumbnail.getContext("2d").drawImage(canvas, 0, 0, 32, 16);
-      return thumbnail.toDataURL();
-    });
+    // Average channel error on a small image tolerates differences in font rasterization.
+    const { sample, delta } = await page.locator("#stage").evaluate(async (canvas, reference) => {
+      const thumb = canvas.ownerDocument.createElement("canvas");
+      thumb.width = 16;
+      thumb.height = 9;
+      const ctx = thumb.getContext("2d");
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(canvas, 0, 0, 16, 9);
+      const sample = thumb.toDataURL();
+      const pixels = ctx.getImageData(0, 0, 16, 9).data;
+      const ref = new globalThis.Image();
+      ref.src = "data:image/png;base64," + reference;
+      await ref.decode();
+      ctx.drawImage(ref, 0, 0);
+      const baseline = ctx.getImageData(0, 0, 16, 9).data;
+      const delta =
+        pixels.reduce((sum, value, i) => sum + Math.abs(value - baseline[i]), 0) / (16 * 9 * 3);
+      return { sample, delta };
+    }, references[name]);
+    expect(delta, name).toBeLessThan(10);
     expect(rendered.has(sample), name).toBe(false);
     rendered.add(sample);
   }
@@ -164,7 +183,7 @@ test("the rider guide works under the Pages path and every screenshot loads", as
   await page.goto("guide.html");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Your first ride.");
   const images = page.getByRole("img");
-  await expect(images).toHaveCount(10);
+  await expect(images).toHaveCount(11);
   for (const image of await images.all()) {
     await image.scrollIntoViewIfNeeded();
     await expect(image).toHaveAttribute("alt", /.+/);
@@ -197,7 +216,6 @@ test("compact desktop keyboard navigation reaches the entire rider palette", asy
 test("sharing uses the public card and a fixed invite with a clipboard fallback", async ({
   page,
 }) => {
-  const site = "https://cemergin.github.io/open-trainer-ftms/";
   const card = site + "share/preview.png";
   await page.goto("./?v=private");
   await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", card);
@@ -263,7 +281,7 @@ test("the main Share button opens a public link fallback and leaves the workout 
   await expect(modal).toBeVisible();
   await expect.poll(() => modal.locator("img").evaluate((img) => img.naturalWidth)).toBe(1200);
   const link = modal.getByLabel("Public link");
-  await expect(link).toHaveValue("https://cemergin.github.io/open-trainer-ftms/");
+  await expect(link).toHaveValue(site);
   await modal.getByRole("button", { name: "Copy link" }).click();
   await expect(link).toBeFocused();
   await expect(modal.getByRole("status")).toContainText("Copy command");
@@ -274,4 +292,34 @@ test("the main Share button opens a public link fallback and leaves the workout 
   await page.keyboard.press("Escape");
   await expect(modal).toBeHidden();
   await expect(page.locator("#ride-state")).toHaveText("● RIDING");
+});
+
+test("Lab guided capability checks end idle and expose the command results", async ({ page }) => {
+  await page.goto("lab.html#checks");
+  await page.locator("#connect-simulator").click();
+  await page.locator("#checks-run").click();
+  await expect(page.locator("#checks-progress")).toContainText(
+    "Sequence complete. Stop accepted.",
+    { timeout: 12000 },
+  );
+  await expect(page.locator("#checks-results")).toContainText("Accepted");
+  await expect(page.locator("#activity-state")).toHaveText("idle");
+  await expect(page.locator("#checks-copy")).toBeEnabled();
+});
+
+test("wide track preserves controls and requires confirmation to cross 120%", async ({ page }) => {
+  await page.goto("./");
+  await page.locator("#connect-simulator").click();
+  await page.locator("#start").click();
+  await page.locator("#wide-track").click();
+  await expect(page.locator("#street")).toBeInViewport();
+  await expect(page.locator("#pause")).toBeInViewport();
+  await expect(page.locator("#power-up")).toBeInViewport();
+  await expect(page.locator("#live-speed")).toBeHidden();
+  for (let i = 0; i < 5; i++) await page.locator("#power-up").click();
+  await expect(page.locator("#target")).toHaveText("120");
+  await expect(page.locator("#effort-confirm")).toContainText("confirm");
+  await page.locator("#power-up").click();
+  await expect(page.locator("#target")).toHaveText("125");
+  await page.locator("#stop").click();
 });

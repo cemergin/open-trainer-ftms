@@ -355,3 +355,34 @@
 .analysis-scale {
   padding-inline-start: 6%;
 }
+#interval-results {
+  overflow: auto;
+}
+#interval-results table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+#interval-results :is(th, td) {
+  padding: 12px 8px;
+  text-align: right;
+  border-bottom: 1px solid var(--color-border);
+  white-space: nowrap;
+}
+#interval-results :is(th, td):first-child {
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#interval-results caption {
+  text-align: left;
+  margin-top: 20px;
+  color: var(--color-accent);
+}
+#rider-settings .analysis-controls {
+  flex-wrap: wrap;
+  align-items: end;
+}
+#rider-settings p {
+  margin-block: 8px;
+}

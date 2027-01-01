@@ -47,7 +47,7 @@
   <body>
     <div class="shell">
       <header class="masthead">
-        <a class="brand" href="./" aria-label="Open Trainer home"
+        <a class="brand" href="./" aria-label="OpenTrainer home"
           ><span class="brand-mark" aria-hidden="true">
             <svg viewBox="0 0 43 26" width="43" height="26" fill="currentColor">
               <path
@@ -142,6 +142,11 @@
         </p>
         <div id="message" class="notice error-notice" role="alert" hidden></div>
 
+        <p id="bike-safety" class="notice" hidden>
+          Hardware testing is in progress. Check your trainer’s stop procedure, start easy and stop
+          if you feel unwell. The app cannot confirm resistance release after a disconnect.
+        </p>
+        <p id="pulse-alert" class="notice" role="alert" hidden></p>
         <div class="ride-grid">
           <section class="ride-panel" aria-label="Ride dashboard">
             <div class="panel-top">
@@ -182,6 +187,7 @@
                   <option value="tour">World tour</option>
                 </select>
                 <strong id="rider-bib"></strong><span id="circuit-tip"></span>
+                <button id="wide-track" type="button" aria-pressed="false">Wide view</button>
                 <button id="edit-kit" type="button" aria-haspopup="dialog">Edit rider</button>
               </div>
             </div>
@@ -193,6 +199,7 @@
                 <span class="metric-label">YOUR POWER</span>
                 <div><strong id="power">—</strong><span class="unit">W</span></div>
                 <p id="target-detail" class="metric-caption">Target 60 W</p>
+                <p id="erg-guidance" class="metric-caption" role="status" hidden></p>
                 <span id="power-caption" class="metric-caption">Live from your trainer</span>
               </div>
               <div class="target-metric">
@@ -220,6 +227,7 @@
                   </button>
                 </div>
                 <p id="intensity-help" class="metric-caption">Scales every effort and recovery.</p>
+                <p id="effort-confirm" role="status"></p>
               </div>
             </div>
             <div id="ride-feedback" class="ride-feedback" data-band="waiting">
@@ -353,7 +361,12 @@
             <div class="profile-axis"><span>START</span><span id="profile-end">30 MIN</span></div>
 
             <div class="ride-actions">
-              <button id="start" class="button primary start-button" disabled>
+              <button
+                id="start"
+                aria-describedby="action-hint"
+                class="button primary start-button"
+                disabled
+              >
                 Start ride <span aria-hidden="true">→</span></button
               ><button id="pause" class="button subtle" hidden>Pause ride</button
               ><button id="stop" class="button stop-button" hidden>■ End ride</button
@@ -533,6 +546,45 @@
         </div>
 
         <div class="training-tools">
+          <details class="tool-panel" id="rider-settings">
+            <summary>Rider settings · FTP and heart rate</summary>
+            <div class="tool-content">
+              <div class="analysis-controls">
+                <label
+                  >My FTP (watts)<input
+                    id="rider-ftp"
+                    type="number"
+                    min="25"
+                    max="600"
+                    placeholder="Optional"
+                /></label>
+                <button id="save-ftp" type="button" class="button subtle">Save FTP</button>
+                <button id="use-ftp" type="button" class="button subtle" disabled>
+                  Use FTP as ride reference
+                </button>
+              </div>
+              <p id="ftp-note" role="status"></p>
+              <p>
+                Stored on this device for analysis. Clear the field and save to remove it. Using FTP
+                as your reference applies to this setup only. Check peak watts before starting.
+              </p>
+              <div class="analysis-controls">
+                <label
+                  >Heart rate reminder (bpm)<input
+                    id="pulse-limit"
+                    aria-describedby="pulse-help"
+                    type="number"
+                    min="1"
+                    max="255"
+                    placeholder="Off"
+                /></label>
+              </div>
+              <p id="pulse-help">
+                Optional visual cue at or above your chosen value. Requires fresh heart rate data.
+                This tab only. This cannot detect health problems or stop your trainer.
+              </p>
+            </div>
+          </details>
           <details class="tool-panel" id="editor-details">
             <summary>Workout studio · make it yours</summary>
             <div id="workout-editor" class="tool-content"></div>
@@ -548,7 +600,7 @@
             <div class="tool-content">
               <div class="analysis-controls">
                 <label
-                  >FTP for analysis only (watts)<input
+                  >FTP for this analysis (watts)<input
                     id="analysis-ftp"
                     type="number"
                     min="25"
@@ -563,6 +615,7 @@
               <div id="analysis-chart"></div>
               <div id="analysis-metrics" class="analysis-metrics"></div>
               <div id="analysis-zones"></div>
+              <div id="interval-results"></div>
               <p id="analysis-note">
                 Select Analyze on any saved ride. Green is actual power, grey is target, blue is
                 comparison. Cadence spread is the standard deviation of measured cadence.
@@ -645,9 +698,9 @@
               Pick your ride and a comfortable power target. Start pedaling, then press Start ride.
             </li>
             <li>
-              In ERG, your power sets game speed when available. Other modes use trainer speed or an
-              estimate from power. Pedal to collect gold diamonds automatically. Every ten seconds
-              in the ERG pocket earns 100 extra points. Pausing freezes the race.
+              In ERG, match your target for ten seconds to earn 100 points and a speed boost. Going
+              over target adds no speed. In Resistance and Terrain, keep a steady cadence for the
+              boost. Pedal to collect diamonds. Pausing freezes the race.
             </li>
             <li>
               Use Pause for a break, or End ride to stop and save. Escape pauses outside fullscreen

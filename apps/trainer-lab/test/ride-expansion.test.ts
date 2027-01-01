@@ -245,10 +245,11 @@ describe("interval clocks and recovery", () => {
     expect(recovered.workoutElapsed).toBe(20);
     expect(power).not.toHaveBeenCalled();
     await recovered.resume();
-    expect(power).toHaveBeenLastCalledWith(75);
+    expect(power).toHaveBeenLastCalledWith(50);
+    expect(recovered.plannedTarget).toBe(75);
   });
 
-  it("resumes inside a ramp at the interpolated target, and rejects invalid extensions", async () => {
+  it("resumes gently inside a ramp toward the interpolated target, and rejects invalid extensions", async () => {
     const { ride, trainer, tick, recover } = await setup();
     await ride.start(workout);
     await tick(5);
@@ -260,7 +261,8 @@ describe("interval clocks and recovery", () => {
     expect(recovered.target).toBe(160);
     const power = vi.spyOn(trainer, "setTargetPower");
     await recovered.resume();
-    expect(power).toHaveBeenLastCalledWith(160);
+    expect(power).toHaveBeenLastCalledWith(50);
+    expect(recovered.plannedTarget).toBe(160);
   });
 
   it("keeps interval extensions within the recoverable 24-hour limit", async () => {
@@ -295,7 +297,7 @@ describe("interval clocks and recovery", () => {
     expect(recover(plan, recovered.record()).status).toBe("paused");
   });
 
-  it("changes a paused interval locally and sends the new target only on resume", async () => {
+  it("changes a paused interval locally and builds toward the new target only on resume", async () => {
     const { ride, trainer, tick } = await setup();
     await ride.start(workout);
     await tick(2);
@@ -307,7 +309,8 @@ describe("interval clocks and recovery", () => {
     expect(ride.target).toBe(75);
     expect(power).not.toHaveBeenCalled();
     await ride.resume();
-    expect(power).toHaveBeenLastCalledWith(75);
+    expect(power).toHaveBeenLastCalledWith(50);
+    expect(ride.plannedTarget).toBe(75);
   });
 
   it.each(["resistance", "terrain"] as const)(

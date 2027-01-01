@@ -1,4 +1,5 @@
 import type { TrainerCapabilities, ValueRange } from "./services";
+import { EASY_WATTS } from "./erg-transition";
 import { findRoute, routeGrade } from "./routes";
 export type RideControlMode = "erg" | "resistance" | "terrain";
 export interface RideOptions {
@@ -10,7 +11,8 @@ export function usablePowerRange(range?: ValueRange): boolean {
   if (!range) return true;
   const step = Math.max(1, range.increment);
   const first = range.minimum + Math.ceil(Math.max(0, -range.minimum) / step) * step;
-  return first <= Math.min(range.maximum, 600);
+  // Refuse ERG if the minimum would override the resume and easing limit.
+  return first <= Math.min(range.maximum, EASY_WATTS);
 }
 export function supportsMode(
   capabilities: TrainerCapabilities | null | undefined,

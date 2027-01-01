@@ -38,7 +38,8 @@ export function referenceFor(mode: WorkoutMode, history: readonly History[]): nu
       !ride.simulator &&
       ride.controlMode === "erg" &&
       ride.referenceWatts !== undefined &&
-      ride.name.split(" · ")[0] === preset?.name,
+      (ride.name.split(" · ")[0] === preset?.name ||
+        (mode === "city" && ride.name.split(" · ")[0] === "City sprints")),
   );
   if (!previous?.referenceWatts) return suggestedTarget(mode);
   // Reuse a reduction, but never escalate the next workout automatically.

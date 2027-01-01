@@ -39,6 +39,7 @@
         <span id="simulator-badge" class="demo-badge" hidden
           >SIMULATOR · NO PHYSICAL BIKE CONTROL</span
         >
+        <span id="hardware-pending" class="demo-badge" hidden>HARDWARE VALIDATION PENDING</span>
         <div class="button-row">
           <button id="connect-simulator" class="button subtle">Use simulator</button
           ><button id="connect-real" class="button primary">Connect trainer ↗</button
@@ -53,9 +54,10 @@
 
       <div class="lab-toolbar">
         <nav aria-label="Lab sections">
-          <a href="#station">Station</a><a href="#desk">Controls</a><a href="#device">Device</a
-          ><a href="#commands">Commands</a><a href="#replay">Replay</a><a href="#history">Packets</a
-          ><a href="#session">Log</a><a href="#qualification">Qualification</a>
+          <a href="#station">Station</a><a href="#checks">Checks</a><a href="#desk">Controls</a
+          ><a href="#device">Device</a><a href="#commands">Commands</a><a href="#replay">Replay</a
+          ><a href="#history">Packets</a><a href="#session">Log</a
+          ><a href="#qualification">Qualification</a>
         </nav>
         <button id="stop" class="button stop-button" disabled>■ Stop</button>
       </div>
@@ -275,6 +277,51 @@
         </article>
       </section>
 
+      <section id="checks" class="panel checks-panel" aria-labelledby="checks-title">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">TEST ZONE / FTMS</p>
+            <h2 id="checks-title">Capability checks</h2>
+          </div>
+          <div class="button-row">
+            <button class="button subtle" id="checks-copy" disabled>Copy report</button>
+            <button class="button primary" id="checks-run" disabled>Run checks →</button>
+          </div>
+        </div>
+        <p>
+          One run requests control, sends supported low targets, samples fresh data for two seconds
+          and tests Start, Pause, Resume and Stop. Use <strong>■ Stop</strong> at any time to
+          cancel. A failed command ends the sequence.
+        </p>
+        <label class="notice" id="checks-safety" hidden>
+          <input type="checkbox" id="checks-consent" />
+          <span
+            >Hardware validation pending. I’ve secured the bike, left it unoccupied and stationary,
+            and can cut power if needed. I understand the listed commands can change
+            resistance.</span
+          >
+        </label>
+        <p class="notice" id="checks-calibration" hidden>
+          Checks are locked until calibration finishes. If the trainer sends no result, verify that
+          calibration has ended before reconnecting.
+        </p>
+        <p id="checks-progress" role="status">Connect a trainer or use the simulator.</p>
+        <ol id="checks-results" aria-label="Check results"></ol>
+        <p id="checks-sensors"></p>
+        <p>
+          Accepted means the trainer acknowledged a request. Check physical response and brake
+          release yourself. Reset and calibration stay manual. This report excludes device names and
+          sensor values. It never marks <a href="#qualification">qualification</a> checks as passed.
+        </p>
+        <span id="checks-copied" role="status"></span>
+        <textarea
+          id="checks-report"
+          rows="12"
+          aria-label="Capability report"
+          readonly
+          hidden
+        ></textarea>
+      </section>
       <section class="lower-grid" id="device">
         <article class="panel">
           <div class="section-heading">

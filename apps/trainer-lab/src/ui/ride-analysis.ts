@@ -1,4 +1,6 @@
 import { analyzeRide, zoneRange } from "../analysis";
+import { intervals, powerSummary, efficiencyChange, type IntervalResult } from "../ride-insights";
+import { savedFtp } from "../services";
 import type { RideRecord } from "../ride";
 import { formatTime } from "../workout";
 import { byId } from "./dom";
@@ -16,6 +18,7 @@ export function showAnalysis(record: RideRecord, records: RideRecord[]): void {
       ),
     );
   }
+  byId("analysis-ftp", HTMLInputElement).value = savedFtp()?.toString() ?? "";
   const render = (): void =>
     renderAnalysis(
       record,
@@ -34,7 +37,7 @@ function renderAnalysis(record: RideRecord, compare?: RideRecord): void {
   const analysis = analyzeRide(record, hasFtp ? ftp.valueAsNumber : undefined);
   const metrics = byId("analysis-metrics");
   metrics.replaceChildren();
-  const values = [
+  const values: [string, string][] = [
     ["Time with power data", formatTime(Math.floor(analysis.measuredSeconds))],
     [
       "In the pocket",
@@ -49,12 +52,21 @@ function renderAnalysis(record: RideRecord, compare?: RideRecord): void {
     ],
     ["Peak power", analysis.peakPower !== null ? `${Math.round(analysis.peakPower)} W` : "—"],
   ];
+  const power = powerSummary(record, hasFtp ? ftp.valueAsNumber : undefined);
+  if (power) values.push(["Weighted power", String(Math.round(power.weighted)) + " W"]);
+  if (power?.factor !== undefined && power.load !== undefined)
+    values.push(
+      ["Intensity factor", power.factor.toFixed(2)],
+      ["Estimated load", power.load.toFixed(1)],
+    );
+  const drift = efficiencyChange(record);
+  if (drift !== null) values.push(["Power / HR drift", drift.toFixed(1) + "%"]);
   for (const [label, value] of values) {
     const item = document.createElement("div");
     const title = document.createElement("small");
     const number = document.createElement("strong");
-    title.textContent = label ?? "";
-    number.textContent = value ?? "";
+    title.textContent = label;
+    number.textContent = value;
     item.append(title, number);
     metrics.append(item);
   }
@@ -81,9 +93,11 @@ function renderAnalysis(record: RideRecord, compare?: RideRecord): void {
       row.append(label, track, value);
       zones.append(row);
     });
-  drawChart(record, compare);
+  const rows = intervals(record);
+  renderIntervals(rows);
+  drawChart(record, rows, compare);
   byId("analysis-note").textContent =
-    `${record.samples.length} samples · gaps stay empty · ${record.controlMode ?? "erg"} mode. ${hasFtp ? `Zones based on ${ftp.value} W FTP.` : ""}${compare ? ` Comparison: ${compare.name}, ${compare.averagePower ?? "—"} W average vs ${record.averagePower ?? "—"} W, ${formatTime(Math.floor(compare.seconds))} vs ${formatTime(Math.floor(record.seconds))}.` : ""}`;
+    `${record.samples.length} samples · gaps stay empty · target accuracy excludes 5 s after changes over 10% · ${record.controlMode ?? "erg"} mode. ${hasFtp ? `Zones based on ${ftp.value} W FTP.` : ""}${compare ? ` Comparison: ${compare.name}, ${compare.averagePower ?? "—"} W average vs ${record.averagePower ?? "—"} W, ${formatTime(Math.floor(compare.seconds))} vs ${formatTime(Math.floor(record.seconds))}.` : ""}`;
 }
 function chartLegend(erg: boolean, comparison: boolean, maximum: number): HTMLElement {
   const legend = document.createElement("div");
@@ -127,7 +141,37 @@ function chartAxes(svg: SVGSVGElement, maximum: number, time: string): HTMLEleme
   return scale;
 }
 
-function drawChart(record: RideRecord, compare?: RideRecord): void {
+function renderIntervals(rows: IntervalResult[]): void {
+  const container = byId("interval-results");
+  container.replaceChildren();
+  if (!rows.length) return;
+  const table = document.createElement("table");
+  table.createCaption().textContent = "Recorded intervals · measured averages";
+  const header = table.createTHead().insertRow();
+  for (const name of ["Interval", "Time", "Power", "Cadence", "Heart rate"]) {
+    const cell = document.createElement("th");
+    cell.scope = "col";
+    cell.textContent = name;
+    header.append(cell);
+  }
+  const body = table.createTBody();
+  const metric = (value: number | null, unit: string): string =>
+    value === null ? "—" : String(Math.round(value)) + " " + unit;
+  for (const row of rows) {
+    const line = body.insertRow();
+    for (const cell of [
+      String(row.index + 1) + " · " + row.name,
+      formatTime(Math.round(row.end - row.start)),
+      metric(row.watts, "W"),
+      metric(row.cadence, "rpm"),
+      metric(row.heart, "bpm"),
+    ])
+      line.insertCell().textContent = cell;
+  }
+  container.append(table);
+}
+
+function drawChart(record: RideRecord, rows: IntervalResult[], compare?: RideRecord): void {
   const container = byId("analysis-chart");
   container.replaceChildren();
   const svg = document.createElementNS(NS, "svg");
@@ -145,6 +189,16 @@ function drawChart(record: RideRecord, compare?: RideRecord): void {
     `Power over active time, 0 to ${maximum} W over ${time}. Gaps indicate missing readings.`,
   );
   const legend = chartLegend(erg, Boolean(compare), maximum);
+  for (const [i, row] of rows.entries()) {
+    if (i % 2) continue;
+    const band = document.createElementNS(NS, "rect");
+    band.setAttribute("x", String(48 + (row.start / duration) * 752));
+    band.setAttribute("width", String(((row.end - row.start) / duration) * 752));
+    band.setAttribute("y", "15");
+    band.setAttribute("height", "175");
+    band.setAttribute("fill", "var(--color-surface-raised)");
+    svg.append(band);
+  }
   const scale = chartAxes(svg, maximum, time);
   const add = (item: RideRecord, target: boolean, color: string, dash: string): void => {
     let path = "",
