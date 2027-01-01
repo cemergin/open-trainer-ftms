@@ -15,16 +15,36 @@ export const cities = [
   "Shanghai",
   "Moscow",
   "Sydney",
-  "Rio",
+  "Rio de Janeiro",
   "Singapore",
   "San Francisco",
   "Cairo",
-  "CDMX",
+  "Ciudad de México",
 ] as const;
 export type City = (typeof cities)[number];
 
-export function cityForLap(selection: string, lap: number): City {
-  return cities.find((city) => city === selection) ?? cities[(lap - 1) % cities.length] ?? "Miami";
+export const cinematicCity = "Nevşehir";
+export const courses = [...cities, cinematicCity] as const;
+export type Course = (typeof courses)[number];
+
+export function namedCourse(selection: string | null): Course | undefined {
+  if (selection === "CDMX") return "Ciudad de México";
+  if (selection === "Rio") return "Rio de Janeiro";
+  return courses.find((name) => name === selection);
+}
+
+export function addCourses(select: HTMLSelectElement): void {
+  const cinema = document.createElement("optgroup");
+  cinema.label = "Cinematic";
+  cinema.append(new Option(cinematicCity, cinematicCity));
+  const arcade = document.createElement("optgroup");
+  arcade.label = "Pixel";
+  for (const name of cities) arcade.append(new Option(name, name));
+  select.append(cinema, arcade);
+}
+
+export function cityForLap(selection: string, lap: number): Course {
+  return namedCourse(selection) ?? courses[(lap - 1) % courses.length] ?? "Miami";
 }
 
 const points = [

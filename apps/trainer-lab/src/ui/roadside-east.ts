@@ -649,11 +649,11 @@ const props: Partial<Record<City, readonly [RoadProp, RoadProp, RoadProp]>> = {
   ],
   Moscow: [prop(spire, 63, 18, 3.1), prop(snowyFir, 58, 28, 4.35), prop(winterLamp, 65, 20, 3.15)],
   Sydney: [dock, boards, prop(beachFlag, 52, 32, 2.68)],
-  Rio: [prop(parasol, 34, 36, 2.22), palmTree, boards],
+  "Rio de Janeiro": [prop(parasol, 34, 36, 2.22), palmTree, boards],
   Singapore: [prop(supertree, 62, 34, 4.42), palmTree, prop(gardenLanterns, 65, 16, 2.72)],
   "San Francisco": [prop(burnBarrel, 64, 36, 2.08), dock, streetLamp],
   Cairo: [prop(obelisk, 65, 20, 3.85), palmTree, streetLamp],
-  CDMX: cdmxProps,
+  "Ciudad de México": cdmxProps,
 };
 export function eastProp(city: City, index: number, side: number): RoadProp | undefined {
   return props[city]?.[Math.abs(index + (side > 0 ? 1 : 0)) % 3];

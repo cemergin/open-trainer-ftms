@@ -14,7 +14,12 @@ class ElementStub {
   classList = { toggle: vi.fn() };
   style = {};
   value = "tour";
-  setAttribute = vi.fn();
+  attributes = new Map<string, string>();
+  setAttribute = (key: string, value: string): void => {
+    this.attributes.set(key, value);
+  };
+  getAttribute = (key: string): string | undefined => this.attributes.get(key);
+  append = vi.fn();
   getContext = (): null => null;
   add = vi.fn();
 }
@@ -31,9 +36,20 @@ it("animates scenery without moving the pack and suspends animation on Dashboard
     elements.set(id, el);
     return el;
   };
-  for (const type of ["HTMLElement", "HTMLCanvasElement", "HTMLSelectElement", "Option"])
+  for (const type of [
+    "HTMLElement",
+    "HTMLCanvasElement",
+    "HTMLSelectElement",
+    "HTMLButtonElement",
+    "Option",
+  ])
     vi.stubGlobal(type, ElementStub);
-  vi.stubGlobal("document", { getElementById: element, body: new ElementStub() });
+  vi.stubGlobal("location", { search: "" });
+  vi.stubGlobal("document", {
+    createElement: () => new ElementStub(),
+    getElementById: element,
+    body: new ElementStub(),
+  });
   const motion = { matches: false };
   vi.stubGlobal("matchMedia", () => motion);
   const pending = new Map<number, FrameRequestCallback>();
@@ -59,6 +75,9 @@ it("animates scenery without moving the pack and suspends animation on Dashboard
   const start = frames[0]?.phase;
   expect(Math.abs(start ?? 0)).toBeGreaterThan(0.5);
   expect(frames.at(-1)).toMatchObject({ meters: 0, phase: start, elapsed: 0 });
+  expect(frames.at(-1)?.crowds).toBe(true);
+  element("crowds").onclick?.();
+  expect(frames.at(-1)?.crowds).toBe(false);
   element("dashboard-view").onclick?.();
   expect(pending.size).toBe(0);
   element("arcade-view").onclick?.();

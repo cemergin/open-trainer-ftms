@@ -58,7 +58,7 @@ export function mountKitEditor(initial: RiderKit, apply: (kit: RiderKit) => void
     opener.textContent = "Edit rider · #" + bibLabel(saved);
     byId("street").setAttribute(
       "aria-label",
-      `Pixel cycling circuit. Your rider wears number ${bibLabel(saved)} and has a lime ring underneath.`,
+      `Cycling circuit. Your rider wears number ${bibLabel(saved)} and has a lime ring underneath.`,
     );
   }
   function show(kit: RiderKit): void {

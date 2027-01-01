@@ -1,3 +1,5 @@
+import { courseArt } from "./ui/nevsehir/assets";
+import { closeUp } from "./ui/nevsehir/market";
 import { musician } from "./ui/street-musician";
 import { firstCameoMeters, paywallMeters, streetEffort } from "./ui/street-satire";
 import { localScenes } from "./ui/street-cities";
@@ -7,7 +9,14 @@ import { poses as riderOptions, poseName, riderPose } from "./rider-poses";
 import { openGallery } from "./ui/rider-gallery";
 import { loadKit, saveKit, downloadText } from "./services";
 import { createScene, type Frame } from "./ui/circuit-art";
-import { cities, cityForLap } from "./ui/circuit-map";
+import {
+  cities,
+  courses,
+  addCourses,
+  namedCourse,
+  cityForLap,
+  cinematicCity,
+} from "./ui/circuit-map";
 import { startAngle } from "./ui/rider-geometry";
 import { cyclist } from "./ui/cyclist";
 import { byId } from "./ui/dom";
@@ -16,19 +25,20 @@ import { roads } from "./ui/road";
 import "./visual-review.css";
 
 let kit = loadKit();
+let kitSaved = true;
 const stage = byId("stage", HTMLCanvasElement);
-const draw = createScene(stage);
+const draw = createScene(stage, measure);
 const city = byId("location", HTMLSelectElement);
 const moment = byId("moment", HTMLSelectElement);
 const play = byId("play", HTMLButtonElement);
 const gallery = byId("gallery", HTMLButtonElement);
 gallery.textContent = `Browse ${riderOptions.length} riders`;
-const meters = [0, 39, 112, 989, 8, 64, 6.35, 20.8, firstCameoMeters, paywallMeters - 22];
+const meters = [0, 39, 112, 989, 8, 64, 6.35, 20.8, firstCameoMeters, paywallMeters - 22, 946];
 const rubric = {
   Definition: "Read both digits on the moving rider at normal size. Check stair steps and edges.",
   Detail: "Recognize the kit, wheels, landmark and road surface independently.",
   Beauty: "Look for depth, balanced light, a clear horizon and a strong focal point.",
-  Style: "Check the consistency of the pixel grid, material colors and cycling silhouette.",
+  Style: "Check the lighting, material colors and cycling silhouette.",
   Taste: "Make sure scenery leaves room for the rider, diamonds and race information.",
   Animation: "Watch pedal arcs, road flow, spoke motion, passing riders and the pickup burst.",
 };
@@ -48,6 +58,7 @@ function frame(t = 0, distance = 0): Frame {
     pedalReach: Math.cos(angle),
     kit,
     boost: moment.selectedIndex === 2,
+    hard: moment.selectedIndex === 10,
     pickupAge: m >= 40 && start === 39 ? (m - 40) / 7 : -1,
   };
 }
@@ -136,7 +147,7 @@ function roadsideDetails(): void {
   function card(name: string, items: (RoadProp | undefined)[], dest: string, href?: string): void {
     const link = document.createElement(href ? "a" : "figure");
     if (href) link.setAttribute("href", href);
-    if (dest === "objects" && name === "CDMX") link.id = "cdmx";
+    if (dest === "objects" && name === "Ciudad de México") link.id = "cdmx";
     if (items[0]?.draw === musician) link.id = "musician";
     const canvas = document.createElement("canvas");
     canvas.width = dest === "objects" ? 720 : 416;
@@ -185,6 +196,46 @@ function roadsideDetails(): void {
     link.append(canvas, name);
     byId(dest).append(link);
   }
+  const market = byId("nevsehir");
+  const cards = [
+    ["carpets", "Kilim stall", "Pack start"],
+    ["nazar", "Nazar tree", "Pack start"],
+    ["pottery", "Avanos pottery", "Under the arch"],
+    ["tea", "Çay cart", "Corner exit"],
+    ["fruit", "Apricot wagon", "Diamond"],
+    ["lavender", "Wild lavender", "Slipstream"],
+    ["spires", "Fairy chimneys", "Diamond"],
+    ["olive", "Olive grove", "Roadside shadows"],
+    ["fans", "Cheering section", "Cheering section"],
+  ] as const;
+  void courseArt().then(
+    (art) => {
+      for (const [kind, title, scene] of cards) {
+        const a = document.createElement("a");
+        a.href =
+          "?city=" + encodeURIComponent(cinematicCity) + "&moment=" + encodeURIComponent(scene);
+        const canvas = document.createElement("canvas");
+        canvas.width = 480;
+        canvas.height = 410;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) continue;
+        const draw = (t: number): void => {
+          ctx.clearRect(0, 0, 480, 410);
+          closeUp(ctx, art, kind, t);
+        };
+        draw(time);
+        if (kind === "fans" || kind === "tea" || kind === "nazar") {
+          drawCards.set(canvas, draw);
+          observer.observe(canvas);
+        }
+        a.append(canvas, title);
+        market.append(a);
+      }
+    },
+    () => {
+      market.textContent = "Unable to load Nevşehir artwork. Reload to retry.";
+    },
+  );
   const captions: Record<(typeof cities)[number], string> = {
     Miami: "Buy high",
     Tokyo: "Just five minutes",
@@ -200,11 +251,11 @@ function roadsideDetails(): void {
     Shanghai: "Copy and paste",
     Moscow: "Cold surveillance",
     Sydney: "Duck!",
-    Rio: "Keep it up",
+    "Rio de Janeiro": "Keep it up",
     Singapore: "Last leaf",
     "San Francisco": "Seed round",
     Cairo: "Pyramid scheme",
-    CDMX: "Lucha libre",
+    "Ciudad de México": "Lucha libre",
   };
   cities.forEach((name) => {
     const items = [...new Set(Array.from({ length: 3 }, (_, i) => roads[name].props(name, i, -1)))];
@@ -232,15 +283,19 @@ function contactSheet(): void {
   byId("sheet").replaceChildren();
   const full = document.createElement("canvas");
   const paint = createScene(full);
-  for (const name of cities) {
+  for (const name of courses) {
     const card = document.createElement("figure");
     const caption = document.createElement("figcaption");
     caption.textContent = name;
     const c = document.createElement("canvas");
     c.width = 640;
     c.height = 288;
-    paint({ ...frame(), city: name });
-    c.getContext("2d")?.drawImage(full, 0, 0, 640, 288);
+    if (name === cinematicCity) {
+      createScene(c)({ ...frame(), city: name });
+    } else {
+      paint({ ...frame(), city: name });
+      c.getContext("2d")?.drawImage(full, 0, 0, 640, 288);
+    }
     card.append(c, caption);
     byId("sheet").append(card);
   }
@@ -260,7 +315,20 @@ function ripple(): number {
 }
 
 function inspect(): void {
+  const cinematic = city.value === cinematicCity;
+  byId("current-rider").textContent = cinematic
+    ? "Nevşehir · Cinematic chase pose · Saved colors and race number"
+    : poseName(riderPose(kit.pose));
+  if (!kitSaved)
+    byId("current-rider").textContent += " · Preview only. Browser storage is unavailable.";
+  byId("geometry").hidden = cinematic;
+  byId("poses").hidden = cinematic;
+  byId("enlarge").parentElement?.toggleAttribute("hidden", cinematic);
   draw(frame());
+  if (city.value !== cinematicCity || stage.dataset.ready === "true") measure();
+}
+
+function measure(): void {
   const ctx = stage.getContext("2d");
   if (!ctx) return;
   const w = stage.width,
@@ -355,10 +423,9 @@ function reviews(): void {
     downloadText(JSON.stringify(report, null, 2), "arcade-review.json", "application/json");
   };
 }
-for (const name of cities) city.add(new Option(name, name));
+addCourses(city);
 const preview = new URLSearchParams(location.search);
-const locationName = preview.get("city");
-if (locationName && cities.some((name) => name === locationName)) city.value = locationName;
+city.value = namedCourse(preview.get("city")) ?? "Miami";
 const momentName = preview.get("moment");
 if (momentName && [...moment.options].some((option) => option.value === momentName))
   moment.value = momentName;
@@ -373,20 +440,15 @@ inspect();
 reviews();
 contactSheet();
 roadsideDetails();
+if (location.hash === "#nevsehir") byId("nevsehir").scrollIntoView();
 if (location.hash === "#roadside") byId("roadside").scrollIntoView();
 
-function showPose(saved: boolean): void {
-  byId("current-rider").textContent =
-    poseName(riderPose(kit.pose)) +
-    (saved ? "" : " · Preview only. Browser storage is unavailable.");
-}
-showPose(true);
 function browse(previewAlpine = false): void {
   openGallery(
     kit,
     (pose) => {
       kit = { ...loadKit(), pose };
-      showPose(saveKit(kit));
+      kitSaved = saveKit(kit);
       form.reset();
       byId("next").textContent = "";
       poses();

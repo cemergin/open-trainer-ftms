@@ -160,3 +160,20 @@ button {
   width: min(100%, 800px);
   justify-self: center;
 }
+
+#poses[hidden],
+.inspect-rider[hidden] {
+  display: none;
+}
+.valley-title {
+  margin-top: 24px;
+}
+#nevsehir {
+  scroll-margin-top: 110px;
+}
+#nevsehir canvas {
+  image-rendering: auto;
+  background: linear-gradient(#986e92, #ffbc88 75%, #b57c60);
+  border-radius: var(--radius-control);
+  margin-bottom: 6px;
+}

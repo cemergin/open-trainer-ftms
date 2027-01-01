@@ -213,7 +213,12 @@ function cairo(p: Paint): void {
 
 const views = {
   Sydney: { draw: sydney, sky: ["#322070", "#eb609c", "#ffdd83"], sun: 230, water: "#235786" },
-  Rio: { draw: rio, sky: ["#214094", "#ed639b", "#ffb74d"], sun: 241, water: "#126789" },
+  "Rio de Janeiro": {
+    draw: rio,
+    sky: ["#214094", "#ed639b", "#ffb74d"],
+    sun: 241,
+    water: "#126789",
+  },
   Singapore: {
     draw: singapore,
     sky: ["#0a123d", "#3c2895", "#d13999"],
@@ -226,7 +231,7 @@ const views = {
     sun: 211,
     water: "#435494",
   },
-  CDMX: { draw: cdmx, sky: ["#3d2585", "#ff6397", "#ffbb5a"], sun: 220, water: null },
+  "Ciudad de México": { draw: cdmx, sky: ["#3d2585", "#ff6397", "#ffbb5a"], sun: 220, water: null },
   Cairo: { draw: cairo, sky: ["#591456", "#f15656", "#ffce72"], sun: 292, water: "#71315c" },
 };
 

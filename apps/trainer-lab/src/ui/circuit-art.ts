@@ -1,3 +1,6 @@
+import { racePack } from "./race-pack";
+import { extraCrowds } from "./spectators";
+import { createNevsehir } from "./nevsehir/scene";
 import { boulevard } from "./cdmx-skyline";
 import { drawPaywall, type StreetEffort } from "./street-satire";
 import { sprintLines } from "./sprint-lines";
@@ -8,12 +11,12 @@ import { railBird } from "./course-birds";
 import { atmospheric } from "./aerial-perspective";
 import { balustrade, portal, gateShadow, gateDistance } from "./track-architecture";
 import { waterfront } from "./waterfront";
-import { circuitMeters, racingLine, pickupSpacing, rivalGap, rivals } from "../arcade";
+import { circuitMeters, racingLine, pickupSpacing, rivals } from "../arcade";
 import { rivalKits, type RiderKit } from "../rider-kit";
 import { drawSkyline, lightPosition } from "./skyline";
 import { glimmer } from "./glimmer";
 import { cameo } from "./cameos";
-import type { City } from "./circuit-map";
+import { cinematicCity, type Course, type City } from "./circuit-map";
 import { startAngle } from "./rider-geometry";
 import { riderHalo } from "./rider-halo";
 import { cyclist } from "./cyclist";
@@ -44,7 +47,9 @@ export interface Frame {
   elapsed: number;
   speedKph?: number;
   ambient?: number;
-  city: City;
+  city: Course;
+  crowds?: boolean;
+  hard?: boolean;
   still: boolean;
   phase: number;
   kit: RiderKit;
@@ -54,7 +59,10 @@ export interface Frame {
   effort?: StreetEffort;
 }
 
-export function createScene(canvas: HTMLCanvasElement): (frame: Frame) => void {
+export function createScene(
+  canvas: HTMLCanvasElement,
+  onCinematicDraw?: () => void,
+): (frame: Frame) => void {
   const context = canvas.getContext("2d", { alpha: false });
   if (!context) return () => undefined;
   const ctx = context;
@@ -164,24 +172,24 @@ export function createScene(canvas: HTMLCanvasElement): (frame: Frame) => void {
   backdrop.height = horizon * resolution;
   const cache = backdrop.getContext("2d");
   let lastCity: City | undefined;
-  function background(frame: Frame, { camera }: View): void {
-    if (!cache || lastCity !== frame.city) {
-      if (frame.city === "Miami") miami();
-      else drawSkyline(ctx, frame.city);
-      lastCity = frame.city;
+  function background(frame: Frame, city: City, { camera }: View): void {
+    if (!cache || lastCity !== city) {
+      if (city === "Miami") miami();
+      else drawSkyline(ctx, city);
+      lastCity = city;
       cache?.drawImage(canvas, 0, 0);
     }
     // Overscan on both sides keeps the skyline continuous through a bend.
     const pan = snap(camera.skyline);
     if (cache) ctx.drawImage(backdrop, pan - skyMargin, 0, skyWidth, horizon);
     const quay: Paint = (x, y, w, h, c) => rect(x + camera.quay, y, w, h, c);
-    if (frame.city === "CDMX") boulevard(quay);
-    else waterfront(quay, roads[frame.city], frame.city === "Miami" ? 81 : 78, 4);
+    if (city === "Ciudad de México") boulevard(quay);
+    else waterfront(quay, roads[city], city === "Miami" ? 81 : 78, 4);
     if (frame.still) return;
     const time = frame.ambient ?? frame.elapsed;
     const sky: Paint = (x, y, w, h, c) => rect((x * skyWidth) / W + pan - skyMargin, y, w, h, c);
-    glimmer(sky, time, frame.city);
-    cameo(sky, frame.city, time);
+    glimmer(sky, time, city);
+    cameo(sky, city, time);
   }
   function gems(frame: Frame, { project }: View): void {
     const next = Math.floor(frame.meters / pickupSpacing) + 1;
@@ -266,21 +274,10 @@ export function createScene(canvas: HTMLCanvasElement): (frame: Frame) => void {
       kits = rivalKits(lastBib);
     }
     gems(frame, view);
-    const others = rivals
-      .map((_, i) => {
-        const gap = rivalGap(i, frame.elapsed, frame.meters);
-        const ahead = ((((gap + 10) % circuitMeters) + circuitMeters) % circuitMeters) - 10;
-        return { ahead, i };
-      })
-      .sort((a, b) => b.ahead - a.ahead);
-    for (const { ahead, i } of others) {
+    for (const { ahead, i, lane } of racePack(frame.elapsed, frame.meters)) {
       const kit = kits[i];
-      if (!kit || ahead > 130 || ahead < -2) continue;
+      if (!kit) continue;
       const angle = startAngle + i * 2.4 + (frame.still ? 0 : frame.elapsed * (7.6 + i * 0.24));
-      const line = [-1, 1, -0.26, -0.8, 0.75][i] ?? 0;
-      // Move to the shoulder for a pass, leaving room for the player's bike.
-      const passing = Math.max(0, 1 - Math.abs(ahead) / 12);
-      const lane = line + (Math.sign(line) * 1.18 - line) * passing * passing;
       racer(
         view,
         ahead,
@@ -322,15 +319,26 @@ export function createScene(canvas: HTMLCanvasElement): (frame: Frame) => void {
       }
     }
   }
+  let cinema: ReturnType<typeof createNevsehir> | undefined;
   return (frame) => {
+    if (frame.city === cinematicCity) {
+      cinema ??= createNevsehir(ctx, onCinematicDraw);
+      cinema.draw(frame);
+      return;
+    }
+    if (cinema) {
+      cinema.cancel();
+      cinema = undefined;
+      canvas.style.imageRendering = "pixelated";
+    }
     const view = projection(frame.city, frame.meters, frame.still, frame.speedKph);
-    background(frame, view);
+    background(frame, frame.city, view);
     const time = frame.still ? 0 : (frame.ambient ?? frame.elapsed);
     drawRoad(rect, view, time);
     roadLight(ctx, view);
     const gate = gateDistance(frame.meters);
     if (gate > -3.6 && gate < 110) gateShadow(rect, view, gate);
-    roadside(rect, view, frame.city, time, frame.effort);
+    roadside(rect, view, frame.city, time, frame.effort, frame.crowds, extraCrowds(frame));
     balustrade(rect, view);
     if (gate < 110) {
       ctx.globalAlpha = Math.min(1, (110 - gate) / 40);

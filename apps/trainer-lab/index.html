@@ -103,7 +103,7 @@
             <div class="circuit" id="circuit">
               <canvas
                 id="street"
-                aria-label="Pixel cycling circuit. Your rider wears number 17 and has a lime ring underneath."
+                aria-label="Cycling circuit. Your rider wears number 17 and has a lime ring underneath."
               ></canvas>
               <div class="hud">
                 <strong id="race-position"></strong>
@@ -126,6 +126,22 @@
                 <select id="city" aria-label="Circuit scenery">
                   <option value="tour">World tour</option>
                 </select>
+                <button id="crowds" type="button" aria-pressed="true" title="Roadside spectators">
+                  <svg
+                    aria-hidden="true"
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                  >
+                    <circle cx="12" cy="7" r="3" />
+                    <path d="M6 21v-3a6 6 0 0 1 12 0v3M4 12l-3-5m19 5 3-5M9 14 4 9m11 5 5-5" />
+                  </svg>
+                  Crowds
+                </button>
                 <strong id="rider-bib"></strong><span id="circuit-tip"></span>
                 <button id="edit-kit" type="button" aria-haspopup="dialog">Edit rider</button>
               </div>

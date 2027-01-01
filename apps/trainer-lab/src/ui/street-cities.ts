@@ -489,9 +489,9 @@ export const localScenes: Record<City, RoadProp> = {
   Shanghai: prop(crane, 48, 48, 3),
   Moscow: prop(surveillance, 46, 40, 2.8),
   Sydney: prop(magpie, 50, 46, 2.4),
-  Rio: prop(football, 46, 40, 2.25),
+  "Rio de Janeiro": prop(football, 46, 40, 2.25),
   Singapore: prop(cleaner, 36, 50, 1.45),
   "San Francisco": prop(startup, 74, 42, 2.15),
   Cairo: prop(souvenirs, 46, 44, 2.25),
-  CDMX: prop(libre, 44, 36, 2.17),
+  "Ciudad de México": prop(libre, 44, 36, 2.17),
 };

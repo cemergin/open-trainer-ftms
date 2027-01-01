@@ -1088,3 +1088,20 @@ body.riding .secondary-metrics .metric-label {
     padding-inline-start: var(--space-1);
   }
 }
+
+#crowds {
+  font-size: 12px;
+  padding-inline: 9px;
+}
+#crowds[aria-pressed="true"] {
+  color: var(--color-accent);
+  background: var(--color-accent-subtle);
+}
+.race-tools {
+  flex-wrap: wrap;
+}
+@media (max-width: 1100px) {
+  #circuit-tip {
+    display: none;
+  }
+}

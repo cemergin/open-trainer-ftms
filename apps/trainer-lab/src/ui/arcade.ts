@@ -1,13 +1,13 @@
 import { startAngle } from "./rider-geometry";
 import { FrameClock } from "./animation";
 import { streetEffort } from "./street-satire";
-import { loadKit } from "../services";
+import { loadKit, loadCrowds, saveCrowds } from "../services";
 import { mountKitEditor } from "./kit-editor";
 import { Circuit, boostSeconds, circuitMeters, position, type Race } from "../arcade";
 import type { Ride } from "../ride";
-import { formatTime } from "../workout";
+import { currentStep, formatTime } from "../workout";
 import { createScene, type Frame } from "./circuit-art";
-import { cities, cityForLap, createMap } from "./circuit-map";
+import { addCourses, cityForLap, createMap, namedCourse } from "./circuit-map";
 import { byId } from "./dom";
 
 function bonus(previous: Race, current: Race): string {
@@ -66,7 +66,17 @@ export function mountArcade(refresh: () => void): (ride: Ride | undefined) => vo
   const event = byId("race-event");
   const city = byId("city", HTMLSelectElement);
   const drawMap = createMap(byId("map", HTMLCanvasElement));
-  for (const name of cities) city.add(new Option(name, name));
+  addCourses(city);
+  city.value = namedCourse(new URLSearchParams(location.search).get("city")) ?? "tour";
+  const crowds = byId("crowds", HTMLButtonElement);
+  crowds.setAttribute("aria-pressed", String(loadCrowds()));
+  crowds.onclick = () => {
+    const enabled = crowds.getAttribute("aria-pressed") !== "true";
+    crowds.setAttribute("aria-pressed", String(enabled));
+    saveCrowds(enabled);
+    painted = false;
+    refresh();
+  };
   city.onchange = refresh;
 
   const dashboard = byId("dashboard-view");
@@ -84,6 +94,7 @@ export function mountArcade(refresh: () => void): (ride: Ride | undefined) => vo
   const timeClock = new FrameClock();
   let animation = 0;
   let painted = false;
+  let hardSection = false;
   let lastStatus: Ride["status"] | undefined;
   let ambient = 0;
   let phase = startAngle;
@@ -140,6 +151,8 @@ export function mountArcade(refresh: () => void): (ride: Ride | undefined) => vo
     display.city = cityForLap(city.value, race.lap);
     display.pedalReach = Math.cos(phase);
     display.phase = Math.sin(phase);
+    display.crowds = crowds.getAttribute("aria-pressed") === "true";
+    display.hard = hardSection;
     display.boost = current?.status === "riding" && race.boostPercent > 0;
     display.pickupAge = display.elapsed - lastPickup;
     draw(display);
@@ -189,7 +202,9 @@ export function mountArcade(refresh: () => void): (ride: Ride | undefined) => vo
 
   function schedule(changed: boolean, active: boolean): void {
     const cityName = cityForLap(city.value, race.lap);
-    byId("city-name").textContent = cityName;
+    const label = byId("city-name");
+    label.textContent = cityName;
+    label.lang = cityName === "Nevşehir" ? "tr" : "";
     if (!view) return;
     const invalidated =
       !painted || changed || reduced.matches !== display.still || display.city !== cityName;
@@ -202,6 +217,12 @@ export function mountArcade(refresh: () => void): (ride: Ride | undefined) => vo
   }
 
   return (ride) => {
+    hardSection =
+      ride?.controlMode === "terrain"
+        ? ride.controlTarget >= 3
+        : ride?.controlMode === "erg" &&
+          !!ride.workout &&
+          currentStep(ride.workout, ride.workoutElapsed).step.effort === "hard";
     const changed = ride !== current;
     current = ride;
     document.body.classList.toggle("arcade", view);

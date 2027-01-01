@@ -1,3 +1,4 @@
+import { cheeringAt, fans } from "./spectators";
 import { pairSpacing, streetProp, type StreetEffort } from "./street-satire";
 import { sunlight, caster, castShadow } from "./course-light";
 import { laneMark, surfaceFinish } from "./road-finish";
@@ -69,11 +70,20 @@ export const roads = {
   Shanghai: route("night", "#34224e", "#301754", "#673479", "#ff759c", 12, 126, eastProp),
   Moscow: route("stone", "#45426a", "#59608c", "#acb8dc", "#ff6f80", 16, 76, eastProp),
   Sydney: route("coast", "#38415d", "#e89f87", "#ffda99", "#6ef0fa", 27, 132, eastProp),
-  Rio: route("coast", "#343659", "#d8876d", "#ffcf85", "#99fa89", 34, 158, eastProp),
+  "Rio de Janeiro": route("coast", "#343659", "#d8876d", "#ffcf85", "#99fa89", 34, 158, eastProp),
   Singapore: route("park", "#223655", "#155052", "#367968", "#47f6cd", 10, 128, eastProp),
   "San Francisco": route("canal", "#454365", "#37567e", "#6387a1", "#ff715e", 40, 120, eastProp),
   Cairo: route("desert", "#794656", "#c36b54", "#efa363", "#ffd584", 19, 137, eastProp),
-  CDMX: route("boulevard", "#493856", "#322841", "#503977", "#ff88cb", 21, 128, eastProp),
+  "Ciudad de México": route(
+    "boulevard",
+    "#493856",
+    "#322841",
+    "#503977",
+    "#ff88cb",
+    21,
+    128,
+    eastProp,
+  ),
 } as const satisfies Record<City, Road>;
 
 const horizon = 97;
@@ -186,7 +196,15 @@ export function drawRoad(p: Paint, view: View, time = 0): void {
 
 // Draw ground lighting before any upright sprites so shadows cannot
 // paint over riders, flower beds or other scenery on a nearby plane.
-export function roadside(p: Paint, view: View, city: City, time = 0, effort?: StreetEffort): void {
+export function roadside(
+  p: Paint,
+  view: View,
+  city: City,
+  time = 0,
+  effort?: StreetEffort,
+  crowds = true,
+  hard = false,
+): void {
   const spacing = pairSpacing;
   const first = Math.floor(view.meters / spacing);
   const objects: { item: RoadProp; ahead: number; index: number; side: number }[] = [];
@@ -194,8 +212,11 @@ export function roadside(p: Paint, view: View, city: City, time = 0, effort?: St
   for (let i = 5; i >= -1; i--) {
     const index = first + i;
     for (const side of [-1, 1]) {
-      const item = streetProp(city, index, side) ?? view.track.props(city, index, side);
-      const ahead = index * spacing + spacing * 0.5 + side * 1.4 - view.meters;
+      const at = index * spacing + spacing * 0.5 + side * 1.4;
+      const ahead = at - view.meters;
+      const group = crowds && cheeringAt(at, hard);
+      const item =
+        streetProp(city, index, side) ?? (group ? fans : view.track.props(city, index, side));
       if (!item || ahead < -3.6 - (item.wall?.depth ?? 0)) continue;
       if (ahead > -3.5 && ahead < 42) {
         const shadow = caster(item, ahead, side * (211 + item.width / 2));

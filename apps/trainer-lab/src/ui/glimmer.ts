@@ -31,7 +31,7 @@ export function glimmer(p: Paint, t: number, city: City): void {
       p(x + i * 1.5, y - i * 0.28, 1.6, 0.65, i < 5 ? "#ffeac8ba" : "#ffb2cd64");
     flare(p, x, y, 1.65, "#fff2dc");
   }
-  if (city === "CDMX") {
+  if (city === "Ciudad de México") {
     reformaLights(p, t);
     return;
   }

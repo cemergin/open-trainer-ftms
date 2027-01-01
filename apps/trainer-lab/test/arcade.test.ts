@@ -146,7 +146,7 @@ it("caps the non-ERG power bonus and never boosts a stationary bike", () => {
 });
 
 it("rotates the tour every lap and honors a pinned city", () => {
-  expect(Array.from({ length: 20 }, (_, i) => cityForLap("tour", i + 1))).toEqual([
+  expect(Array.from({ length: 21 }, (_, i) => cityForLap("tour", i + 1))).toEqual([
     "Miami",
     "Tokyo",
     "Istanbul",
@@ -161,14 +161,17 @@ it("rotates the tour every lap and honors a pinned city", () => {
     "Shanghai",
     "Moscow",
     "Sydney",
-    "Rio",
+    "Rio de Janeiro",
     "Singapore",
     "San Francisco",
     "Cairo",
-    "CDMX",
+    "Ciudad de México",
+    "Nevşehir",
     "Miami",
   ]);
-  expect(cityForLap("CDMX", 1)).toBe("CDMX");
+  expect(cityForLap("Rio", 1)).toBe("Rio de Janeiro");
+  expect(cityForLap("Nevşehir", 2)).toBe("Nevşehir");
+  expect(cityForLap("CDMX", 1)).toBe("Ciudad de México");
   expect(cityForLap("Istanbul", 5)).toBe("Istanbul");
 });
 
