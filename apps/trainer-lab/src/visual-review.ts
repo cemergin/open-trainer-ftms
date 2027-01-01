@@ -1,4 +1,5 @@
-import { streetEffort } from "./ui/street-satire";
+import { musician } from "./ui/street-musician";
+import { firstCameoMeters, paywallMeters, streetEffort } from "./ui/street-satire";
 import { localScenes } from "./ui/street-cities";
 import { ads, rareSigns, reactions } from "./ui/street-ads";
 import type { RoadProp } from "./ui/scene-scale";
@@ -22,7 +23,7 @@ const moment = byId("moment", HTMLSelectElement);
 const play = byId("play", HTMLButtonElement);
 const gallery = byId("gallery", HTMLButtonElement);
 gallery.textContent = `Browse ${riderOptions.length} riders`;
-const meters = [0, 39, 112, 989, 8, 64, 6.35, 20.8, 0, 113];
+const meters = [0, 39, 112, 989, 8, 64, 6.35, 20.8, firstCameoMeters, paywallMeters - 22];
 const rubric = {
   Definition: "Read both digits on the moving rider at normal size. Check stair steps and edges.",
   Detail: "Recognize the kit, wheels, landmark and road surface independently.",
@@ -37,7 +38,7 @@ function frame(t = 0, distance = 0): Frame {
   const angle = startAngle + t * 3 * Math.PI;
   const m = start + distance;
   return {
-    ...(moment.selectedIndex >= 8 ? { satire: streetEffort(90, 165, 165, Math.sin(angle)) } : {}),
+    effort: streetEffort(90, 165, 165, Math.sin(angle)),
     meters: m,
     speedKph: 25.2,
     elapsed: start / 7 + t,
@@ -135,6 +136,7 @@ function roadsideDetails(): void {
   function card(name: string, items: (RoadProp | undefined)[], dest: string, href?: string): void {
     const link = document.createElement(href ? "a" : "figure");
     if (href) link.setAttribute("href", href);
+    if (items[0]?.draw === musician) link.id = "musician";
     const canvas = document.createElement("canvas");
     canvas.width = dest === "objects" ? 720 : 416;
     canvas.height = 324;
@@ -397,3 +399,4 @@ if (location.hash === "#alpine") browse(true);
 else if (location.hash === "#riders") browse();
 
 if (location.hash === "#satire") byId("satire").scrollIntoView();
+if (location.hash === "#musician") byId("musician").scrollIntoView({ block: "center" });

@@ -1,7 +1,7 @@
 import { startAngle } from "./rider-geometry";
 import { FrameClock } from "./animation";
 import { streetEffort } from "./street-satire";
-import { loadKit, loadStreetSatire, saveStreetSatire } from "../services";
+import { loadKit } from "../services";
 import { mountKitEditor } from "./kit-editor";
 import { Circuit, boostSeconds, circuitMeters, position, type Race } from "../arcade";
 import type { Ride } from "../ride";
@@ -84,17 +84,6 @@ export function mountArcade(refresh: () => void): (ride: Ride | undefined) => vo
   const timeClock = new FrameClock();
   let animation = 0;
   let painted = false;
-  const satire = byId("street-satire");
-  let enabled = loadStreetSatire();
-  satire.setAttribute("aria-pressed", String(enabled));
-  satire.onclick = () => {
-    enabled = !enabled;
-    satire.setAttribute("aria-pressed", String(enabled));
-    if (!saveStreetSatire(enabled))
-      satire.title = "Street satire preference applies to this tab only.";
-    painted = false;
-    refresh();
-  };
   let lastStatus: Ride["status"] | undefined;
   let ambient = 0;
   let phase = startAngle;
@@ -128,14 +117,12 @@ export function mountArcade(refresh: () => void): (ride: Ride | undefined) => vo
     const telemetry = current?.telemetry;
     const rpm = telemetry?.instantaneousCadenceRpm ?? 0;
     if (running) phase += (dt * rpm * Math.PI) / 30;
-    if (enabled)
-      display.satire = streetEffort(
-        telemetry?.instantaneousCadenceRpm,
-        telemetry?.instantaneousPowerWatts,
-        current?.target,
-        reduced.matches ? 0 : Math.sin(phase),
-      );
-    else delete display.satire;
+    display.effort = streetEffort(
+      telemetry?.instantaneousCadenceRpm,
+      telemetry?.instantaneousPowerWatts,
+      current?.target,
+      reduced.matches ? 0 : Math.sin(phase),
+    );
     const elapsed = current?.elapsed ?? 0;
     const interval = elapsed - lastSample;
     display.meters = running

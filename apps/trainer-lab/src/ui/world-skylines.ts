@@ -1,3 +1,4 @@
+import { corcovado } from "./corcovado";
 // The chase camera uses 480 × 97 logical units. Half a unit is a physical pixel.
 type Paint = (x: number, y: number, width: number, height: number, color: string) => void;
 const ink = "#141339",
@@ -88,15 +89,7 @@ function rio(p: Paint): void {
   hill(p, "#81578f", (x) => 53 + 10 * Math.sin(x / 27) + 4 * Math.cos(x / 8));
   hill(p, "#483373", (x) => 68 + 8 * Math.sin(x / 23));
   hill(p, "#252551", (x) => 41 + 0.29 * Math.abs(x - 128) + 2 * Math.sin(x / 5));
-  // Corcovado above the favela lights.
-  p(122, 39, 12, 5, ink);
-  p(126, 16, 4, 5, cream);
-  p(113, 22, 30, 2.5, cream);
-  p(120, 24, 16, 2, cream);
-  for (let j = 0; j < 15; j++) {
-    p(125 - j / 10, 24 + j, 6 + j / 5, 1, cream);
-    p(128, 24 + j, 2 + j / 7, 1, "#ab87c9");
-  }
+  corcovado(p);
   for (let i = 1; i < 190; i++)
     p(51 + ((i * 41) % 152), 51 + Math.abs(Math.sin(i)) * 21, 1, 0.5, i % 2 ? peach : cream);
   cityLights(p, 0, 106, 12, "#25466e");
