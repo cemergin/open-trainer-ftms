@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { FrameClock } from "../src/ui/animation";
 import { Circuit, type Race, position } from "../src/arcade";
 import type { RideSample } from "../src/ride";
 import { cityForLap } from "../src/ui/circuit-map";
@@ -16,16 +17,15 @@ function sample(seconds: number, fields: Partial<RideSample> = {}): RideSample {
   };
 }
 describe("Sunset Circuit", () => {
-  it("scores a 10 second pocket streak and gates only once, including after recovery", () => {
+  it("scores a 10 second pocket streak only once, including after recovery", () => {
     const samples = Array.from({ length: 10 }, (_, i) => sample(i + 1));
     const live = new Circuit();
     live.update(samples.slice(0, 5), 0.05);
     const race = live.update(samples, 0.1);
     expect(race).toMatchObject({
       meters: 60,
-      points: 235,
+      points: 185,
       rhythmBonus: 25,
-      pickups: 1,
       streak: 10,
       best: 10,
     });
@@ -99,14 +99,13 @@ describe("Sunset Circuit", () => {
       ).toBe(0);
     },
   );
-  it("collects automatically when pedaling but skips a coasting pickup", () => {
+  it("scores distance without collectible bonuses", () => {
     const first = sample(1, { target: 0, watts: null, distanceKm: 1 });
     const coasting = sample(2, { target: 0, distanceKm: 1.04 });
     coasting.cadence = 0;
     expect(new Circuit().update([first, coasting], 1.04)).toMatchObject({
-      pickups: 1,
       lap: 2,
-      points: 1090,
+      points: 1040,
     });
   });
   it("ranks the rider by distance against five paced rivals", () => {
@@ -121,14 +120,25 @@ it("rejects unsupported trainer grids before preview or dispatch", () => {
   expect(usablePowerRange({ minimum: -5, maximum: 700, increment: 10 })).toBe(true);
 });
 
-it("keeps the diamond visible until the recorded crossing", () => {
+it("advances continuously through former pickup positions between recorded samples", () => {
   const game = new Circuit();
-  const samples = [sample(1, { target: 0, watts: null, distanceKm: 0.039 })];
-  expect(game.update(samples, 0.041).meters).toBeLessThan(40);
-  samples.push(sample(2, { target: 0, watts: null, distanceKm: 0.042 }));
-  expect(game.update(samples, 0.042).pickups).toBe(1);
-  samples.push(sample(3, { target: 0, watts: null, distanceKm: 0.045 }));
-  expect(game.update(samples, 0.045).pickups).toBe(1);
+  const samples: RideSample[] = [];
+  const clock = new FrameClock();
+  let previous = 0;
+  for (let tick = 1; tick <= 160; tick++) {
+    const seconds = tick / 4;
+    if (tick === 1 || tick % 4 === 0)
+      samples.push(sample(seconds, { watts: 131, target: 131, cadence: 86 }));
+    const race = game.update(samples, 0, "erg", seconds);
+    for (let frame = 0; frame < 15; frame++) {
+      const rendered = clock.sample(race.meters, frame === 0 ? 0.25 : 0, 1 / 60);
+      expect(rendered).toBeGreaterThan(previous);
+      previous = rendered;
+    }
+  }
+  expect(
+    new Circuit().update([sample(1, { target: 0, distanceKm: 0.039 })], 0.041).meters,
+  ).toBeCloseTo(41);
 });
 it("uses sustained ERG power to overtake without altering recorded distance", () => {
   const samples = Array.from({ length: 20 }, (_, i) =>

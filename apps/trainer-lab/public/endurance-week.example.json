@@ -1,0 +1,53 @@
+{
+  "type": "open-trainer-week",
+  "version": 1,
+  "weekStartsOn": "monday",
+  "name": "Ride longer at a steady pace",
+  "goal": "aerobic-endurance",
+  "review": "Did the last ten minutes feel as controlled as the first ten?",
+  "days": [
+    {
+      "day": "mon",
+      "type": "rest"
+    },
+    {
+      "day": "tue",
+      "type": "ride",
+      "preset": "endurance",
+      "minutes": 30,
+      "variant": "classic",
+      "referenceWatts": "auto",
+      "purpose": "Find a comfortable pace you can hold while talking."
+    },
+    {
+      "day": "wed",
+      "type": "rest"
+    },
+    {
+      "day": "thu",
+      "type": "ride",
+      "preset": "hills",
+      "minutes": 20,
+      "variant": "classic",
+      "referenceWatts": "auto",
+      "purpose": "Practice easing over three rises and recovering between them. Keep the rises controlled."
+    },
+    {
+      "day": "fri",
+      "type": "rest"
+    },
+    {
+      "day": "sat",
+      "type": "ride",
+      "preset": "endurance",
+      "minutes": 45,
+      "variant": "classic",
+      "referenceWatts": "auto",
+      "purpose": "Ride a little longer at a conversational pace. Finish without a surge."
+    },
+    {
+      "day": "sun",
+      "type": "rest"
+    }
+  ]
+}

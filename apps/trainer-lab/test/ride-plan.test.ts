@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { referenceFor, rideOutcome, projectedDuration } from "../src/ride-plan";
+import { extendWithSpin, referenceFor, rideOutcome, projectedDuration } from "../src/ride-plan";
 import { summaryCopy } from "../src/ui/recap";
 const steady = {
   name: "Steady ride · Hot mix 1",
@@ -66,4 +66,10 @@ describe("Auto reference", () => {
     expect(referenceFor("endurance", [{ ...steady, intensity: 150 }])).toBe(90);
     expect(referenceFor("endurance", [{ ...steady, referenceWatts: 350 }])).toBe(100);
   });
+});
+
+it("rejects a malformed empty plan before inserting an extension", () => {
+  expect(() => extendWithSpin({ name: "Empty", steps: [], seconds: 0 }, 0, 300)).toThrow(
+    "no steps",
+  );
 });

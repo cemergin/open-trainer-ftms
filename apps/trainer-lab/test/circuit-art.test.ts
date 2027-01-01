@@ -61,7 +61,7 @@ it("paints every skyline and restores the cached scenery at four times logical r
     render(frame);
     expect(colors.size).toBeGreaterThan(6);
     snapshots.add([...colors].join(","));
-    render({ ...frame, still: false, elapsed: 12, meters: 54, boost: true, pickupAge: 0.25 });
+    render({ ...frame, still: false, elapsed: 12, meters: 54, boost: true });
   }
   expect(snapshots.size).toBe(cities.length);
   expect(cache).toHaveBeenCalledTimes(cities.length);

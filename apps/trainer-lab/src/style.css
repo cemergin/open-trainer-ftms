@@ -1,65 +1,11 @@
-@import "./ui/tokens.css";
-@import "./ui/components.css";
-
-/* Page composition. Shared controls and presentation belong in ui/. */
-
-:root {
-  font-family: var(--font-body);
-  color: var(--color-text);
-  background: var(--color-background);
-  font-synthesis: none;
-  font-variant-numeric: tabular-nums;
-}
-
-* {
-  box-sizing: border-box;
-}
+@import "./ui/system.css";
 
 body {
-  margin: 0;
   min-width: 360px;
 }
-
-button,
-a,
-input,
-select,
-summary {
-  -webkit-tap-highlight-color: transparent;
-}
-
-button,
 a {
-  touch-action: manipulation;
-}
-
-button {
-  cursor: pointer;
-}
-
-button:disabled {
-  opacity: var(--opacity-disabled);
-  cursor: not-allowed;
-}
-
-a {
-  color: inherit;
   text-decoration: none;
 }
-
-button:focus-visible,
-a:focus-visible,
-input:focus-visible,
-select:focus-visible,
-summary:focus-visible {
-  outline: var(--focus-width) solid var(--color-accent);
-  outline-offset: var(--focus-offset);
-}
-
-[hidden] {
-  display: none !important;
-}
-
 h1,
 h2,
 p {
@@ -87,7 +33,7 @@ h2 {
 
 .brand {
   font-size: var(--text-brand);
-  font-weight: 800;
+  font-weight: var(--weight-heavy);
   letter-spacing: -0.6px;
   display: flex;
   align-items: center;
@@ -99,7 +45,7 @@ h2 {
 }
 
 .brand-mark {
-  font-size: 30px;
+  font-size: var(--text-display);
   background: var(--color-accent);
   color: var(--color-text-on-accent);
   width: 32px;
@@ -107,7 +53,7 @@ h2 {
   display: grid;
   place-items: center;
   margin-right: var(--space-3);
-  border-radius: 50%;
+  border-radius: var(--radius-circle);
 }
 
 .header-right {
@@ -183,14 +129,6 @@ footer,
   gap: var(--space-5);
 }
 
-.ride-panel,
-.setup-panel {
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-panel);
-  padding: var(--space-7) var(--space-7);
-}
-
 .ride-panel {
   position: relative;
   overflow: hidden;
@@ -212,7 +150,7 @@ footer,
 }
 
 .ride-heading h2 {
-  font-size: 27px;
+  font-size: var(--text-metric);
 }
 
 .ride-heading > span {
@@ -238,7 +176,7 @@ footer,
 .workout-profile {
   height: 75px;
   display: flex;
-  gap: 3px;
+  gap: var(--space-1);
   align-items: flex-end;
   position: relative;
   border-bottom: 1px solid var(--color-border-strong);
@@ -247,7 +185,7 @@ footer,
 .profile-block {
   background: var(--color-profile-steady);
   border: 1px solid var(--color-profile-steady-border);
-  border-radius: 3px 3px 0 0;
+  border-radius: var(--radius-small) var(--radius-small) 0 0;
   position: relative;
   min-width: 1px;
 }
@@ -379,7 +317,7 @@ footer,
 }
 
 .ride-bottom strong {
-  font-size: 25px;
+  font-size: var(--text-title);
   font-weight: var(--weight-medium);
   letter-spacing: -0.6px;
 }
@@ -415,7 +353,7 @@ footer,
 
 .summary h2 {
   margin: var(--space-3) 0;
-  font-size: 24px;
+  font-size: var(--text-title);
 }
 
 .summary p:not(.eyebrow) {
@@ -505,7 +443,7 @@ body.riding .connection-bar {
     gap: var(--space-5);
   }
   .large-outline {
-    font-size: 100px;
+    font-size: var(--text-power);
   }
   .ride-grid {
     grid-template-columns: minmax(0, 1.6fr) minmax(290px, 1fr);
@@ -526,7 +464,7 @@ body.riding .connection-bar {
     margin-left: 0;
   }
   .secondary-metrics strong {
-    font-size: 24px;
+    font-size: var(--text-title);
   }
   .secondary-metrics small {
     display: block;
@@ -536,13 +474,13 @@ body.riding .connection-bar {
     padding-left: var(--space-6);
   }
   .power-metric strong {
-    font-size: 85px;
+    font-size: var(--text-power-compact);
   }
   .target-metric strong {
-    font-size: 54px;
+    font-size: var(--text-target);
   }
   body.riding .power-metric strong {
-    font-size: 100px;
+    font-size: var(--text-power);
   }
   .demo-badge {
     max-width: 120px;
@@ -558,7 +496,7 @@ body.riding .connection-bar {
     height: 72px;
   }
   .brand {
-    font-size: 16px;
+    font-size: var(--text-action);
   }
   .local-label {
     display: none;
@@ -570,7 +508,7 @@ body.riding .connection-bar {
     display: none;
   }
   h1 {
-    font-size: 38px;
+    font-size: var(--text-stat);
   }
   .connection-bar {
     align-items: stretch;
@@ -602,10 +540,10 @@ body.riding .connection-bar {
     font-size: var(--text-heading);
   }
   .power-metric strong {
-    font-size: 90px;
+    font-size: var(--text-power-compact);
   }
   .target-metric strong {
-    font-size: 60px;
+    font-size: var(--text-target);
   }
   .secondary-metrics strong {
     font-size: var(--text-heading);
@@ -619,7 +557,7 @@ body.riding .connection-bar {
   .ride-actions > span {
     width: 100%;
     text-align: center;
-    margin: 3px 0 0;
+    margin: var(--space-1) 0 0;
   }
   .ride-bottom {
     grid-template-columns: repeat(3, 1fr);
@@ -656,7 +594,7 @@ body.riding .connection-bar {
     font-size: var(--text-tiny);
   }
   .profile-heading {
-    font-size: 7px;
+    font-size: var(--text-tiny);
   }
   .profile-heading .metric-label {
     font-size: var(--text-tiny);
@@ -744,7 +682,7 @@ body.riding .connection-bar {
 }
 .feedback-top strong {
   color: var(--feedback-color);
-  font-size: 20px;
+  font-size: var(--text-subtitle);
   font-weight: var(--weight-medium);
 }
 .speed-readout {
@@ -752,7 +690,7 @@ body.riding .connection-bar {
 }
 .speed-readout strong {
   color: var(--color-text);
-  font-size: 30px;
+  font-size: var(--text-display);
 }
 .speed-readout small {
   color: var(--color-text-muted);
@@ -861,7 +799,7 @@ body.riding .connection-bar {
 #history-count {
   float: right;
   color: var(--color-text-secondary);
-  font: 600 14px var(--font-mono);
+  font: var(--weight-semibold) var(--text-body) var(--font-mono);
 }
 .history-row > summary {
   display: grid;
@@ -874,7 +812,7 @@ body.riding .connection-bar {
 }
 .history-row > summary::after {
   content: "+";
-  font: 22px var(--font-mono);
+  font: var(--text-subtitle) var(--font-mono);
   color: var(--color-accent);
 }
 .history-row[open] > summary::after {
@@ -885,7 +823,7 @@ body.riding .connection-bar {
   padding-top: var(--space-3);
   margin-top: 0;
   color: var(--color-text-secondary);
-  font-size: 14px;
+  font-size: var(--text-body);
 }
 .history-row strong {
   font-size: var(--text-small);
@@ -919,10 +857,10 @@ body.riding .connection-bar {
     grid-column: 1/-1;
   }
   .feedback-top strong {
-    font-size: 17px;
+    font-size: var(--text-action);
   }
   .speed-readout strong {
-    font-size: 25px;
+    font-size: var(--text-title);
   }
   .ride-feedback {
     padding: var(--space-4);

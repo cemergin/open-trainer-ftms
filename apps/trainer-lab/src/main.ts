@@ -31,7 +31,10 @@ import {
   type ValueRange,
 } from "./services";
 import { renderInstruments } from "./ui/instruments";
-import { mountWorkoutPicker } from "./ui/workout-picker";
+import { profileBar } from "./ui/workout-profile";
+import { mountWeek } from "./ui/week";
+import { mountRideFinder } from "./ui/ride-finder";
+import { mountWorkoutPicker, selectPreset } from "./ui/workout-picker";
 import { renderRideHistory } from "./ui/history";
 import { renderLiveChart } from "./ui/live-chart";
 import { mountWorkoutSpice } from "./ui/workout-spice";
@@ -45,6 +48,7 @@ import "./ui/up-next.css";
 import { mountArcade } from "./ui/arcade";
 import "./ui/ride-screen.css";
 import "./ui/kit-editor.css";
+import { mountImmersive } from "./ui/immersive";
 
 const ui = {
   connect: byId("connect-real", HTMLButtonElement),
@@ -64,7 +68,7 @@ const ui = {
 };
 mountShare();
 const riderSettings = mountRiderSettings(ui.watts);
-mountWorkoutPicker(ui.options);
+mountWorkoutPicker(ui.options, ui.duration);
 let historyRecords = listRides();
 let recovery = loadCheckpoint();
 let historyKey = "";
@@ -78,10 +82,12 @@ let savedStatus = "";
 let savedToDevice = true;
 let archivedRideId: string | undefined;
 let profileKey = "";
+let profileStage = "";
 const supportsBluetooth = bluetoothSupported();
 byId("browser-help").hidden = supportsBluetooth;
 const spice = mountWorkoutSpice(mode, render);
-const updateArcade = mountArcade(render);
+const updateArcade = mountArcade(render, () => training.lap());
+const updateImmersive = mountImmersive();
 const updateRecap = mountRecap();
 let grace = new EffortGrace();
 const training = mountTrainingTools({
@@ -110,6 +116,14 @@ const training = mountTrainingTools({
   },
 });
 training.refreshStorage();
+mountRideFinder(ui.options, ui.duration, presetWorkout, training.chooseWorkout);
+mountWeek((day) => {
+  if (ui.options.disabled) return;
+  ui.watts.value = "";
+  spice.plan(day.preset, day.variant);
+  selectPreset(ui.options, ui.duration, day.preset, String(day.minutes));
+  window.scrollTo(0, 0);
+});
 function newRide(trainer: Trainer, simulator: boolean): Ride {
   grace = new EffortGrace();
   return new Ride(
@@ -129,16 +143,17 @@ function automaticTarget(): number {
   return referenceFor(mode(), historyRecords);
 }
 function selectedWorkout(): Workout {
-  if (training.customWorkout) return training.customWorkout;
+  return training.customWorkout ?? presetWorkout(mode(), Number(ui.duration.value));
+}
+function presetWorkout(id: WorkoutMode, minutes: number): Workout {
+  const control = training.options.controlMode ?? "erg";
   const watts =
-    training.options.controlMode !== "erg" || ui.watts.value.trim() === ""
-      ? automaticTarget()
+    control !== "erg" ||
+    ui.watts.value.trim() === "" ||
+    (ui.watts.disabled && !ui.watts.validity.valid)
+      ? referenceFor(id, historyRecords)
       : ui.watts.valueAsNumber;
-  return spice.apply(
-    createWorkout(mode(), Number(ui.duration.value), watts),
-    mode(),
-    training.options.controlMode ?? "erg",
-  );
+  return spice.apply(createWorkout(id, minutes, watts), id, control);
 }
 function previewPowerRange(): ValueRange | undefined {
   const range = trainer?.capabilities.current?.powerRange;
@@ -292,6 +307,7 @@ function render(): void {
   renderSavedRides(active);
   void keepScreenAwake(active);
   training.update(ride, trainer, historyRecords);
+  updateImmersive(ride, stage.remaining);
 }
 
 function renderConnection(connected: boolean, active: boolean): void {
@@ -300,6 +316,25 @@ function renderConnection(connected: boolean, active: boolean): void {
   ui.connect.disabled = connecting || !supportsBluetooth;
   ui.demo.disabled = connecting;
   ui.disconnect.hidden = !connected;
+  const pulse = training.sensors.state.current;
+  const monitor = pulse.sensors["heart-rate"];
+  const paired = monitor?.state.status === "connected" && monitor.simulator === ride?.simulator;
+  const pair = byId("pair-pulse", HTMLButtonElement);
+  pair.hidden = !connected || ride?.status !== "ready" || (!supportsBluetooth && !ride.simulator);
+  pair.disabled =
+    monitor?.state.status === "connecting" || (paired && pulse.sources.heartRate === "external");
+  text(
+    "pair-pulse",
+    pair.disabled
+      ? paired
+        ? "♥ Monitor selected"
+        : "Pairing…"
+      : ride?.simulator
+        ? "Use demo heart rate"
+        : paired
+          ? "Use heart monitor"
+          : "Pair & use heart monitor",
+  );
   ui.disconnect.disabled = active || Boolean(ride?.busy);
   byId("demo-badge").hidden = !ride?.simulator || !connected;
   byId("connection-dot").classList.toggle("connected", connected);
@@ -377,10 +412,15 @@ function renderHeading(
 }
 function renderSetup(status: RideStatus, controlMode: RideControlMode, workout: Workout): void {
   ui.options.disabled = status !== "ready";
+  byId("week-panel").hidden = ui.options.disabled;
+  byId("find-ride", HTMLButtonElement).disabled = ui.options.disabled;
+  const custom = Boolean(training.customWorkout);
+  ui.options.hidden = custom;
+  byId("preset-settings").hidden = custom;
   ui.watts.disabled =
     status !== "ready" || controlMode !== "erg" || Boolean(training.customWorkout);
   byId("power-setting").hidden = controlMode !== "erg";
-  byId("target-help").hidden = controlMode !== "erg";
+  byId("target-help").hidden = custom || controlMode !== "erg";
   ui.duration.disabled = status !== "ready" || mode() === "free";
   spice.update(workout, mode(), controlMode, status !== "ready", Boolean(training.customWorkout));
 
@@ -427,14 +467,14 @@ function renderLiveMetrics(
   stage: ReturnType<typeof currentStep>,
   connected: boolean,
 ): void {
-  const { intensity, controlMode, status, elapsed, workoutElapsed, target } = session;
+  const { intensity, controlMode, status, elapsed, workoutElapsed, plannedTarget } = session;
   const telemetry = connected ? session.telemetry : null;
   renderLiveChart(session.samples, elapsed, controlMode, status);
   renderInstruments({
     telemetry,
     status,
     controlMode,
-    target: status === "paused" ? session.plannedTarget : target,
+    target: plannedTarget,
     intensity,
     elapsed,
     controlTarget: session.controlTarget,
@@ -442,7 +482,10 @@ function renderLiveMetrics(
     autoPause: session.autoPauseSeconds,
     resistanceIncrement: trainer?.capabilities.current?.resistanceRange?.increment,
     busy: session.busy,
-    settling: status === "riding" && controlMode === "erg" && grace.update(elapsed, target),
+    settling:
+      status === "riding" &&
+      controlMode === "erg" &&
+      (grace.update(elapsed, plannedTarget) || session.target !== plannedTarget),
     remaining: stage.remaining,
     duration: projectedDuration(workout.seconds, elapsed, workoutElapsed),
     distanceKm: session.distanceKm,
@@ -507,6 +550,7 @@ function renderProfile(
   const key = JSON.stringify([workout, adjustment, intensity, erg, previewPowerRange()]);
   if (key !== profileKey) {
     profileKey = key;
+    profileStage = "";
     ui.profile.replaceChildren();
     const powers = workout.steps.map((step) => ({
       start: workoutTarget(step.watts, intensity, adjustment, previewPowerRange()),
@@ -535,15 +579,9 @@ function renderProfile(
       erg ? `${powers[0]?.start} W start · ${peakPower} W peak` : "Effort cues · no power target",
     );
     workout.steps.forEach((step, i) => {
-      const bar = document.createElement("div");
-      bar.className = `profile-block ${step.effort}`;
-      bar.style.flex = String(Number.isFinite(step.seconds) ? step.seconds : 1);
       const power = powers[i];
-      if (power === undefined) throw new Error("Missing workout power.");
-      const peak = Math.max(power.start, power.end);
-      bar.style.height = `${erg ? Math.max(12, (peak / max) * 100) : 70}%`;
-      if (erg && power.start !== power.end)
-        bar.style.clipPath = `polygon(0 ${100 - (100 * power.start) / peak}%, 100% ${100 - (100 * power.end) / peak}%, 100% 100%, 0 100%)`;
+      if (!power) throw new Error("Missing workout power.");
+      const bar = profileBar(step, power.start, power.end, max, erg);
       bar.title = `${step.name}${erg ? `: ${labels[i]}` : ""}${Number.isFinite(step.seconds) ? ` · ${formatTime(step.seconds)}` : ""}`;
       const caption = document.createElement("span");
       caption.textContent = erg ? (labels[i] ?? "") : step.name;
@@ -553,6 +591,9 @@ function renderProfile(
     const marker = document.createElement("span");
     marker.className = "profile-marker";
     ui.profile.append(marker);
+    byId("focus-profile").replaceChildren(
+      ...Array.from(ui.profile.children, (node) => node.cloneNode(true)),
+    );
     ui.profile.setAttribute(
       "aria-label",
       workout.steps
@@ -560,14 +601,19 @@ function renderProfile(
         .join("; "),
     );
   }
-  ui.profile.querySelectorAll(".profile-block").forEach((bar, i) => {
-    bar.classList.toggle("current", active && i === index);
-    bar.classList.toggle("done", i < index);
-  });
-  const marker = ui.profile.querySelector<HTMLElement>(".profile-marker");
-  if (!marker) throw new Error("Missing workout progress marker.");
-  marker.hidden = !ride?.workout || workout.seconds === null;
-  marker.style.left = `${Math.min(100, (elapsed / (workout.seconds ?? 1)) * 100)}%`;
+  const stage = `${index}-${active ? "live" : "preview"}`;
+  for (const profile of [ui.profile, byId("focus-profile")]) {
+    if (stage !== profileStage)
+      profile.querySelectorAll(".profile-block").forEach((bar, i) => {
+        bar.classList.toggle("current", active && i === index);
+        bar.classList.toggle("done", i < index);
+      });
+    const marker = profile.querySelector<HTMLElement>(".profile-marker");
+    if (!marker) throw new Error("Missing workout progress marker.");
+    marker.hidden = !ride?.workout || workout.seconds === null;
+    marker.style.left = `${Math.min(100, (elapsed / (workout.seconds ?? 1)) * 100)}%`;
+  }
+  profileStage = stage;
 }
 
 function persistRide(force = false): void {
@@ -676,6 +722,27 @@ ui.disconnect.addEventListener(
       await trainer?.disconnect();
     }),
 );
+// Pairing can finish after the session changes or a workout starts.
+function rideIsReady(session: Ride): boolean {
+  return session === ride && session.status === "ready";
+}
+byId("pair-pulse").onclick = () =>
+  void act(async () => {
+    const session = ride;
+    if (!session || !rideIsReady(session)) return;
+    const sensors = training.sensors;
+    const current = sensors.state.current.sensors["heart-rate"];
+    if (current?.state.status !== "connected" || current.simulator !== session.simulator)
+      await sensors.connect("heart-rate", session.simulator);
+    const monitor = sensors.state.current.sensors["heart-rate"];
+    if (
+      rideIsReady(session) &&
+      monitor?.state.status === "connected" &&
+      monitor.simulator === session.simulator
+    )
+      sensors.selectSource("heartRate", "external");
+  });
+
 ui.start.addEventListener("click", () => {
   const currentRide = ride;
   if (
@@ -703,7 +770,7 @@ ui.start.addEventListener("click", () => {
       ? currentRide.resume()
       : currentRide.start(selectedWorkout(), training.options),
   );
-  if (beginning) window.scrollTo(0, 0);
+  if (beginning && !document.body.classList.contains("immersive")) window.scrollTo(0, 0);
 });
 ui.pause.addEventListener(
   "click",

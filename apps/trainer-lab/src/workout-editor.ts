@@ -323,7 +323,7 @@ function label(text: string, input: HTMLElement): HTMLLabelElement {
 }
 
 function button(text: string, onClick: () => void, className = ""): HTMLButtonElement {
-  const node = element("button", className, text);
+  const node = element("button", "button " + (className || "subtle"), text);
   node.type = "button";
   node.addEventListener("click", onClick);
   return node;

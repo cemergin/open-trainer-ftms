@@ -4,11 +4,21 @@ The ride should feel calm, readable from the bike, and lightly alive. A warm pap
 
 Desktop is the current design priority. Mobile-specific polish and phone trainer testing are deferred at the user's request; the existing responsive fallback remains available.
 
+## The shared visual language
+
+Every page imports `ui/system.css`. This entry point loads the tokens and reusable controls, then sets the native interaction defaults. Use the `.paper` theme for light setup surfaces. Labels, field borders and keyboard focus adapt together.
+
+- Use `.panel` for a group and native `dialog` with `.dialog-heading` for a modal. Both use the panel radius. Buttons, fields, nested images and selected workout labels use the control radius. The radius difference matches a four-pixel inset including the border.
+- Reserve circular shapes for markers, swatches and the countdown. The full-bleed road has square edges. Graph bars have smaller top corners.
+- Use `data-reading` for power, cadence, speed and heart rate. The immersive display repeats the power status in words. Its edge light fades while paused or settling.
+- Use the shared spacing and typography scale. Page CSS arranges the controls. Fluid display type, print sizes, chart geometry, artwork and animation can scale with their medium. Keep theme colors in the token file.
+- `test/design-system.test.ts` checks the CSS with PostCSS as part of the regular app suite. Check rendered dialogs as well as the base page at compact desktop sizes.
+
 ## Files and boundaries
 
 - `apps/trainer-lab/src/ui/tokens.css` defines semantic colors, font families and sizes, spacing, radii, focus treatment, and motion. Adjust shared values here. Color names express roles rather than a particular palette.
 - `apps/trainer-lab/src/ui/components.css` defines reusable native controls, metric groups, choice cards, notices, and status badges. Components use semantic HTML and existing browser focus, disabled, radio, and select behavior.
-- `apps/trainer-lab/src/style.css` imports both layers and handles page composition, workout profile, power feedback, history/recovery, responsive layouts, and riding mode. The rebuilt diagnostic Lab has its own stylesheet and shares the token/component system.
+- `apps/trainer-lab/src/style.css` imports the shared entry point and handles page composition, workout profile, power feedback, history/recovery, responsive layouts, and riding mode. The rebuilt diagnostic Lab has its own stylesheet and shares the token/component system.
 - Focused TypeScript modules under `apps/trainer-lab/src/ui/` render workout choices, power feedback, and ride-history rows. Hardware and persistence remain behind the services boundary.
 
 - `apps/trainer-lab/src/ui/ride-screen.css` arranges the two views, the compact picker and the live instrument panel. The scene has its own pixel art palette.
@@ -33,7 +43,7 @@ Desktop is the current design priority. Mobile-specific polish and phone trainer
 
 ## Setup and saved data
 
-Eight native workout choices expose Steady ride, Five efforts, Recovery spin, Tempo cruise, Rolling hills, Mountain climb, City sprints, and Free ride. Their descriptions explain the effort pattern; hills and mountain are ERG power profiles, not route simulations. The steady-target field is optional: an empty field selects a conservative Auto suggestion, with a visible explanation that it is a starting point rather than a fitness test. The rider can override it or use target adjustment controls.
+Eight native workout choices expose Steady ride, Five efforts, Recovery spin, Tempo cruise, Rolling hills, Mountain climb, City surges, and Free ride. Their descriptions explain the effort pattern; hills and mountain are ERG power profiles, not route simulations. The steady-target field is optional: an empty field selects a conservative Auto suggestion, with a visible explanation that it is a starting point rather than a fitness test. The rider can override it or use target adjustment controls.
 
 History and recovery describe browser-local storage plainly. The last 100 rides and unfinished checkpoint need no account, cloud, or cookies. Per-ride CSV and the JSON backup make the data accessible. Storage failures must replace the saved claim with actionable export guidance.
 
@@ -109,7 +119,7 @@ The viewing distance sets the type hierarchy. The comparison with a physical tim
 | Race              | `arcade.ts`, `ui/arcade.ts`, `ui/circuit-map.ts`, `ui/circuit-art.ts` | Score recorded samples and render the current frame. Kit and city selections never issue trainer commands.                                                                     |
 | Results           | `ui/recap.ts`, `ui/ride-analysis.ts`                                  | Render the same measured ride data in the compact recap and detailed analysis.                                                                                                 |
 
-Add a city in `ui/circuit-map.ts`. The selector and lap sequence share that list. Add a skyline and a cameo to the typed renderers and update the route test. Choose surface, palette, hill amplitude and bend in `ui/road.ts`. Use the same projection for paint, props and riders so tyres stay on the pavement. The visual profile is independent of the FTMS simulation grade. Draw on a 480 × 216 logical grid with half-unit road and quarter-unit rider detail. The scenery cache holds only one skyline. Reserve the upper corners for race data and the lower left for the map.
+Add a city in `ui/circuit-map.ts`. The selector and lap sequence share that list. Add a skyline and a cameo to the typed renderers and update the route test. Choose surface, palette, hill amplitude and bend in `ui/road.ts`. Use the same projection for paint, props and riders so tyres stay on the pavement. The visual profile is independent of the FTMS simulation grade. Draw on a 480 × 216 logical grid with half-unit road and quarter-unit rider detail. The scenery cache holds only one skyline. In immersive view keep telemetry at upper left, the lap map at upper right, the interval at lower left and the ride controls at lower right.
 
 ## Forced perspective in Arcade
 
@@ -135,7 +145,7 @@ The synthetic speed test measures RMS deviation from 7 m/s at 60 Hz with uniform
 | Detail     | 3              | 4           | The surface should be recognizable even if the skyline is covered.                   |
 | Beauty     | 3              | 4           | Broken reflections should lead to the horizon without bands across the frame.        |
 | Style      | 4              | 4           | Check the narrow silhouette, pixel edges and restrained kit accents together.        |
-| Taste      | 3              | 4           | Check sight lines to the diamond and separation from rivals in a pass.               |
+| Taste      | 3              | 4           | Check sight lines to the lap gate and separation from rivals in a pass.              |
 | Animation  | 2              | 4           | Check wheel travel separately from cadence and steady motion between sensor samples. |
 
 These ratings are a design review of this iteration. The timing and geometry checks are independently reproducible. The first Miami pack run measured 5.23 m/s RMS deviation. Interpolating one measured update behind the ride clock reduced the regular-input result to under 0.01 m/s. The visual delay is typically a quarter of a second. Points, commands and recorded distances still follow the original ride samples. Check Tokyo at the lap line and Cairo just before a pickup after changing the camera or the rider.

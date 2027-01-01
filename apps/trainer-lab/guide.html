@@ -49,7 +49,8 @@
         download your results without pairing a bike.
       </p>
       <nav aria-label="On this page">
-        <a href="#setup">Setup</a><a href="#controls">Ride controls</a><a href="#arcade">Arcade</a
+        <a href="#setup">Setup</a><a href="#planning">Plan your week</a
+        ><a href="#controls">Ride controls</a><a href="#arcade">Arcade</a
         ><a href="#recovery">Recovery</a><a href="#history">Past rides</a
         ><a href="#lab">Trainer Lab</a><a href="#checks">Checks</a><a href="#share">Share</a>
       </nav>
@@ -61,13 +62,15 @@
             supplies speed, cadence and power. Look for the simulator badge.
           </li>
           <li>
-            Choose <strong>Steady ride</strong>, set a duration and leave
+            Choose <strong>Steady ride</strong> for 15 minutes or use
+            <strong>Find a ride</strong> to filter by goal, shape or saved workout. Leave
             <strong>Reference power</strong> on Auto. Check the starting and peak watts above the
             workout profile.
           </li>
           <li>
-            Press <strong>Start ride</strong>. Try the intensity controls, pause, resume and then
-            choose <strong>End ride</strong> to save your demo.
+            Press <strong>Start ride</strong>. In Arcade, open <strong>Menu</strong> to change
+            intensity. Try Pause and Resume, then use <strong>Menu → End ride</strong> to save the
+            demo.
           </li>
         </ol>
         <figure>
@@ -97,21 +100,67 @@
           stop procedure. Stop exercising if you feel unwell.
         </aside>
         <p>
-          For heart rate, expand <strong>Sensors</strong>, choose
-          <strong>Pair heart rate</strong> and select <strong>External sensor</strong> as the
-          source. For a simulated ride use the heart rate row’s <strong>Demo</strong> button
-          instead. Real and demo sources cannot be mixed. A dash means there is no fresh reading.
+          After connecting, choose <strong>Pair &amp; use heart monitor</strong> or
+          <strong>Use demo heart rate</strong>. Change sources under Sensors. Real and demo sources
+          stay separate. A dash means there is no fresh reading.
+        </p>
+      </section>
+      <section id="planning">
+        <h2>02 / Find a ride and plan your week</h2>
+        <p>
+          Open <strong>Find a ride</strong>. Choose a goal or search for a shape like “ramp” or
+          “bursts”. Set the duration and select a ride to return to setup. A saved workout keeps its
+          own duration. Nothing starts until you press <strong>Start ride</strong>.
+        </p>
+        <figure>
+          <a href="./guide/finder.png"
+            ><img
+              loading="lazy"
+              src="./guide/finder.png"
+              width="740"
+              height="702"
+              alt="Ride finder with eight workout profiles and filters for effort, duration and goal."
+          /></a>
+          <figcaption>
+            Higher bars show harder efforts. Compare the shape of each ride, then check the watts in
+            setup.
+          </figcaption>
+        </figure>
+        <p>
+          Expand <strong>Training week</strong>. Leave unavailable days on Rest, then pick a preset
+          on each riding day. <strong>Suggest rides for my days</strong> replaces those rides with
+          20-minute examples for your goal. Adjust the duration and Spice to suit you.
+        </p>
+        <figure>
+          <a href="./guide/week.png"
+            ><img
+              loading="lazy"
+              src="./guide/week.png"
+              width="1280"
+              height="635"
+              alt="Weekly template with rides on Tuesday, Thursday and Saturday, and four rest days."
+          /></a>
+          <figcaption>
+            Preview loads Auto power and keeps the current ride control. Spice applies in ERG.
+          </figcaption>
+        </figure>
+        <p>
+          <strong>Save week</strong> keeps a repeating template on this device. Export it separately
+          from ride backups.
+          <a href="./endurance-week.example.json" download>Download an example</a> to try Import
+          week. Imports stay as drafts until you save.
         </p>
       </section>
       <section id="controls">
-        <h2>02 / Choose how the bike responds</h2>
+        <h2>03 / Choose how the bike responds</h2>
         <dl>
           <dt>ERG</dt>
           <dd>
             The trainer adjusts resistance to follow watts. A 100 W reference at 100% intensity
             gives 60 W for the Steady ride warm-up and 100 W for the main effort. At 90% intensity
             those become 54 W and 90 W, subject to trainer increments. The app caps ride targets at
-            600 W.
+            600 W. During a transition the trainer setpoint may trail the planned target. The large
+            watts reading shows measured power.
           </dd>
           <dt>Resistance</dt>
           <dd>
@@ -155,14 +204,16 @@
           Start pedaling before you start or resume. In ERG, − and + change the whole workout in
           five percentage point steps from 50% to 150%. <strong>In the pocket</strong> means within
           5 W or 5% of the current target, whichever is larger. Blue is below, lime is on target and
-          orange is above.
+          orange is above. In immersive view the border is blue below target, green in the pocket
+          and red above. It fades out during transitions.
         </p>
         <p>
-          Watch <strong>Up next</strong> for the next effort. <strong>+1 minute</strong> extends the
-          current interval. <strong>Skip interval</strong> advances the plan and shortens the ride
-          clock. The profile still shows the entire plan. The simulator screenshots jump past a
-          five-minute warm-up to show the controls, so the 20-minute plan shows 15 minutes on the
-          clock. Free ride has no finish time.
+          Watch <strong>Up next</strong> for the next effort. <strong>+5 min ride</strong> adds a
+          spin before cooldown. <strong>+1 min this interval</strong> extends the current interval.
+          <strong>Skip interval</strong> advances the plan and shortens the ride clock. The profile
+          still shows the entire plan. The simulator screenshots jump past a five-minute warm-up to
+          show the controls, so the 20-minute plan shows 15 minutes on the clock. Free ride has no
+          finish time.
         </p>
         <p>
           On resume, ERG starts near 50 W or below when supported, then builds toward your target.
@@ -176,11 +227,13 @@
         </p>
       </section>
       <section id="arcade">
-        <h2>03 / Race with your legs</h2>
+        <h2>04 / Race with your legs</h2>
         <p>
-          Switch between <strong>Dashboard</strong> and <strong>Arcade</strong> at any time. Your
-          workout continues. Follow the lime ring. Steering and diamond pickups are automatic.
-          Spectators gather on harder sections and near the lap line.
+          Arcade starts in immersive view. Follow the lime ring. Steering is automatic. Press
+          <strong>P</strong> to pause or resume, <strong>− / +</strong> to adjust,
+          <strong>F</strong> for fullscreen or <strong>D</strong> for ride details and Dashboard
+          access. The map shows your rank, lap and game speed. Spectators gather at harder efforts
+          and the lap line.
         </p>
         <figure>
           <a href="./guide/arcade.png"
@@ -189,13 +242,14 @@
               src="./guide/arcade.png"
               width="1360"
               height="762"
-              alt="Tokyo race with five opponents, a lime ring under rider 17, a map, and the in-the-pocket power gauge."
+              alt="Immersive Tokyo race with measured watts, cadence, pulse, lap map, interval profile and Menu."
           /></a>
           <figcaption>
             In ERG, holding the target while pedaling for ten seconds earns 100 points and a 20%
             game speed boost. Extra watts above target add no speed. Steady cadence adds 25 points.
             In Resistance and Terrain ride steadily for the boost. Bonuses never change the brake or
-            recorded distance.
+            recorded distance. Audio cues add lap and finish tones. Menu shows an approximate energy
+            estimate from measured work only.
           </figcaption>
         </figure>
         <p>
@@ -221,7 +275,7 @@
         </figure>
       </section>
       <section id="recovery">
-        <h2>04 / Pause or pick up where you left off</h2>
+        <h2>05 / Pause or pick up where you left off</h2>
         <p>
           <strong>Pause ride</strong> stops the clock. Escape pauses outside fullscreen and form
           fields. A reported cadence under 20 rpm for 20 seconds triggers auto-pause. Missing
@@ -271,7 +325,7 @@
         </p>
       </section>
       <section id="history">
-        <h2>05 / Keep your data</h2>
+        <h2>06 / Keep your data</h2>
         <p>
           Timed rides finish automatically. Choose <strong>End ride</strong> to finish early or end
           an open ride. Check for <strong>Saved on this device</strong>. If saving fails, download
@@ -283,7 +337,7 @@
               loading="lazy"
               src="./guide/history.png"
               width="1280"
-              height="307"
+              height="309"
               alt="Expanded Past rides entry showing CSV, Analyze, FIT, Delete and Export ride backup."
           /></a>
         </figure>
@@ -302,7 +356,7 @@
               loading="lazy"
               src="./guide/analysis.png"
               width="1280"
-              height="999"
+              height="1004"
               alt="Ride analysis with recorded power and target, time in seven zones and an example FTP of 180 watts."
           /></a>
           <figcaption>
@@ -319,7 +373,7 @@
         </p>
       </section>
       <section id="lab">
-        <h2>06 / Troubleshoot in Trainer Lab</h2>
+        <h2>07 / Troubleshoot in Trainer Lab</h2>
         <p>
           End your ride and disconnect first. In <a href="./lab.html">Trainer Lab</a>, select
           <strong>Use simulator → Run 80 W demo test</strong>. Check for control owned, activity
@@ -350,7 +404,7 @@
         </p>
       </section>
       <section id="checks">
-        <h2>07 / Check trainer commands</h2>
+        <h2>08 / Check trainer commands</h2>
         <p>
           End any ride and disconnect. Open <a href="./lab.html#checks">Trainer Lab → Checks</a>. At
           the top of the Lab choose <strong>Use simulator</strong> for a rehearsal, then
@@ -362,7 +416,7 @@
               loading="lazy"
               src="./guide/checks.png"
               width="1280"
-              height="498"
+              height="497"
               alt="Simulator results for control, low targets, start, pause, resume and stop, with packet count and reported sensor fields."
           /></a>
           <figcaption>
@@ -406,7 +460,7 @@
           </p>
           <textarea id="invite" rows="4" aria-label="Invitation" readonly>
 Fancy a spin through Tokyo? Try Open Trainer for free. Choose “Try a demo” to ride without a bike. https://opentrainer.me/?city=Tokyo</textarea>
-          <button type="button" id="copy-invite" hidden>Copy invite</button>
+          <button type="button" id="copy-invite" class="button primary" hidden>Copy invite</button>
           <span role="status" id="copy-result"></span>
           <p>
             <a href="./share/open-trainer.png" download>Download poster</a> ·

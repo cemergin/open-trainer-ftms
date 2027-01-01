@@ -1,4 +1,5 @@
-import { WORKOUT_OPTIONS } from "../workout";
+import { durations } from "../training-week";
+import { WORKOUT_OPTIONS, type WorkoutMode } from "../workout";
 
 const profiles = {
   sun: "M1 15L6 7H26L31 15",
@@ -25,7 +26,12 @@ function workoutIcon(path: string): SVGSVGElement {
   return svg;
 }
 
-export function mountWorkoutPicker(fieldset: HTMLFieldSetElement): void {
+export function mountWorkoutPicker(
+  fieldset: HTMLFieldSetElement,
+  duration: HTMLSelectElement,
+): void {
+  for (const m of durations)
+    duration.add(new Option(`${m} minutes`, String(m), m === 30, m === 30));
   for (const option of WORKOUT_OPTIONS) {
     const label = document.createElement("label");
     label.className = "workout-option";
@@ -39,11 +45,27 @@ export function mountWorkoutPicker(fieldset: HTMLFieldSetElement): void {
     const copy = document.createElement("span");
     const title = document.createElement("strong");
     title.textContent = option.name;
+    const focus = document.createElement("small");
+    focus.textContent = option.focus;
     const description = document.createElement("small");
     description.className = "sr-only";
     description.textContent = option.description;
-    copy.append(title, description);
+    copy.append(title, focus, description);
     label.append(input, icon, copy);
     fieldset.append(label);
   }
+}
+
+export function selectPreset(
+  options: HTMLFieldSetElement,
+  duration: HTMLSelectElement,
+  id: WorkoutMode,
+  minutes: string,
+): void {
+  const radio = options.querySelector<HTMLInputElement>(`input[value="${id}"]`);
+  if (!radio || options.disabled) return;
+  if (id !== "free") duration.value = minutes;
+  radio.checked = true;
+  radio.dispatchEvent(new Event("input", { bubbles: true }));
+  radio.focus({ preventScroll: true });
 }

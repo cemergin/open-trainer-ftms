@@ -181,7 +181,7 @@ it("renders the latest frame after decode and returns to pixel art without a sta
   expect(commands.some(([src]) => src === art.market)).toBe(true);
   expect(ctx.fillText).toHaveBeenCalledWith("17", 0, 0);
   commands.length = 0;
-  draw({ ...scene, meters: 946, elapsed: 100, boost: true, pickupAge: 0.2 });
+  draw({ ...scene, meters: 946, elapsed: 100, boost: true });
   expect(commands.some(([src, , v]) => src === art.roadside && v === 501)).toBe(true);
   commands.length = 0;
   draw({ ...scene, meters: 946, elapsed: 100, still: true });

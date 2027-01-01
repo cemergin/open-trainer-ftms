@@ -1,28 +1,21 @@
-@import "./ui/tokens.css";
-@import "./ui/components.css";
-* {
-  box-sizing: border-box;
-}
+@import "./ui/system.css";
 body {
-  background: var(--color-background);
-  color: var(--color-text);
-  font: 14px/1.4 var(--font-body);
-  margin: 0;
+  font: var(--text-body)/1.4 var(--font-body);
 }
 main {
   width: min(96%, 1220px);
-  margin: 24px auto;
+  margin: var(--space-6) auto;
 }
 .controls,
 header {
   display: flex;
-  gap: 10px;
+  gap: var(--space-2-5);
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
 }
 header {
-  margin-bottom: 14px;
+  margin-bottom: var(--space-3-5);
 }
 h1,
 h2,
@@ -39,20 +32,18 @@ output,
   color: var(--color-accent);
 }
 .eyebrow {
-  font: 11px var(--font-mono);
+  font: var(--text-caption) var(--font-mono);
 }
 .bench,
 .contact-sheet {
   display: grid;
-  gap: 14px;
+  gap: var(--space-3-5);
   grid-template-columns: 2fr 1fr;
 }
 aside,
 form {
-  background: var(--color-surface);
-  padding: 20px;
   display: grid;
-  gap: 12px;
+  gap: var(--space-3);
   align-content: start;
 }
 canvas {
@@ -63,63 +54,60 @@ canvas {
 #poses {
   display: flex;
   background: var(--color-paper);
-  margin: 14px 0;
+  margin: var(--space-3-5) 0;
 }
 #poses canvas {
   width: 12.5%;
 }
 .contact-sheet {
   grid-template-columns: repeat(3, 1fr);
-  margin-top: 12px;
+  margin-top: var(--space-3);
 }
 #roadside {
   position: sticky;
   top: 0;
   z-index: 1;
-  padding-block: 6px;
+  padding-block: var(--space-1-5);
   background: var(--color-background);
-  margin-top: 24px;
+  margin-top: var(--space-6);
 }
 figure {
   margin: 0;
 }
 form {
-  margin-bottom: 20px;
+  margin-bottom: var(--space-5);
 }
 #rubric label {
   display: grid;
-  gap: 12px;
+  gap: var(--space-3);
   grid-template-columns: 110px 1fr 82px;
   align-items: center;
   border-top: 1px solid var(--color-border);
-  padding-block: 8px;
+  padding-block: var(--space-2);
 }
 textarea {
   display: block;
   width: 100%;
   background: var(--color-surface-inset);
-  padding: 10px;
+  padding: var(--space-2-5);
   color: inherit;
   font: inherit;
 }
 .controls {
-  margin-top: 10px;
+  margin-top: var(--space-2-5);
 }
 #cost {
   white-space: pre-line;
 }
 #loop {
-  margin-top: 10px;
-}
-button {
-  cursor: pointer;
+  margin-top: var(--space-2-5);
 }
 @media (max-width: 820px) {
   .bench {
     grid-template-columns: 1fr;
   }
   aside {
-    gap: 6px;
+    gap: var(--space-1-5);
   }
   .contact-sheet {
     grid-template-columns: repeat(2, 1fr);
@@ -129,8 +117,8 @@ button {
 .inspect-rider {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-top: 18px;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
   cursor: pointer;
 }
 #enlarge {
@@ -145,19 +133,19 @@ button {
 }
 #current-rider {
   font: var(--text-small) var(--font-mono);
-  margin-bottom: 12px;
+  margin-bottom: var(--space-3);
   color: var(--color-text-secondary);
 }
 #satire {
   scroll-margin-top: 75px;
-  margin: 24px 0 8px;
+  margin: var(--space-6) 0 var(--space-2);
 }
 #encounters {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 212px), 1fr));
-  row-gap: 24px;
+  row-gap: var(--space-6);
 }
 #encounters canvas {
-  margin-bottom: 6px;
+  margin-bottom: var(--space-1-5);
 }
 
 #cdmx:target {
@@ -172,14 +160,14 @@ button {
   display: none;
 }
 .valley-title {
-  margin-top: 24px;
+  margin-top: var(--space-6);
 }
 #nevsehir {
   scroll-margin-top: 110px;
 }
 #nevsehir canvas {
   image-rendering: auto;
-  background: linear-gradient(#986e92, #ffbc88 75%, #b57c60);
+  background: var(--art-valley);
   border-radius: var(--radius-control);
-  margin-bottom: 6px;
+  margin-bottom: var(--space-1-5);
 }

@@ -1,15 +1,6 @@
 #kit-editor {
-  background: var(--color-surface);
-  color: var(--color-text);
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-panel);
-  padding: clamp(16px, 3vw, 32px);
   width: min(690px, 96vw);
 }
-#kit-editor::backdrop {
-  background: #100f14d9;
-}
-#kit-form header,
 #kit-form footer,
 .kit-model label {
   display: flex;
@@ -18,7 +9,7 @@
   gap: var(--space-3);
 }
 #kit-heading {
-  font-size: 32px;
+  font-size: var(--text-display);
   letter-spacing: -0.055em;
 }
 .kit-layout {
@@ -40,8 +31,8 @@
   width: 100%;
 }
 .kit-model label {
-  font-size: 14px;
-  font-weight: 650;
+  font-size: var(--text-body);
+  font-weight: var(--weight-semibold);
   border-top: 1px solid var(--color-paper-line);
   padding-top: var(--space-3);
 }
@@ -49,16 +40,16 @@
   white-space: pre-line;
   line-height: 1.4;
   padding: var(--space-2);
-  font-size: 13px;
+  font-size: var(--text-compact);
 }
 #kit-number {
   width: 72px;
   background: var(--color-ink);
   color: var(--color-accent);
   border: 0;
-  border-radius: var(--radius-small);
+  border-radius: var(--radius-control);
   text-align: center;
-  font: 800 24px var(--font-instrument);
+  font: var(--weight-heavy) var(--text-title) var(--font-instrument);
   height: 44px;
 }
 #kit-number:focus-visible {
@@ -67,7 +58,7 @@
 #kit-colors {
   min-width: 0;
   display: grid;
-  gap: 12px;
+  gap: var(--space-3);
 }
 #kit-colors fieldset {
   min-width: 0;
@@ -76,14 +67,14 @@
 }
 #kit-colors legend {
   padding: 0;
-  margin-bottom: 4px;
-  font-weight: 600;
-  font-size: 14px;
+  margin-bottom: var(--space-1);
+  font-weight: var(--weight-semibold);
+  font-size: var(--text-body);
 }
 #kit-colors legend span {
   margin-inline-start: var(--space-2);
   color: var(--color-text-muted);
-  font-weight: 400;
+  font-weight: var(--weight-regular);
 }
 #kit-colors input {
   appearance: none;
@@ -91,9 +82,9 @@
   aspect-ratio: 1;
   margin: 0;
   border: 4px solid var(--color-surface);
-  border-radius: 50%;
+  border-radius: var(--radius-circle);
   background: var(--swatch);
-  box-shadow: inset 0 0 0 1px #ffffff40;
+  box-shadow: inset 0 0 0 1px var(--color-glass-border);
   cursor: pointer;
 }
 #kit-colors input:checked {
@@ -107,12 +98,12 @@
 @media (max-width: 580px) {
   .kit-layout {
     grid-template-columns: 1fr;
-    gap: 14px;
-    margin-block: 14px;
+    gap: var(--space-3-5);
+    margin-block: var(--space-3-5);
   }
   .kit-model {
     grid-template-columns: 1fr 1fr;
-    padding: 8px;
+    padding: var(--space-2);
   }
   #kit-preview {
     width: 100px;
@@ -127,7 +118,7 @@
     grid-column: 1 / -1;
   }
   #kit-colors {
-    gap: 4px;
+    gap: var(--space-1);
   }
   #kit-colors input {
     max-width: 38px;
@@ -136,6 +127,6 @@
 
 #kit-form footer {
   margin: 0;
-  padding: 16px 0 0;
+  padding: var(--space-4) 0 0;
   font: inherit;
 }

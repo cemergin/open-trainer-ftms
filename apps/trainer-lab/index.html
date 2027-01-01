@@ -127,6 +127,8 @@
             ><button id="connect-simulator" class="button subtle">Try a demo</button
             ><button id="connect-real" class="button primary">
               Connect trainer <span aria-hidden="true">↗</span></button
+            ><button id="pair-pulse" class="button subtle" hidden>
+              Pair &amp; use heart monitor</button
             ><button id="disconnect" class="button subtle" hidden>Disconnect</button>
           </div>
         </section>
@@ -142,7 +144,7 @@
         </p>
         <p id="pulse-alert" class="notice" role="alert" hidden></p>
         <div class="ride-grid">
-          <section class="ride-panel" aria-label="Ride dashboard">
+          <section class="panel ride-panel" aria-label="Ride dashboard">
             <div class="panel-top">
               <p class="eyebrow" id="ride-label">READY WHEN YOU ARE</p>
               <span id="ride-state" class="state-pill">STANDBY</span>
@@ -159,6 +161,46 @@
                 id="street"
                 aria-label="Cycling circuit. Your rider wears number 17 and has a lime ring underneath."
               ></canvas>
+              <div class="ride-overlay">
+                <div class="readouts">
+                  <div data-reading="power">Watts<strong id="focus-power">—</strong></div>
+                  <div data-reading="cadence">
+                    Cadence · rpm<strong id="focus-cadence">—</strong>
+                  </div>
+                  <div data-reading="heart-rate">
+                    Heart · bpm<strong id="focus-heart">—</strong>
+                  </div>
+                </div>
+                <div id="focus-notice" hidden></div>
+                <div id="focus-countdown" aria-hidden="true" hidden></div>
+                <div class="ride-menu" id="ride-menu">
+                  <button id="focus-pause">Pause</button>
+                  <button id="menu-toggle" aria-controls="ride-options" aria-expanded="false">
+                    ☰ Menu
+                  </button>
+                  <div id="ride-options" hidden>
+                    <div class="focus-adjust">
+                      <button id="focus-down" aria-label="Decrease">−</button
+                      ><strong id="focus-setting"></strong
+                      ><button id="focus-up" aria-label="Increase">+</button>
+                    </div>
+                    <button id="focus-extend" disabled>+5 min <small>Extend ride</small></button>
+                    <small id="focus-energy"></small>
+                    <button id="details-view">Ride details <kbd>D</kbd></button>
+                    <button id="focus-full">Fullscreen <kbd>F</kbd></button>
+                    <button id="focus-stop">End ride</button>
+                    <small>P pause / resume · − / + adjust</small>
+                  </div>
+                </div>
+                <div class="interval-strip">
+                  <div><span id="focus-count"></span><strong id="focus-name"></strong></div>
+                  <div class="focus-timing">
+                    <span id="focus-goal"></span><strong id="focus-left"></strong>
+                  </div>
+                  <span id="focus-band"></span>
+                  <div id="focus-profile" aria-hidden="true"></div>
+                </div>
+              </div>
               <div class="hud">
                 <strong id="race-position"></strong>
                 <span id="race-lap"></span>
@@ -172,7 +214,8 @@
                   height="134"
                   aria-label="Circuit map, you are the lime dot"
                 ></canvas
-                ><strong id="city-name"></strong>
+                ><strong id="city-name"></strong><span id="focus-lap"></span
+                ><span id="focus-race"></span>
               </div>
               <div id="race-event" role="status"></div>
               <div class="lap-track"><div id="lap-progress"></div></div>
@@ -181,7 +224,8 @@
                   <option value="tour">World tour</option>
                 </select>
                 <strong id="rider-bib"></strong><span id="circuit-tip"></span>
-                <button id="wide-track" type="button" aria-pressed="false">Wide view</button>
+                <button id="focus-view" hidden>Immersive</button
+                ><button id="wide-track" type="button" aria-pressed="false">Wide view</button>
                 <button id="edit-kit" type="button" aria-haspopup="dialog">Edit rider</button>
               </div>
             </div>
@@ -368,32 +412,45 @@
             </div>
             <div class="coaching-strip">
               <button id="skip-interval" class="button subtle" disabled>Skip interval →</button>
-              <button id="extend-interval" class="button subtle" disabled>+1 minute</button>
+              <button id="extend-interval" class="button subtle" disabled>
+                +1 min this interval
+              </button>
+              <button id="extend-ride" class="button subtle" disabled>+5 min ride</button>
+              <span id="extension-status" role="status"></span>
               <label><input type="checkbox" id="audio-cues" />Audio cues</label>
               <label><input type="checkbox" id="spoken-cues" />Speak intervals</label>
             </div>
             <span id="wake-status" role="status">Screen wake lock starts with your ride</span>
           </section>
 
-          <aside class="setup-panel">
+          <aside class="panel setup-panel paper">
             <div class="setup-heading">
               <h2>Choose a ride</h2>
-              <button id="edit-current" class="text-button" disabled>Edit workout</button>
+              <div class="setup-actions">
+                <button type="button" id="find-ride" class="text-button" aria-haspopup="dialog">
+                  <svg
+                    viewBox="0 0 20 20"
+                    width="16"
+                    height="16"
+                    aria-hidden="true"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                  >
+                    <circle cx="8" cy="8" r="6" />
+                    <path d="m12 12 6 6" /></svg
+                  >Find a ride
+                </button>
+                <button id="edit-current" class="text-button" disabled>Edit workout</button>
+              </div>
             </div>
             <fieldset id="workout-options">
               <legend class="sr-only">Choose a workout</legend>
             </fieldset>
-            <div class="setup-settings">
+            <div id="preset-settings" class="setup-settings">
               <div class="settings-row">
                 <label for="duration">DURATION</label
-                ><select id="duration">
-                  <option value="15">15 minutes</option>
-                  <option value="20">20 minutes</option>
-                  <option value="30" selected>30 minutes</option>
-                  <option value="40">40 minutes</option>
-                  <option value="45">45 minutes</option>
-                  <option value="60">60 minutes</option>
-                </select>
+                ><select id="duration"></select>
               </div>
               <div class="settings-row" id="power-setting">
                 <label for="base-power">REFERENCE POWER</label>
@@ -415,7 +472,7 @@
               intensity as you ride.
             </p>
             <div id="spice-setting" class="spice-setting">
-              <svg aria-hidden="true" width="0" height="0" style="position: absolute">
+              <svg aria-hidden="true" width="0" height="0" class="sr-only">
                 <symbol id="chilli" viewBox="0 0 24 24">
                   <path d="M2 20C11 16 8 5 16 5Q22 6 20 12C17 20 7 23 2 20Z" fill="currentColor" />
                   <path
@@ -540,7 +597,39 @@
         </div>
 
         <div class="training-tools">
-          <details class="tool-panel" id="rider-settings">
+          <details id="week-panel" class="panel tool-panel">
+            <summary>
+              Training week · <span id="week-total">Plan your rides</span> ·
+              <span id="week-today"></span>
+            </summary>
+            <div class="tool-content">
+              <div class="tool-actions">
+                <label
+                  >Goal
+                  <select id="week-goal"></select
+                ></label>
+                <button class="button subtle" id="week-draft">Suggest rides for my days</button>
+                <button class="button primary" id="week-save">Save week</button>
+              </div>
+              <p>
+                Choose a ride on each available day. Suggestions replace those rides with 20-minute
+                presets. Rest days stay free. Preview loads Auto power and keeps your ride control.
+                Spice applies in ERG.
+              </p>
+              <div id="week-days"></div>
+              <p id="week-review"></p>
+              <div class="tool-actions">
+                <button id="week-export" class="button subtle">Export week</button>
+                <button id="week-import" class="button subtle">Import week</button>
+                <input id="week-file" type="file" accept=".json,application/json" hidden />
+                <a class="text-button" href="./endurance-week.example.json" download
+                  >Example week</a
+                >
+              </div>
+              <p id="week-status" role="status"></p>
+            </div>
+          </details>
+          <details class="panel tool-panel" id="rider-settings">
             <summary>Rider settings · FTP and heart rate</summary>
             <div class="tool-content">
               <div class="analysis-controls">
@@ -579,15 +668,15 @@
               </p>
             </div>
           </details>
-          <details class="tool-panel" id="editor-details">
+          <details class="panel tool-panel" id="editor-details">
             <summary>Workout studio · make it yours</summary>
             <div id="workout-editor" class="tool-content"></div>
           </details>
-          <details class="tool-panel">
+          <details class="panel tool-panel">
             <summary>Sensors · choose your data sources</summary>
             <div id="sensor-panel" class="tool-content"></div>
           </details>
-          <details class="tool-panel" id="analysis-panel">
+          <details class="panel tool-panel" id="analysis-panel">
             <summary>
               Ride analysis · <span id="analysis-title">choose a past ride below</span>
             </summary>
@@ -651,7 +740,7 @@
             ><button id="new-ride" class="button primary" hidden>Another ride →</button>
           </div>
         </section>
-        <details id="history" class="history-panel tool-panel">
+        <details id="history" class="panel history-panel tool-panel">
           <summary id="history-title">Past rides <span id="history-count"></span></summary>
           <div class="history-heading">
             <p class="history-note">
@@ -694,7 +783,7 @@
             <li>
               In ERG, match your target for ten seconds to earn 100 points and a speed boost. Going
               over target adds no speed. In Resistance and Terrain, keep a steady cadence for the
-              boost. Pedal to collect diamonds. Pausing freezes the race.
+              boost. Pausing freezes the race.
             </li>
             <li>
               Use Pause for a break, or End ride to stop and save. Escape pauses outside fullscreen
@@ -714,8 +803,27 @@
         ><a href="./guide.html#share" target="_blank" rel="noopener">Share Open Trainer ↗</a>
       </footer>
     </div>
+    <dialog id="ride-finder" aria-labelledby="finder-title">
+      <form method="dialog" class="dialog-heading">
+        <h2 id="finder-title">Find a ride</h2>
+        <button type="submit" class="icon-button" aria-label="Close ride finder">×</button>
+      </form>
+      <div class="finder-fields">
+        <input
+          id="ride-query"
+          type="search"
+          autofocus
+          placeholder="Search rides, goals or effort shapes"
+          aria-label="Search rides"
+        />
+        <select id="ride-minutes" aria-label="Preset duration"></select>
+      </div>
+      <div class="finder-goals" id="ride-goals" role="group" aria-label="Ride goal"></div>
+      <p id="finder-status" class="muted" role="status"></p>
+      <div id="ride-results"></div>
+    </dialog>
     <dialog id="share-dialog" aria-labelledby="share-heading">
-      <form method="dialog">
+      <form method="dialog" class="dialog-heading">
         <h2 id="share-heading">Share Open Trainer</h2>
         <button class="icon-button" aria-label="Close sharing" autofocus>×</button>
       </form>
@@ -736,7 +844,7 @@
     </dialog>
     <dialog id="kit-editor" aria-labelledby="kit-heading">
       <form id="kit-form">
-        <header>
+        <header class="dialog-heading">
           <div>
             <p class="eyebrow">OPEN TRAINER / ARCADE</p>
             <h2 id="kit-heading">Your rider</h2>

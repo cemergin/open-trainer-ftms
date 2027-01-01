@@ -220,6 +220,56 @@ describe("interval clocks and recovery", () => {
     expect(ride.record()).toMatchObject({ seconds: 7, workoutElapsed: 30, completed: true });
   });
 
+  it("does not prolong a custom high-power block named Extra spin", async () => {
+    const { ride } = await setup();
+    const plan: Workout = {
+      name: "Custom",
+      seconds: 60,
+      steps: [{ name: "Extra spin", watts: 350, effort: "steady", seconds: 60 }],
+    };
+    await ride.start(plan);
+    ride.extendRide();
+    expect(ride.workout?.steps).toEqual([
+      plan.steps[0],
+      { name: "Extra spin", watts: 75, effort: "steady", seconds: 300 },
+    ]);
+  });
+  it("adds five-minute spins before cooldown without stretching a hard interval", async () => {
+    const { ride, tick, recover } = await setup();
+    const plan: Workout = {
+      ...workout,
+      steps: [
+        ...workout.steps.slice(0, 2),
+        { name: "Cool down", watts: 80, endWatts: 45, effort: "easy", seconds: 10 },
+      ],
+    };
+    await ride.start(plan);
+    await tick(3);
+    const target = ride.plannedTarget;
+    ride.extendRide();
+    expect(ride.plannedTarget).toBe(target);
+    expect(ride.workout?.steps[0]).toEqual(plan.steps[0]);
+    await ride.pause();
+    ride.extendRide();
+    const expanded = ride.workout;
+    if (!expanded) throw new Error("No workout");
+    expect(expanded.seconds).toBe(630);
+    expect(expanded.steps[2]).toMatchObject({ seconds: 600, watts: 75 });
+    expect(expanded.steps[3]).toEqual(plan.steps[2]);
+    expect(recover(expanded, ride.record()).workoutElapsed).toBe(3);
+    expect(plan.seconds).toBe(30);
+  });
+  it("keeps a running cooldown intact and continues at finishing power", async () => {
+    const { ride, tick } = await setup();
+    await ride.start({
+      name: "End",
+      seconds: 10,
+      steps: [{ name: "Cool down", watts: 80, endWatts: 45, effort: "easy", seconds: 10 }],
+    });
+    await tick(3);
+    ride.extendRide();
+    expect(ride.workout?.steps[1]).toMatchObject({ seconds: 300, watts: 45 });
+  });
   it("extends a ramp without mutating the selected plan and recovers its independent clock", async () => {
     const { ride, trainer, tick, recover } = await setup();
     await ride.start(workout);

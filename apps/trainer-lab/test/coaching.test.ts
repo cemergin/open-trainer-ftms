@@ -21,7 +21,9 @@ function ride(overrides: Record<string, unknown> = {}): Ride {
     busy: false,
     workoutElapsed: 0,
     controlMode: "erg",
-    target: 95,
+    target: 86,
+    intensity: 100,
+    plannedTarget: 131,
     workout: {
       name: "Workout",
       seconds: 20,
@@ -65,7 +67,7 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 describe("optional interval coaching", () => {
-  it("stays silent until explicitly enabled and speaks acknowledged target with cadence", async () => {
+  it("stays silent until explicitly enabled and speaks planned target with cadence", async () => {
     const coach = new RideCoach();
     coach.update(ride());
     expect(speak).not.toHaveBeenCalled();
@@ -73,7 +75,39 @@ describe("optional interval coaching", () => {
     coach.update(ride());
     coach.update(ride());
     expect(speak).toHaveBeenCalledOnce();
-    expect(speak.mock.calls[0]?.[0].text).toBe("Warm up. 95 watts. Aim for 80 RPM.");
+    expect(speak.mock.calls[0]?.[0].text).toBe("Warm up. 131 watts. Aim for 80 RPM.");
+  });
+  it("announces manual intensity edits once without narrating ERG steps or ramps", async () => {
+    const coach = new RideCoach();
+    await coach.enable(false, true);
+    coach.update(ride({ intensity: 95, plannedTarget: 125 }));
+    coach.update(ride({ busy: true }));
+    expect(speak).toHaveBeenCalledOnce();
+    coach.update(ride());
+    coach.update(ride({ target: 110 }));
+    coach.update(ride({ target: 131, plannedTarget: 132 }));
+    expect(speak).toHaveBeenCalledTimes(2);
+    expect(speak.mock.calls[1]?.[0].text).toBe("New target. 131 watts.");
+  });
+  it("only sounds laps and a single timed finish with Audio cues enabled", async () => {
+    const coach = new RideCoach();
+    coach.lap();
+    expect(createOscillator).not.toHaveBeenCalled();
+    await coach.enable(true);
+    coach.update(ride());
+    createOscillator.mockClear();
+    coach.lap();
+    coach.update(ride({ status: "finished", workoutElapsed: 12 }));
+    expect(createOscillator).toHaveBeenCalledOnce();
+    const finish = ride({ status: "finished", workoutElapsed: 20 });
+    coach.update(finish);
+    coach.update(finish);
+    expect(createOscillator).toHaveBeenCalledTimes(2);
+    expect(
+      createOscillator.mock.results.map(
+        (item) => (item.value.frequency as { value: number }).value,
+      ),
+    ).toEqual([1100, 1320]);
   });
   it("speaks intervals without requiring audio support or playing beeps", async () => {
     vi.stubGlobal("AudioContext", undefined);
@@ -81,9 +115,9 @@ describe("optional interval coaching", () => {
     await coach.enable(false, true);
     coach.update(ride());
     coach.update(ride({ workoutElapsed: 7 }));
-    coach.update(ride({ workoutElapsed: 10, target: 185 }));
+    coach.update(ride({ workoutElapsed: 10, target: 185, plannedTarget: 200 }));
     expect(speak).toHaveBeenCalledTimes(2);
-    expect(speak.mock.calls[1]?.[0].text).toBe("Effort. 185 watts.");
+    expect(speak.mock.calls[1]?.[0].text).toBe("Effort. 200 watts.");
     expect(resume).not.toHaveBeenCalled();
     expect(createOscillator).not.toHaveBeenCalled();
   });
@@ -148,8 +182,8 @@ describe("optional interval coaching", () => {
     await coach.enable(true, true);
     coach.update(ride({ busy: true, workoutElapsed: 10 }));
     expect(speak).not.toHaveBeenCalled();
-    coach.update(ride({ target: 185, workoutElapsed: 10 }));
-    expect(speak.mock.calls[0]?.[0].text).toBe("Effort. 185 watts.");
+    coach.update(ride({ target: 185, plannedTarget: 200, workoutElapsed: 10 }));
+    expect(speak.mock.calls[0]?.[0].text).toBe("Effort. 200 watts.");
   });
   it("beeps once per countdown second and cancels speech when paused", async () => {
     const coach = new RideCoach();

@@ -50,6 +50,7 @@ export function mountSensors(container: HTMLElement, manager: SensorManager): ()
     demo.textContent = "Demo";
     demo.setAttribute("aria-label", `Use demo ${label.toLowerCase()} sensor`);
     const disconnect = document.createElement("button");
+    for (const action of [pair, demo, disconnect]) action.className = "button subtle";
     disconnect.type = "button";
     disconnect.textContent = "Disconnect";
     disconnect.setAttribute("aria-label", `Disconnect ${label.toLowerCase()} sensor`);

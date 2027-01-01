@@ -80,6 +80,13 @@ it("keeps actual watts, target, intensity, speed and the valid integer range dis
   expect(get("ride-feedback").dataset.band).toBe("pocket");
   expect(get("elapsed").textContent).toBe("00:12");
   expect(get("remaining").textContent).toBe("01:20");
+  expect(document.body.dataset.pocket).toBe("pocket");
+  renderInstruments({ ...active, target: 131 });
+  expect(document.body.dataset.pocket).toBe("below");
+  renderInstruments({ ...active, target: 86 });
+  expect(document.body.dataset.pocket).toBe("above");
+  renderInstruments({ ...active, target: 131, settling: true });
+  expect(document.body.dataset.pocket).toBe("waiting");
   renderInstruments({ ...active, target: 0 });
   expect(get("feedback-label").textContent).toBe("Zero-watt interval");
   expect(get("ride-feedback").dataset.band).toBe("waiting");

@@ -32,6 +32,12 @@ it("validates setup, records active time across interval edits and resets for an
     byId("connect-simulator").click();
     await vi.advanceTimersByTimeAsync(500);
     expect(start.disabled).toBe(false);
+    const pair = byId("pair-pulse", HTMLButtonElement);
+    expect(pair.textContent).toBe("Use demo heart rate");
+    pair.click();
+    await vi.advanceTimersByTimeAsync(500);
+    expect(pair.disabled).toBe(true);
+    expect(pair.textContent).toContain("Monitor selected");
     watts.value = "605";
     watts.dispatchEvent(new Event("input"));
     expect(start.disabled).toBe(true);
@@ -42,6 +48,7 @@ it("validates setup, records active time across interval edits and resets for an
     await vi.advanceTimersByTimeAsync(2500);
     expect(byId("ride-state").textContent).toContain("RIDING");
     expect(byId("target-detail").textContent).toBe("Target 90 W");
+    expect(pair.hidden).toBe(true);
     byId("pause").click();
     await vi.advanceTimersByTimeAsync(250);
     expect(byId("ride-state").textContent).toBe("PAUSED");

@@ -33,16 +33,10 @@
 #auto-pause-countdown {
   font: var(--weight-semibold) var(--text-metric) var(--font-mono);
 }
-.tool-panel {
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-panel);
-  padding: var(--space-5);
-}
 .tool-panel > summary {
   cursor: pointer;
-  font-size: 1.05rem;
-  font-weight: 600;
+  font-size: var(--text-action);
+  font-weight: var(--weight-semibold);
   padding-block: var(--space-2);
 }
 .tool-content {
@@ -51,7 +45,7 @@
 .tool-panel p,
 .mode-help {
   color: var(--color-text-muted);
-  font-size: 0.85rem;
+  font-size: var(--text-body);
   line-height: 1.6;
 }
 .mode-controls {
@@ -62,19 +56,13 @@
 .mode-controls label {
   display: grid;
   gap: var(--space-2);
-  font-size: 0.8rem;
+  font-size: var(--text-compact);
   color: var(--color-text-muted);
 }
 .mode-controls select,
 .analysis-controls input,
 .analysis-controls select {
-  min-height: 44px;
   width: 100%;
-  background: var(--color-background);
-  border: 1px solid var(--color-border);
-  color: var(--color-text);
-  border-radius: var(--radius-small);
-  padding: var(--space-3);
 }
 #terrain-setup {
   display: grid;
@@ -100,13 +88,13 @@
 }
 .route-heading {
   justify-content: space-between;
-  font-size: 0.8rem;
+  font-size: var(--text-compact);
 }
 #route-profile {
   height: 58px;
   display: flex;
   align-items: end;
-  gap: 3px;
+  gap: var(--space-1);
   position: relative;
   overflow: hidden;
   margin-top: var(--space-3);
@@ -115,7 +103,7 @@
   flex: 1;
   background: var(--color-surface-raised);
   border-top: 2px solid var(--color-accent);
-  border-radius: 4px 4px 0 0;
+  border-radius: var(--radius-small) var(--radius-small) 0 0;
 }
 .route-marker {
   position: absolute;
@@ -125,19 +113,19 @@
   transition: left var(--motion-standard);
 }
 #ghost-status {
-  font-size: 0.8rem;
+  font-size: var(--text-compact);
   color: var(--color-accent);
   margin-bottom: 0;
 }
 .coaching-strip {
   margin-top: var(--space-4);
-  font-size: 0.8rem;
+  font-size: var(--text-compact);
 }
 .coaching-strip label {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  min-height: 44px;
+  min-height: var(--control-height);
 }
 .coaching-strip input {
   accent-color: var(--color-accent);
@@ -153,7 +141,7 @@
 }
 #wake-status {
   display: block;
-  font-size: 0.75rem;
+  font-size: var(--text-small);
   color: var(--color-text-muted);
   margin-top: var(--space-3);
 }
@@ -169,7 +157,7 @@
   display: grid;
   gap: var(--space-2);
   flex: 1;
-  font-size: 0.8rem;
+  font-size: var(--text-compact);
   color: var(--color-text-muted);
 }
 #analysis-chart svg {
@@ -190,12 +178,12 @@
 }
 .analysis-metrics small {
   color: var(--color-text-muted);
-  font-size: 0.72rem;
+  font-size: var(--text-small);
   margin-bottom: var(--space-2);
 }
 .analysis-metrics strong {
   font-family: var(--font-mono);
-  font-size: 1.2rem;
+  font-size: var(--text-subtitle);
 }
 .zone-row {
   display: grid;
@@ -203,13 +191,13 @@
   font-variant-numeric: tabular-nums;
   gap: var(--space-3);
   align-items: center;
-  font-size: 0.75rem;
+  font-size: var(--text-small);
   margin-block: var(--space-2);
 }
 .zone-track {
   height: 10px;
   background: var(--color-background);
-  border-radius: 5px;
+  border-radius: var(--radius-pill);
   overflow: hidden;
 }
 .zone-track i {
@@ -234,7 +222,7 @@
 }
 .history-actions .button {
   padding-inline: var(--space-3);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 .sensor-grid {
   display: grid;
@@ -248,11 +236,11 @@
 }
 .sensor-card select {
   width: 100%;
-  min-height: 44px;
+  min-height: var(--control-height);
   color: var(--color-text);
   background: var(--color-background);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-small);
+  border-radius: var(--radius-control);
 }
 .sensor-actions {
   display: flex;
@@ -295,23 +283,6 @@
 .sensor-row strong {
   min-width: 80px;
 }
-.sensor-row select {
-  min-height: var(--control-height);
-  background: var(--color-background);
-  border: 1px solid var(--color-border);
-  color: var(--color-text);
-  border-radius: var(--radius-control);
-  padding-inline: var(--space-2);
-}
-.sensor-row button {
-  min-height: var(--control-height);
-  padding-inline: var(--space-3);
-  border-radius: var(--radius-control);
-  border: 1px solid var(--color-border);
-  background: var(--color-surface-raised);
-  color: var(--color-text);
-  cursor: pointer;
-}
 .sensor-status {
   color: var(--color-text-muted);
   font-size: var(--text-small);
@@ -338,7 +309,7 @@
   flex-wrap: wrap;
   gap: var(--space-3);
   padding-block: var(--space-2);
-  font: 600 var(--text-small) var(--font-mono);
+  font: var(--weight-semibold) var(--text-small) var(--font-mono);
   color: var(--color-text-secondary);
 }
 .analysis-legend span:last-child {
@@ -349,7 +320,7 @@
 }
 #analysis-chart text {
   fill: var(--color-text-muted);
-  font: 10px var(--font-mono);
+  font: var(--text-label) var(--font-mono);
   dominant-baseline: middle;
 }
 .analysis-scale {
@@ -364,7 +335,7 @@
   font-variant-numeric: tabular-nums;
 }
 #interval-results :is(th, td) {
-  padding: 12px 8px;
+  padding: var(--space-3) var(--space-2);
   text-align: right;
   border-bottom: 1px solid var(--color-border);
   white-space: nowrap;
@@ -376,7 +347,7 @@
 }
 #interval-results caption {
   text-align: left;
-  margin-top: 20px;
+  margin-top: var(--space-5);
   color: var(--color-accent);
 }
 #rider-settings .analysis-controls {
@@ -384,5 +355,43 @@
   align-items: end;
 }
 #rider-settings p {
-  margin-block: 8px;
+  margin-block: var(--space-2);
+}
+
+#week-days {
+  display: grid;
+  gap: var(--space-2);
+  margin-block: var(--space-4);
+}
+.week-row {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 4ch minmax(12ch, 2fr) repeat(2, minmax(10ch, 1fr)) auto;
+  gap: var(--space-2);
+}
+.week-row.rest select:first-of-type {
+  color: var(--color-text-muted);
+  background: var(--color-surface-inset);
+}
+.week-row strong {
+  font: var(--text-compact) var(--font-mono);
+  color: var(--color-cyan);
+}
+.week-row small {
+  grid-column: 2/-1;
+  color: var(--color-text-secondary);
+}
+#week-panel .tool-actions {
+  margin-block: var(--space-3);
+}
+#week-today {
+  color: var(--color-cyan);
+}
+@media (max-width: 700px) {
+  .week-row {
+    grid-template-columns: 4ch 1fr 1fr;
+  }
+  .week-row :nth-child(4) {
+    grid-column: 2;
+  }
 }

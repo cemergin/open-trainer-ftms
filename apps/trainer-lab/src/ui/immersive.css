@@ -1,0 +1,362 @@
+.ride-overlay,
+#focus-lap,
+#focus-race {
+  display: none;
+}
+body.riding.arcade.immersive {
+  --edge: clamp(10px, 2vw, 32px);
+  /* Keep live alerts accessible without moving the road under the rider. */
+  :is(#message, #pulse-alert) {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    padding: 0;
+    margin: 0;
+    border: 0;
+  }
+  .shell {
+    width: 100%;
+    max-width: none;
+  }
+  .ride-panel {
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+  }
+  .ride-panel > :not(.circuit) {
+    margin-inline: var(--edge);
+  }
+  #circuit {
+    order: -1;
+    width: 100%;
+    height: 100dvh;
+    min-height: 320px;
+    border-radius: 0;
+    isolation: isolate;
+  }
+  #street {
+    width: 100%;
+    height: 100%;
+    max-height: none;
+    min-height: 0;
+    object-fit: cover;
+    object-position: 50% 76%;
+  }
+  .race-tools,
+  .lap-track,
+  #race-event,
+  .hud {
+    display: none;
+  }
+  .ride-overlay {
+    display: block;
+  }
+  .readouts,
+  .interval-strip,
+  .minimap,
+  .ride-menu,
+  #focus-notice,
+  .hud {
+    position: absolute;
+    margin: 0;
+    background: var(--color-glass);
+    border: 1px solid var(--color-glass-border);
+    border-radius: var(--radius-panel);
+    color: var(--color-white);
+    font-variant-numeric: tabular-nums;
+  }
+  .readouts {
+    top: var(--edge);
+    left: var(--edge);
+    display: flex;
+    text-align: center;
+    padding: var(--space-3) 0;
+  }
+  .readouts div {
+    width: clamp(120px, 13vw, 215px);
+    font-size: clamp(11px, 1vw, 16px);
+    font-weight: var(--weight-bold);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--reading-ink);
+  }
+  .readouts div + div {
+    border-left: 1px solid var(--color-glass-border);
+  }
+  .readouts strong {
+    display: block;
+    font: var(--weight-heavy) clamp(48px, 5.5vw, 92px)/1 var(--font-body);
+    letter-spacing: -0.055em;
+    margin-top: var(--space-1);
+  }
+  .minimap {
+    inset: var(--edge) var(--edge) auto auto;
+    width: clamp(142px, 14vw, 226px);
+    padding: var(--space-1-5) var(--space-2) var(--space-2-5);
+  }
+  #focus-lap,
+  #focus-race {
+    display: block;
+    margin-top: var(--space-1);
+    font: var(--weight-bold) var(--text-compact) var(--font-mono);
+    color: var(--color-accent);
+  }
+  #focus-race {
+    color: var(--color-text);
+  }
+  #focus-band {
+    grid-column: 1/-1;
+    color: var(--edge-light, var(--color-text-secondary));
+    font-size: var(--text-caption);
+  }
+  .interval-strip {
+    inset: auto auto var(--edge) var(--edge);
+    width: min(41vw, 700px);
+    padding: var(--space-3) var(--space-4);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--space-2);
+  }
+  .interval-strip span {
+    font: var(--weight-bold) var(--text-compact) var(--font-mono);
+    color: var(--color-accent);
+    text-transform: uppercase;
+  }
+  .interval-strip strong {
+    display: block;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: clamp(20px, 2vw, 32px);
+    letter-spacing: -0.03em;
+  }
+  .focus-timing {
+    text-align: right;
+  }
+  #focus-profile {
+    grid-column: 1/-1;
+    display: flex;
+    height: clamp(22px, 4vh, 44px);
+    align-items: end;
+    gap: var(--space-hairline);
+    position: relative;
+  }
+  #focus-profile .profile-block span {
+    display: none;
+  }
+  #focus-profile .profile-marker {
+    width: 3px;
+    background: var(--color-white);
+  }
+  &.open-ride #focus-profile {
+    display: none;
+  }
+  .ride-menu {
+    bottom: var(--edge);
+    right: var(--edge);
+    padding: calc(var(--space-1) - var(--space-hairline));
+    display: flex;
+    gap: var(--space-1);
+    z-index: 3;
+  }
+  .ride-menu button {
+    border: 0;
+    background: var(--color-glass-action);
+    color: var(--color-white);
+    font: var(--weight-bold) var(--text-action) var(--font-body);
+    border-radius: var(--radius-control);
+    min-height: var(--control-large);
+    padding: 0 var(--space-4);
+  }
+  .ride-menu button:focus-visible {
+    outline-offset: calc(-1 * var(--space-1));
+  }
+  #focus-pause {
+    background: var(--color-accent);
+    color: var(--color-ink);
+  }
+  .ride-menu button:hover {
+    background: var(--color-glass-hover);
+  }
+  /* Keep the pointer over the menu while crossing the visual gap. */
+  .ride-menu:has(#ride-options:not([hidden]))::before {
+    content: "";
+    position: absolute;
+    inset: -5px 0;
+    z-index: -1;
+  }
+  #ride-options {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + var(--space-1));
+    padding: var(--space-1);
+    background: var(--color-glass-menu);
+    border-radius: var(--radius-panel);
+    box-shadow: var(--shadow-menu);
+    width: 276px;
+    max-height: calc(100dvh - 100px);
+    overflow: auto;
+  }
+  #ride-options:not([hidden]) {
+    display: grid;
+    gap: var(--space-1);
+  }
+  #ride-options kbd {
+    float: right;
+    color: var(--color-cyan);
+  }
+  #focus-stop {
+    color: var(--color-danger-text);
+  }
+  .focus-adjust {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: var(--text-compact);
+  }
+  #ride-options small {
+    text-align: center;
+    padding: var(--space-1-5);
+  }
+  #focus-notice {
+    top: 24%;
+    left: 50%;
+    transform: translateX(-50%);
+    width: max-content;
+    max-width: 75%;
+    text-align: center;
+    padding: var(--space-2-5) var(--space-4);
+    font-weight: var(--weight-bold);
+    z-index: 2;
+  }
+  @media (max-width: 800px), (max-height: 540px) {
+    .readouts {
+      padding: var(--space-2) 0;
+    }
+    .readouts div {
+      width: min(30vw, 110px);
+      font-size: var(--text-label);
+      letter-spacing: 0;
+    }
+    .readouts strong {
+      font-size: min(11vw, 44px);
+    }
+    .interval-strip {
+      width: 46vw;
+      padding: var(--space-2) var(--space-2-5);
+      gap: var(--space-1);
+    }
+    .interval-strip span {
+      font-size: var(--text-caption);
+    }
+    .minimap {
+      width: 112px;
+      padding: var(--space-1) var(--space-1-5) var(--space-1-5);
+    }
+    #focus-lap,
+    #focus-race {
+      font-size: var(--text-label);
+      padding: 0;
+    }
+    #city-name {
+      font-size: var(--text-micro);
+    }
+    .ride-menu button {
+      padding: 0 var(--space-2-5);
+      font-size: var(--text-body);
+      min-height: var(--control-compact);
+    }
+    #focus-notice {
+      top: 32%;
+      max-width: 90%;
+      font-size: var(--text-compact);
+    }
+  }
+  @media (max-width: 560px) {
+    .readouts {
+      width: calc(100% - 2 * var(--edge));
+      justify-content: space-evenly;
+    }
+    .minimap {
+      top: calc(var(--edge) + 84px);
+    }
+    .interval-strip {
+      width: calc(100% - 2 * var(--edge));
+    }
+    .ride-menu {
+      top: calc(var(--edge) + 84px);
+      left: var(--edge);
+      bottom: auto;
+      right: auto;
+    }
+    #ride-options {
+      top: calc(100% + var(--space-1));
+      bottom: auto;
+      left: 0;
+      max-height: calc(100dvh - 160px);
+    }
+    #focus-notice {
+      top: 40%;
+    }
+  }
+}
+
+/* A peripheral cue leaves the centre of the road and all controls clear. */
+body.riding.arcade.immersive {
+  &[data-pocket="pocket"] {
+    --edge-light: var(--color-edge-pocket);
+  }
+  &[data-pocket="above"] {
+    --edge-light: var(--color-edge-above);
+  }
+  &[data-pocket="below"] {
+    --edge-light: var(--color-edge-below);
+  }
+  #circuit::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    pointer-events: none;
+    box-shadow:
+      inset 0 0 0 4px var(--edge-light, transparent),
+      inset 0 0 24px -4px var(--edge-light, transparent);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    #circuit::after {
+      transition: box-shadow 0.45s ease;
+    }
+  }
+  #focus-countdown {
+    position: absolute;
+    left: var(--edge);
+    bottom: calc(var(--edge) + 172px);
+    background: var(--color-glass);
+    border: 2px solid var(--color-accent);
+    border-radius: var(--radius-circle);
+    width: 1.4em;
+    line-height: 1.32;
+    font-size: clamp(38px, 8vh, 78px);
+    font-weight: var(--weight-heavy);
+    text-align: center;
+    color: var(--color-accent);
+    @media (max-height: 540px), (max-width: 560px) {
+      bottom: calc(var(--edge) + 130px);
+    }
+  }
+  #focus-extend small {
+    float: right;
+    color: var(--color-cyan);
+    font-size: var(--text-compact);
+  }
+}
+#extension-status:empty {
+  display: none;
+}
+#focus-energy:empty {
+  display: none;
+}

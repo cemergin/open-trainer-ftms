@@ -58,7 +58,7 @@ function pillar(p: Paint, near: Slice, far: Slice, side: number, trim: string): 
 }
 
 // The crossbeam has a separate rear edge, a foreshortened underside and
-// stepped corner braces. Its opening stays clear of riders and pickups.
+// stepped corner braces. Its opening stays clear of riders.
 export function portal(p: Paint, view: View, ahead: number): void {
   const near = slice(view, ahead);
   const far = slice(view, ahead + 1.08);

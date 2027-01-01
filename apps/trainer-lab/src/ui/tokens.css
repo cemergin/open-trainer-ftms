@@ -90,10 +90,46 @@
   --space-10: 40px;
   --space-12: 48px;
   --radius-small: 2px;
-  --radius-control: 3px;
-  --radius-panel: 5px;
+  --radius-control: 4px;
+  /* A nested control plus a 4px inset (including the panel border). */
+  --radius-panel: calc(var(--radius-control) + var(--space-1));
   --radius-pill: 999px;
   --control-height: 44px;
+  --control-compact: 40px;
+  --control-large: 48px;
+  --radius-circle: 50%;
+  --space-hairline: 1px;
+  --space-half: 2px;
+  --space-1-5: 6px;
+  --space-2-5: 10px;
+  --space-3-5: 14px;
+  --space-16: 64px;
+  --text-compact: 13px;
+  --text-action: 16px;
+  --text-subtitle: 20px;
+  --text-title: 24px;
+  --text-display: 32px;
+  --text-stat: 36px;
+  --text-stat-large: 44px;
+  --text-power-compact: 88px;
+  --weight-bold: 700;
+  --weight-heavy: 800;
+  --color-white: #fff;
+  --color-backdrop: #100f14d9;
+  --color-glass: rgb(15 16 27 / 88%);
+  --color-glass-border: #ffffff33;
+  --color-glass-action: #ffffff12;
+  --color-glass-hover: #ffffff32;
+  --color-glass-menu: #17171ff5;
+  --color-track: #12101a;
+  --color-edge-pocket: #66f89a;
+  --color-edge-above: #ff605a;
+  --color-edge-below: #58bfff;
+  --shadow-menu: 0 -4px 16px rgb(0 0 0 / 24%);
+  --shadow-selection: 0 1px 3px #170e2022;
+  --color-print-text: #171a21;
+  --color-print-link: #095157;
+  --art-valley: linear-gradient(#986e92, #ffbc88 75%, #b57c60);
   --focus-width: 2px;
   --focus-offset: 4px;
   --opacity-disabled: 0.36;
@@ -111,4 +147,38 @@
   --color-power-pocket: #d6fa54;
   --color-power-above: #f7b880;
   --color-guidance-background: var(--color-timing-board);
+}
+
+/* The setup sheet uses its own light color roles. */
+.paper {
+  color-scheme: light;
+  --color-surface: var(--color-paper);
+  --color-background: var(--color-surface-raised);
+  --color-warning: #962722;
+  --color-surface-raised: #f8f6ef;
+  --color-surface-inset: #e4e0d6;
+  --color-surface-hover: #fff;
+  --color-text: var(--color-ink);
+  --color-text-secondary: #383639;
+  --color-text-muted: #565258;
+  --color-border: var(--color-paper-line);
+  --color-border-strong: #827d77;
+  --color-border-selected: var(--color-ink);
+  --color-accent-subtle: #fffdf7;
+  --color-spice-mild: #34613e;
+  --color-spice-spicy: #984315;
+  --color-spice-hot: #ac251e;
+  --color-danger-text: #921b18;
+  --color-danger-border: #ac251e;
+  --opacity-disabled: 0.63;
+  color: var(--color-text);
+}
+.paper select {
+  color-scheme: light;
+}
+.paper input::placeholder {
+  color: var(--color-text-muted);
+}
+.paper :focus-visible {
+  outline-color: var(--color-ink);
 }

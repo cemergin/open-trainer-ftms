@@ -66,7 +66,9 @@ export function renderFeedback(
 ): void {
   const feedback = powerFeedback(power, target, riding, settling);
   const panel = byId("ride-feedback");
-  panel.dataset.band = feedback.band;
+  const band = settling ? "waiting" : feedback.band;
+  panel.dataset.band = band;
+  document.body.dataset.pocket = band;
   panel.style.setProperty("--power-position", `${feedback.position}%`);
   byId("feedback-label").textContent = feedback.label;
   byId("feedback-guidance").textContent = feedback.guidance;
@@ -76,5 +78,5 @@ export function renderFeedback(
     target > 0
       ? `${Math.max(0, Math.ceil(target - pocketTolerance(target)))}–${Math.floor(target + pocketTolerance(target))} W`
       : "—";
-  document.body.classList.toggle("in-pocket", feedback.band === "pocket");
+  document.body.classList.toggle("in-pocket", band === "pocket");
 }

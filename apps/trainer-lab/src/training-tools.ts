@@ -2,6 +2,7 @@ import type { Ride, RideRecord } from "./ride";
 import type { RideControlMode, RideOptions } from "./ride-control";
 import { supportsMode } from "./ride-control";
 import { ROUTES, findRoute, compatibleGhosts, ghostDistance } from "./routes";
+import { projectedDuration } from "./ride-plan";
 import { currentStep, formatTime, type Workout } from "./workout";
 import { mountWorkoutEditor } from "./workout-editor";
 import { mountSensors } from "./ui/sensors";
@@ -22,8 +23,10 @@ import {
 
 interface TrainingTools {
   readonly sensors: SensorManager;
+  lap(): void;
   readonly customWorkout: Workout | undefined;
   readonly options: RideOptions;
+  chooseWorkout: (workout: Workout) => void;
   clearCustom(): void;
   analyze: (record: RideRecord) => void;
   exportFit: (record: RideRecord) => void;
@@ -49,12 +52,13 @@ export function mountTrainingTools(callbacks: {
   const mode = byId("ride-mode", HTMLSelectElement);
   const route = byId("route-select", HTMLSelectElement);
   const ghost = byId("ghost-select", HTMLSelectElement);
-  const editor = mountWorkoutEditor(byId("workout-editor"), (workout) => {
+  function chooseWorkout(workout: Workout): void {
     custom = workout;
     byId("custom-workout").textContent = `Selected: ${workout.name}`;
     callbacks.refresh();
     window.scrollTo({ top: 0 });
-  });
+  }
+  const editor = mountWorkoutEditor(byId("workout-editor"), chooseWorkout);
   for (const item of ROUTES) route.add(new Option(`${item.name} · ${item.lengthKm} km`, item.id));
   for (const input of [mode, route, ghost]) input.addEventListener("change", callbacks.refresh);
   byId("clear-custom").addEventListener("click", () => {
@@ -94,6 +98,27 @@ export function mountTrainingTools(callbacks: {
     () =>
       void callbacks.runRide(() => {
         currentRide?.extendInterval();
+      }),
+  );
+  let clearExtension: ReturnType<typeof setTimeout> | undefined;
+  const extension = byId("extension-status");
+  byId("extend-ride").addEventListener(
+    "click",
+    () =>
+      void callbacks.runRide(() => {
+        const ride = currentRide;
+        const plan = ride?.workout;
+        if (!ride || !plan) return;
+        ride.extendRide();
+        if (ride.workout === plan || !ride.workout?.seconds) return;
+        const duration = projectedDuration(ride.workout.seconds, ride.elapsed, ride.workoutElapsed);
+        if (duration === null) return;
+        extension.textContent = "Ride extended to " + formatTime(Math.round(duration));
+        clearTimeout(clearExtension);
+        clearExtension = setTimeout(() => {
+          extension.textContent = "";
+          callbacks.refresh();
+        }, 3000);
       }),
   );
   const sound = byId("audio-cues", HTMLInputElement);
@@ -164,6 +189,8 @@ export function mountTrainingTools(callbacks: {
   }
   return {
     sensors,
+    lap: () => coach.lap(),
+    chooseWorkout,
     get customWorkout(): Workout | undefined {
       return custom;
     },
@@ -194,6 +221,10 @@ export function mountTrainingTools(callbacks: {
       });
     },
     update(ride: Ride | undefined, trainer: Trainer | undefined, history: RideRecord[]): void {
+      if (currentRide !== ride || !ride?.active) {
+        clearTimeout(clearExtension);
+        extension.textContent = "";
+      }
       currentRide = ride;
       records = history;
       const busy = ride !== undefined && ride.status !== "ready";
@@ -259,7 +290,7 @@ function updateCues(ride: Ride | undefined): void {
     ["riding", "paused"].includes(ride?.status ?? "") &&
     !ride?.busy &&
     ride?.workout?.seconds !== null;
-  for (const id of ["skip-interval", "extend-interval"]) {
+  for (const id of ["skip-interval", "extend-interval", "extend-ride"]) {
     const button = byId(id, HTMLButtonElement);
     button.disabled = !available;
     button.hidden = ride?.workout?.seconds === null;

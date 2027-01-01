@@ -1,5 +1,5 @@
 import type { RideRecord } from "./ride";
-import { suggestedTarget, WORKOUT_OPTIONS, type WorkoutMode } from "./workout";
+import { suggestedTarget, WORKOUT_OPTIONS, type Workout, type WorkoutMode } from "./workout";
 
 type History = Pick<
   RideRecord,
@@ -47,4 +47,29 @@ export function referenceFor(mode: WorkoutMode, history: readonly History[]): nu
     mode,
     (previous.referenceWatts * Math.min(100, previous.intensity ?? 100)) / 100,
   );
+}
+
+// Keep prescribed ramps intact, including a cooldown already in progress.
+export function extendWithSpin(plan: Workout, index: number, seconds: number): Workout["steps"] {
+  const steps = [...plan.steps];
+  const last = steps.at(-1);
+  if (!last) throw new Error("The workout has no steps.");
+  const coolingLater = index < steps.length - 1 && /^cool[ -]?down$/i.test(last.name);
+  const insertion = steps.length - Number(coolingLater);
+  const previous = steps[insertion - 1];
+  if (!previous) throw new Error("Missing interval before extra spin.");
+  const watts = Math.min(previous.endWatts ?? previous.watts, plan.referenceWatts ?? 75);
+  // Imported names are arbitrary. Only combine equivalent steady efforts.
+  if (
+    previous.name === "Extra spin" &&
+    previous.effort === "steady" &&
+    previous.watts === watts &&
+    previous.endWatts === undefined &&
+    previous.cadenceRpm === undefined
+  ) {
+    steps[insertion - 1] = { ...previous, seconds: previous.seconds + seconds };
+  } else {
+    steps.splice(insertion, 0, { name: "Extra spin", watts, seconds, effort: "steady" });
+  }
+  return steps;
 }

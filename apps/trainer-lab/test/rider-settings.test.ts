@@ -38,11 +38,18 @@ it("shows a reminder only with a fresh reading and clears the 125% prompt on a r
     status: "riding" as const,
     simulator: true,
     ergGuidance: "",
+    target: 86,
+    plannedTarget: 131,
+    controlMode: "erg" as const,
     telemetry: { heartRateBpm: 140 },
   };
   const alert = byId("pulse-alert");
   settings.update(ride, true);
   expect(alert.hidden).toBe(true);
+  expect(byId("erg-guidance").textContent).toBe("Trainer set to 86 W");
+  ride.target = 131;
+  settings.update(ride, true);
+  expect(byId("erg-guidance").hidden).toBe(true);
   byId("pulse-limit", HTMLInputElement).value = "140";
   settings.update(ride, true);
   expect(alert.hidden).toBe(false);

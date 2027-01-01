@@ -21,7 +21,7 @@ test("recover a paused workout after reload, then export one ride", async ({ pag
   await page.goto("./");
   await page.getByRole("button", { name: "Try a demo" }).click();
   await page.locator("#duration").selectOption("20");
-  await page.getByText("City surges", { exact: true }).click();
+  await page.locator("#workout-options").getByText("City surges", { exact: true }).click();
   await page.locator("label:has(#spice-hot)").click();
   await page.locator("#spice-shuffle").click();
   await page.locator("#start").click();
@@ -180,7 +180,7 @@ test("the rider guide works under the Pages path and every screenshot loads", as
   await page.goto("guide.html");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Your first ride.");
   const images = page.getByRole("img");
-  await expect(images).toHaveCount(11);
+  await expect(images).toHaveCount(13);
   for (const image of await images.all()) {
     await image.scrollIntoViewIfNeeded();
     await expect(image).toHaveAttribute("alt", /.+/);
@@ -310,6 +310,7 @@ test("wide track preserves controls and requires confirmation to cross 120%", as
   await page.goto("./");
   await page.locator("#connect-simulator").click();
   await page.locator("#start").click();
+  await page.keyboard.press("d");
   await page.locator("#wide-track").click();
   await expect(page.locator("#street")).toBeInViewport();
   await expect(page.locator("#pause")).toBeInViewport();
@@ -321,4 +322,112 @@ test("wide track preserves controls and requires confirmation to cross 120%", as
   await page.locator("#power-up").click();
   await expect(page.locator("#target")).toHaveText("125");
   await page.locator("#stop").click();
+});
+
+test("immersive ride shows paired pulse, tracks the interval and keeps controls accessible", async ({
+  page,
+}) => {
+  await page.goto("./");
+  await page.locator("#connect-simulator").click();
+  await page.locator("#pair-pulse").click();
+  await expect(page.locator("#pair-pulse")).toContainText("Monitor selected");
+  await page.locator("#start").click();
+  await expect(page.locator("#focus-heart")).toHaveText(/^\d+$/);
+  await expect(page.locator("#focus-power")).toHaveText(/^\d+$/);
+  await expect(page.locator("#focus-cadence")).toHaveText(/^\d+$/);
+  await expect(page.locator("#focus-lap")).toContainText("LAP 1");
+  await expect(page.locator("#focus-profile .current")).toBeInViewport();
+  await expect(page.locator("#street")).toBeInViewport({ ratio: 0.98 });
+  await page.keyboard.press("p");
+  await expect(page.locator("#focus-pause")).toHaveText("Resume");
+  await expect(page.locator("body")).toHaveAttribute("data-pocket", "waiting");
+  await page.keyboard.press("+");
+  await expect(page.locator("#target")).toHaveText("105");
+  await page.locator("#menu-toggle").hover();
+  await expect(page.locator("#ride-options")).toBeVisible();
+  await page.locator("#focus-extend").click();
+  await expect(page.locator("#focus-notice")).toContainText("Ride extended to 35:00");
+  await expect(page.locator("#total-time")).toContainText("35:00");
+  await page.locator("#details-view").click();
+  await expect(page.locator("#ride-options")).toBeHidden();
+  await page.locator("#focus-view").click();
+  await page.locator("#focus-pause").click();
+  await expect(page.locator("#focus-pause")).toHaveText("Pause");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.locator("#menu-toggle").click();
+  await page.locator("#focus-stop").click();
+  await expect(page.locator("#summary")).toBeVisible();
+});
+
+test("ride finder previews a goal without starting a ride or leaking a cancelled duration", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1024, height: 720 });
+  await page.goto("./");
+  await page.locator("#connect-simulator").click();
+  const opener = page.locator("#find-ride");
+  await opener.click();
+  const finder = page.getByRole("dialog", { name: "Find a ride" });
+  await expect(finder.getByRole("heading")).toBeInViewport();
+  await expect(finder.getByRole("button", { name: "Close ride finder" })).toBeInViewport();
+  await finder.getByLabel("Preset duration").selectOption("15");
+  await page.keyboard.press("Escape");
+  await expect(opener).toBeFocused();
+  await expect(page.locator("#duration")).toHaveValue("30");
+  await opener.click();
+  await finder.getByRole("button", { name: "Practice bursts" }).click();
+  await finder.getByRole("searchbox").fill("nonexistent");
+  await expect(page.locator("#finder-status")).toContainText("No matches");
+  await finder.getByRole("searchbox").fill("sprints");
+  await finder.getByLabel("Preset duration").selectOption("20");
+  const count = await finder.locator(".profile-block").count();
+  await finder.getByText("City surges", { exact: true }).click();
+  await expect(page.locator("#duration")).toHaveValue("20");
+  await expect(page.locator("#workout-profile .profile-block")).toHaveCount(count);
+  await expect(page.locator("#step-name")).toHaveText("City surges");
+  await expect(page.locator("#start")).toBeEnabled();
+  await expect(page.locator("#ride-state")).toHaveText("STANDBY");
+});
+
+test("training week saves locally, validates imports and previews without taking trainer control", async ({
+  page,
+}) => {
+  await page.goto("./");
+  const panel = page.locator("#week-panel");
+  const open = () => panel.locator("summary").click();
+  await open();
+  await panel.getByLabel("tue workout").selectOption("city");
+  await panel.getByLabel("tue duration").selectOption("40");
+  await panel.getByLabel("tue spice").selectOption("hot");
+  await page.locator("#week-save").click();
+  const download = page.waitForEvent("download");
+  await page.locator("#week-export").click();
+  const exported = await readFile(await (await download).path(), "utf8");
+  expect(JSON.parse(exported).days[1]).toMatchObject({
+    preset: "city",
+    minutes: 40,
+    variant: "hot",
+  });
+  await page.reload();
+  await open();
+  await expect(panel.getByLabel("tue workout")).toHaveValue("city");
+  const upload = page.locator("#week-file");
+  await upload.setInputFiles({
+    name: "bad.json",
+    mimeType: "application/json",
+    buffer: Buffer.from("{}"),
+  });
+  await expect(page.locator("#week-status")).toContainText("Could not import");
+  await expect(panel.getByLabel("tue workout")).toHaveValue("city");
+  await panel.getByRole("button", { name: "Preview tue" }).click();
+  await expect(page.locator("#step-name")).toContainText("City surges · Hot");
+  await expect(page.locator("#duration")).toHaveValue("40");
+  await expect(page.locator("#base-power")).toHaveValue("");
+  await expect(page.locator("#ride-state")).toHaveText("STANDBY");
+  await upload.setInputFiles("apps/trainer-lab/public/endurance-week.example.json");
+  await expect(page.locator("#week-status")).toContainText("Imported as a draft");
+  await expect(panel.getByLabel("tue workout")).toHaveValue("endurance");
+  await page.reload();
+  await open();
+  await expect(panel.getByLabel("tue workout")).toHaveValue("city");
 });

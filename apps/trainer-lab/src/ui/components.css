@@ -2,8 +2,53 @@
 
 button,
 input,
+textarea,
 select {
   font: inherit;
+}
+:where(
+  input:not([type="radio"], [type="checkbox"], [type="range"], [type="file"], [type="color"]),
+  textarea,
+  select
+) {
+  min-height: var(--control-height);
+  min-width: 0;
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-surface-inset);
+  border: 1px solid var(--color-border-strong);
+  color: var(--color-text);
+  border-radius: var(--radius-control);
+}
+:where(input[type="radio"], input[type="checkbox"], input[type="range"]) {
+  accent-color: var(--color-accent);
+}
+.panel,
+dialog {
+  min-width: 0;
+  background: var(--color-surface);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-panel);
+  padding: var(--space-4);
+}
+dialog {
+  padding: clamp(var(--space-4), 3vw, var(--space-6));
+  max-height: 92dvh;
+  max-width: 96vw;
+  overscroll-behavior: contain;
+  font: var(--text-body)/1.4 var(--font-body);
+}
+.dialog-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.dialog-heading h2 {
+  font-size: var(--text-heading);
+}
+dialog::backdrop {
+  background: var(--color-backdrop);
 }
 
 .icon-button {
@@ -13,14 +58,14 @@ select {
   border-radius: var(--radius-control);
   width: 36px;
   height: 36px;
-  font-size: 24px;
+  font-size: var(--text-title);
 }
 
 .connection-dot {
   width: 8px;
   height: 8px;
   flex-shrink: 0;
-  border-radius: 50%;
+  border-radius: var(--radius-circle);
   background: var(--color-status-idle);
   box-shadow: 0 0 0 5px var(--color-status-halo);
 }
@@ -33,7 +78,7 @@ select {
 .button {
   border: 1px solid transparent;
   border-radius: var(--radius-control);
-  padding: var(--space-3) var(--space-5);
+  padding: var(--space-2) var(--space-4);
   font-size: var(--text-small);
   font-weight: var(--weight-semibold);
   min-height: var(--control-height);
@@ -85,7 +130,7 @@ select {
   border: 1px solid var(--color-warning-border);
   border-radius: var(--radius-control);
   padding: var(--space-4) var(--space-5);
-  font-size: 13px;
+  font-size: var(--text-compact);
   line-height: 1.6;
   margin-bottom: var(--space-5);
   color: var(--color-warning-text);
@@ -136,7 +181,7 @@ select {
 }
 
 .unit {
-  font-size: 24px;
+  font-size: var(--text-title);
   color: var(--color-text-secondary);
   margin-left: var(--space-3);
   font-weight: var(--weight-regular);
@@ -175,8 +220,8 @@ select {
   border: 1px solid var(--color-border-strong);
   background: var(--color-surface-hover);
   color: var(--color-text-secondary);
-  border-radius: var(--radius-small);
-  font-size: 19px;
+  border-radius: var(--radius-control);
+  font-size: var(--text-brand);
 }
 
 .target-controls span {
@@ -262,7 +307,7 @@ fieldset {
 }
 
 .workout-option strong {
-  font-size: 13px;
+  font-size: var(--text-compact);
   font-weight: var(--weight-medium);
   display: block;
 }
@@ -280,7 +325,7 @@ fieldset {
   height: 12px;
   flex-shrink: 0;
   border: 1px solid var(--color-border-strong);
-  border-radius: 50%;
+  border-radius: var(--radius-circle);
 }
 
 .workout-option:has(input:checked) .radio-mark {
@@ -292,16 +337,16 @@ fieldset {
 select,
 .watts-input {
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-small);
+  border-radius: var(--radius-control);
   background: var(--color-surface-raised);
   color: var(--color-text);
-  min-height: 36px;
+  min-height: var(--control-height);
 }
 
 select {
   padding: var(--space-2) var(--space-3);
   font-size: var(--text-small);
-  color-scheme: dark;
+  color-scheme: inherit;
 }
 
 .watts-input {
@@ -311,13 +356,14 @@ select {
 }
 
 .watts-input input {
+  min-height: 0;
   width: 70px;
   min-width: 0;
   background: none;
   color: inherit;
   border: 0;
   padding: var(--space-2) var(--space-3);
-  font-size: 13px;
+  font-size: var(--text-compact);
 }
 
 .watts-input span {
@@ -334,7 +380,7 @@ select {
   width: 1px;
   height: 1px;
   padding: 0;
-  margin: -1px;
+  margin: calc(-1 * var(--space-hairline));
   overflow: hidden;
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;

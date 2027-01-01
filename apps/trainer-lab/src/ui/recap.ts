@@ -4,6 +4,14 @@ import { rideOutcome } from "../ride-plan";
 import { formatTime } from "../workout";
 import { byId } from "./dom";
 
+// Cycling rule of thumb, assuming about 24% mechanical efficiency.
+// Only count measured work. Never fill gaps using a workout target.
+export function calorieEstimate(kj: number, measured: number | undefined, active: number): string {
+  if (!measured || !Number.isFinite(kj) || kj <= 0) return "";
+  const amount = kj < 1 ? "<1 kcal" : `≈ ${Math.round(kj)} kcal`;
+  return amount + (active - measured > 0.001 ? " (partial)" : "");
+}
+
 export function summaryCopy(
   record: Pick<
     RideRecord,
@@ -52,6 +60,10 @@ export function mountRecap(): (record: RideRecord | undefined) => void {
       ["Peak power", peakPower === null ? null : `${Math.round(peakPower)} W`],
       ["Avg cadence", cadenceMean === null ? null : `${Math.round(cadenceMean)} rpm`],
       ["Work", `${record.workKj.toFixed(1)} kJ`],
+      [
+        record.simulator ? "Demo estimate" : "Estimated energy",
+        calorieEstimate(record.workKj, record.measuredSeconds, record.seconds),
+      ],
     ];
     for (const [name, value] of values) {
       if (!value) continue;

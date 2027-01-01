@@ -2,7 +2,10 @@ import type { Ride } from "../ride";
 import { savedFtp, saveFtp } from "../services";
 import { byId, text } from "./dom";
 
-type Rider = Pick<Ride, "status" | "simulator" | "intensity" | "ergGuidance"> & {
+type Rider = Pick<
+  Ride,
+  "status" | "simulator" | "intensity" | "ergGuidance" | "target" | "plannedTarget" | "controlMode"
+> & {
   telemetry: { heartRateBpm?: number } | null;
 };
 interface RiderSettings {
@@ -72,7 +75,13 @@ export function mountRiderSettings(base: HTMLInputElement): RiderSettings {
           ? "Heart rate reminder · at or above " + String(limit) + " bpm. Check your effort."
           : "",
       );
-      const cue = ride?.ergGuidance ?? "";
+      const acknowledged =
+        ride?.status === "riding" &&
+        ride.controlMode === "erg" &&
+        ride.target !== ride.plannedTarget
+          ? `Trainer set to ${ride.target} W`
+          : "";
+      const cue = [acknowledged, ride?.ergGuidance].filter(Boolean).join(" · ");
       byId("erg-guidance").hidden = !cue;
       text("erg-guidance", cue);
     },

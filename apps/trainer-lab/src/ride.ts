@@ -12,6 +12,7 @@ import {
   type RideControlMode,
   type RideOptions,
 } from "./ride-control";
+import { extendWithSpin } from "./ride-plan";
 import { ErgTransition } from "./erg-transition";
 import { findRoute } from "./routes";
 import { currentStep, trainerWatts, type Workout } from "./workout";
@@ -162,6 +163,10 @@ export class Ride {
       Math.ceil((AUTO_PAUSE_DELAY_MS - (this.now() - this.#lowCadenceSince)) / 1000),
     );
   }
+  get measuredSeconds(): number {
+    return this.#measuredSeconds;
+  }
+
   get averagePower(): number | null {
     return this.#measuredSeconds > 0
       ? Math.round((this.workKj * 1000) / this.#measuredSeconds)
@@ -379,6 +384,14 @@ export class Ride {
   }
 
   extendInterval(seconds = 60): void {
+    this.#extend(seconds, false);
+  }
+
+  extendRide(): void {
+    this.#extend(300, true);
+  }
+
+  #extend(seconds: number, addBlock: boolean): void {
     if (!this.workout) return;
     if (
       this.workout.seconds === null ||
@@ -398,13 +411,16 @@ export class Ride {
       return;
     }
     const index = currentStep(this.workout, this.workoutElapsed).index;
-    this.workout = {
-      ...this.workout,
-      seconds: this.workout.seconds + seconds,
-      steps: this.workout.steps.map((step, i) =>
-        i === index ? { ...step, seconds: step.seconds + seconds } : step,
-      ),
-    };
+    const steps = addBlock
+      ? extendWithSpin(this.workout, index, seconds)
+      : this.workout.steps.map((step, i) =>
+          i === index ? { ...step, seconds: step.seconds + seconds } : step,
+        );
+    if (steps.length > WORKOUT_LIMITS.steps) {
+      this.error = "This workout already has the maximum number of intervals.";
+      return;
+    }
+    this.workout = { ...this.workout, seconds: this.workout.seconds + seconds, steps };
   }
 
   async #autoPause(reason: string): Promise<void> {

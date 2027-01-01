@@ -5,6 +5,7 @@ import { byId } from "./dom";
 
 interface SpiceControls {
   apply(workout: Workout, mode: WorkoutMode, control: RideControlMode): Workout;
+  plan(mode: WorkoutMode, level: SpiceLevel | "classic"): void;
   restore(workout: Workout): void;
   update(
     workout: Workout,
@@ -43,6 +44,11 @@ export function mountWorkoutSpice(
       return control === "erg" && mode !== "free" && level
         ? spiceWorkout(workout, mode, variations.get(mode) ?? 1, level)
         : workout;
+    },
+    plan(mode, level) {
+      variations.delete(mode);
+      if (level === "classic") levels.delete(mode);
+      else levels.set(mode, level);
     },
     restore(workout): void {
       if (!workout.spice) return;

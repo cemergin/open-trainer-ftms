@@ -131,7 +131,7 @@ it("animates scenery without moving the pack and suspends animation on Dashboard
   );
   ride.elapsed = 12;
   update(ride);
-  expect(element("race-event")).toMatchObject({ textContent: "DIAMOND +50" });
+  expect(element("race-event")).toMatchObject({ textContent: "STEADY +125" });
   ride.status = "finished";
   update(ride);
   expect(pending.size).toBe(0);

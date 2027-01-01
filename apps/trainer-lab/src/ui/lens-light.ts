@@ -4,7 +4,7 @@ import { sceneWidth, cameraDepth, unitsPerMetre } from "./scene-scale";
 
 // Shallow depth without blurring the pixel grid. Cool the edges, lift the
 // distant road and let the key light skim the pavement below the skyline.
-// Applied before the rider layer to leave the kit and pickups in focus.
+// Applied before the rider layer to leave the kit in focus.
 export function roadLight(ctx: CanvasRenderingContext2D, view: View): void {
   const night = view.track.surface === "night";
   const wash = ctx.createLinearGradient(0, 97, 0, 216);

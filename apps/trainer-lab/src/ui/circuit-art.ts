@@ -11,7 +11,7 @@ import { railBird } from "./course-birds";
 import { atmospheric } from "./aerial-perspective";
 import { balustrade, portal, gateShadow, gateDistance } from "./track-architecture";
 import { waterfront } from "./waterfront";
-import { circuitMeters, racingLine, pickupSpacing, rivals } from "../arcade";
+import { circuitMeters, racingLine, rivals } from "../arcade";
 import { rivalKits, type RiderKit } from "../rider-kit";
 import { drawSkyline, lightPosition } from "./skyline";
 import { glimmer } from "./glimmer";
@@ -21,14 +21,7 @@ import { startAngle } from "./rider-geometry";
 import { riderHalo } from "./rider-halo";
 import { cyclist } from "./cyclist";
 import { roads, projection, drawRoad, roadside, type View, type Paint } from "./road";
-import {
-  cameraDepth,
-  crownHeight,
-  riderScale,
-  skyMargin,
-  skyWidth,
-  sceneWidth as W,
-} from "./scene-scale";
+import { cameraDepth, riderScale, skyMargin, skyWidth, sceneWidth as W } from "./scene-scale";
 const resolution = 4;
 const H = 216,
   horizon = 97;
@@ -55,7 +48,6 @@ export interface Frame {
   kit: RiderKit;
   pedalReach?: number;
   boost: boolean;
-  pickupAge?: number;
   effort?: StreetEffort;
 }
 
@@ -191,48 +183,15 @@ export function createScene(
     glimmer(sky, time, city);
     cameo(sky, city, time);
   }
-  function gems(frame: Frame, { project }: View): void {
-    const next = Math.floor(frame.meters / pickupSpacing) + 1;
-    for (let offset = 3; offset >= 0; offset--) {
-      const i = next + offset;
-
-      const ahead = i * pickupSpacing - frame.meters;
-      const [x, y, s] = project(ahead, racingLine(i * pickupSpacing));
-      if ((i * pickupSpacing) % circuitMeters === 0) {
-        for (let row = 0; row < 2; row++) {
-          const [cx, cy, scale] = project(ahead - row * 0.72, 0);
-          const [, near] = project(ahead - (row + 1) * 0.72, 0);
-          const tile = (scale * 182) / cameraDepth / 12;
-          for (let j = -12; j < 12; j++)
-            rect(cx + j * tile, cy, tile, near - cy, (j + row) % 2 ? light : ink);
-        }
-      }
-      const t = frame.still ? 0 : frame.elapsed * 3 + i;
-      // Lift the final diamond clear of the moving helmet. The road
-      // shadow stays on the actual pickup point as the icon rises.
-      const approach = Math.max(0, 1 - ahead / 18);
-      const lift = approach * approach * (3 - 2 * approach);
-      const height = y - (9 + Math.sin(t) + (crownHeight + 6) * lift) * s;
-      const width = 0.76 + Math.cos(t * 1.6) * 0.24;
-      if (lift > 0) {
-        for (const side of [-1, 1]) {
-          const offset = side * s * 15;
-          rect(x + offset - 2 * s, y - 2 * s, 4 * s, s, "#ffcd6180");
-          rect(x + offset - s, y - 3 * s, 2 * s, s, light);
-        }
-      }
-      rect(x - 5 * s, y, 10 * s, s, "#10132a88");
-      for (let j = -6; j <= 6; j++) {
-        const w = (7 - Math.abs(j)) * s * width;
-        rect(x - w, height + j * s, 2 * w, s, "#b23554");
-        rect(x - w * 0.82, height + (j - 0.5) * s, 1.64 * w, s, j < 0 ? "#ffe885" : "#ff9e35");
-        rect(x - w * 0.8, height + (j - 0.5) * s, w * 0.8, s, j < 0 ? light : "#ffde4e");
-      }
-      rect(x - 2 * s, height - 3 * s, s, 4 * s, "white");
-      if (Math.cos(t) > 0.8) {
-        rect(x + 2 * s, height - 5 * s, s, 5 * s, light);
-        rect(x, height - 3 * s, 5 * s, s, light);
-      }
+  function lapLine(frame: Frame, { project }: View): void {
+    const ahead = circuitMeters - (frame.meters % circuitMeters);
+    if (ahead > 160) return;
+    for (let row = 0; row < 2; row++) {
+      const [cx, cy, scale] = project(ahead - row * 0.72, 0);
+      const [, near] = project(ahead - (row + 1) * 0.72, 0);
+      const tile = (scale * 182) / cameraDepth / 12;
+      for (let j = -12; j < 12; j++)
+        rect(cx + j * tile, cy, tile, near - cy, (j + row) % 2 ? light : ink);
     }
   }
 
@@ -273,7 +232,7 @@ export function createScene(
       lastBib = frame.kit.number;
       kits = rivalKits(lastBib);
     }
-    gems(frame, view);
+    lapLine(frame, view);
     for (const { ahead, i, lane } of racePack(frame.rivalSeconds ?? frame.elapsed, frame.meters)) {
       const kit = kits[i];
       if (!kit) continue;
@@ -289,7 +248,7 @@ export function createScene(
       );
     }
     const lane = racingLine(frame.meters);
-    const [x, y, s] = view.project(0, lane);
+    const [x, y] = view.project(0, lane);
     if (frame.boost && !frame.still) sprintLines(rect, x, y, frame.meters, frame.speedKph ?? 0);
     racer(
       view,
@@ -301,23 +260,6 @@ export function createScene(
       frame.still ? 0 : (frame.speedKph ?? 0),
       frame.still ? 0 : (frame.ambient ?? frame.elapsed),
     );
-    if (
-      frame.pickupAge !== undefined &&
-      !frame.still &&
-      frame.pickupAge >= 0 &&
-      frame.pickupAge < 0.55
-    ) {
-      const t = frame.pickupAge / 0.55;
-      for (let k = 0; k < 12; k++) {
-        const a = (k * Math.PI) / 6;
-        const r = s * (6 + t * 10);
-        const px = x + s * 4 + Math.cos(a) * r;
-        const py = y - (crownHeight + 9 + t * 10) * s + Math.sin(a) * r;
-        const length = 4 * (1 - t);
-        rect(px - length, py, length * 2, 1, "#ffee80");
-        rect(px, py - length, 1, length * 2, light);
-      }
-    }
   }
   let cinema: ReturnType<typeof createNevsehir> | undefined;
   return (frame) => {

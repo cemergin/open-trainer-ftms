@@ -42,8 +42,8 @@ const rubric = {
   Detail: "Recognize the kit, wheels, landmark and road surface independently.",
   Beauty: "Look for depth, balanced light, a clear horizon and a strong focal point.",
   Style: "Check the lighting, material colors and cycling silhouette.",
-  Taste: "Make sure scenery leaves room for the rider, diamonds and race information.",
-  Animation: "Watch pedal arcs, road flow, spoke motion, passing riders and the pickup burst.",
+  Taste: "Make sure scenery leaves room for the rider and race information.",
+  Animation: "Watch pedal arcs, road flow, spoke motion, and passing riders.",
 };
 
 function frame(t = 0, distance = 0): Frame {
@@ -62,7 +62,6 @@ function frame(t = 0, distance = 0): Frame {
     kit,
     boost: moment.selectedIndex === 2,
     hard: moment.selectedIndex === 10,
-    pickupAge: m >= 40 && start === 39 ? (m - 40) / 7 : -1,
   };
 }
 
@@ -254,9 +253,9 @@ function roadsideDetails(): void {
     ["nazar", "Nazar tree", "Pack start"],
     ["pottery", "Avanos pottery", "Under the arch"],
     ["tea", "Çay cart", "Corner exit"],
-    ["fruit", "Apricot wagon", "Diamond"],
+    ["fruit", "Apricot wagon", "Road"],
     ["lavender", "Wild lavender", "Slipstream"],
-    ["spires", "Fairy chimneys", "Diamond"],
+    ["spires", "Fairy chimneys", "Road"],
     ["olive", "Olive grove", "Roadside shadows"],
     ["fans", "Cheering section", "Cheering section"],
   ] as const;

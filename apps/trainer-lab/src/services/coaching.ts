@@ -7,6 +7,8 @@ export class RideCoach {
   #last = "";
   #ride = "";
   #step = -1;
+  #intensity = 100;
+  #finished = false;
   async enable(sound: boolean, speech = false): Promise<void> {
     const startSpeech = speech && !this.#speech;
     this.#sound = this.#speech = false;
@@ -35,7 +37,21 @@ export class RideCoach {
       throw error;
     }
   }
+  lap(): void {
+    this.#tone(1100);
+  }
   update(ride: Ride | undefined): void {
+    if (
+      !this.#finished &&
+      ride?.status === "finished" &&
+      ride.startedAt === this.#ride &&
+      ride.workout !== undefined &&
+      ride.workout.seconds !== null &&
+      ride.workoutElapsed >= ride.workout.seconds
+    ) {
+      this.#finished = true;
+      this.#tone(1320);
+    }
     if ((!this.#sound && !this.#speech) || !ride?.workout || ride.status !== "riding") {
       this.stop();
       return;
@@ -43,19 +59,28 @@ export class RideCoach {
     if (ride.busy) return;
     const stage = currentStep(ride.workout, ride.workoutElapsed);
     if (this.#ride !== ride.startedAt) {
+      this.#finished = false;
       this.#ride = ride.startedAt;
       this.#step = -1;
       this.#last = "";
     }
-    if (stage.index !== this.#step) {
+    // Planned power includes intensity and trainer limits. The acknowledged
+    // setpoint can lag it while ERG eases in or holds for missing cadence.
+    const changedStep = stage.index !== this.#step;
+    const changedIntensity = ride.controlMode === "erg" && ride.intensity !== this.#intensity;
+    this.#intensity = ride.intensity;
+    if (changedStep || changedIntensity) {
       this.#step = stage.index;
-      this.#tone(880);
+      if (changedStep) this.#tone(880);
       if (this.#speech && typeof speechSynthesis !== "undefined") {
         speechSynthesis.cancel();
-        const target = ride.controlMode === "erg" ? ` ${Math.round(ride.target)} watts.` : "";
-        const cadence = stage.step.cadenceRpm ? ` Aim for ${stage.step.cadenceRpm} RPM.` : "";
+        const target = ride.controlMode === "erg" ? ` ${ride.plannedTarget} watts.` : "";
+        const cadence =
+          changedStep && stage.step.cadenceRpm ? ` Aim for ${stage.step.cadenceRpm} RPM.` : "";
         speechSynthesis.speak(
-          new SpeechSynthesisUtterance(`${stage.step.name}.${target}${cadence}`),
+          new SpeechSynthesisUtterance(
+            `${changedStep ? stage.step.name : "New target"}.${target}${cadence}`,
+          ),
         );
       }
     }

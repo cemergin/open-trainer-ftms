@@ -27,7 +27,7 @@
             <select id="location" aria-label="Test city"></select
             ><select id="moment" aria-label="Test moment">
               <option>Pack start</option>
-              <option>Diamond</option>
+              <option>Road</option>
               <option>Slipstream</option>
               <option>Lap line</option>
               <option>Under the arch</option>
@@ -40,21 +40,21 @@
             ><button id="play" class="button primary">Play 5 seconds</button>
           </div>
         </div>
-        <aside>
+        <aside class="panel">
           <p class="eyebrow">MEASUREMENTS</p>
           <p id="resolution"></p>
           <p id="contrast"></p>
           <p id="geometry"></p>
           <p id="motion"></p>
           <p id="cost" role="status">Run playback to measure frame timing.</p>
-          <button id="loop" class="button">Run 4 scenes · 20 s</button>
+          <button id="loop" class="button subtle">Run 4 scenes · 20 s</button>
         </aside>
       </section>
       <label class="inspect-rider"
         ><input type="checkbox" id="enlarge" /> Enlarge pedal poses</label
       >
       <div id="poses" aria-label="Pedal positions"></div>
-      <form id="score">
+      <form id="score" class="panel">
         <h2>Art direction</h2>
         <p>
           Rate each criterion from 1 (fails) through 3 (usable) to 5 (excellent). Rework the lowest

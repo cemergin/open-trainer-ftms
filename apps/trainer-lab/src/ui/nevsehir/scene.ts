@@ -1,47 +1,14 @@
 import { verge } from "./market";
-import { pickupSpacing, racingLine, rivals } from "../../arcade";
+import { racingLine, rivals } from "../../arcade";
 import { rivalKits } from "../../rider-kit";
 import type { Frame } from "../circuit-art";
 import { racePack } from "../race-pack";
 import { startAngle } from "../rider-geometry";
 import { courseArt, type Art } from "./assets";
 import { cyclist, uniform } from "./rider";
-import { sky, pavement, valleyView, type ValleyView } from "./valley";
+import { sky, pavement, valleyView } from "./valley";
 
 type Ctx = CanvasRenderingContext2D;
-function diamonds(ctx: Ctx, view: ValleyView, frame: Frame): void {
-  const next = Math.floor(frame.meters / pickupSpacing) + 1;
-  for (let i = next + 2; i >= next; i--) {
-    const at = i * pickupSpacing;
-    const ahead = at - frame.meters;
-    const { x, y, scale } = view.project(ahead, racingLine(at));
-    const lift = Math.max(0, 1 - ahead / 32);
-    const t = frame.still ? 0 : frame.elapsed;
-    ctx.save();
-    // Ease the approaching gem above the player’s helmet before collection.
-    const altitude = (34 + Math.sin(4 * t) * 2) * scale + 109 * lift * (2 - lift);
-    ctx.translate(x, y - altitude);
-    ctx.scale(scale * (0.86 + 0.14 * Math.cos(t * 5)), scale);
-    ctx.rotate(Math.PI / 4);
-    ctx.fillStyle = "#fff7ab";
-    ctx.fillRect(-9, -9, 18, 18);
-    ctx.fillStyle = "#ffae3c";
-    ctx.fillRect(-6, -6, 13, 13);
-    ctx.fillStyle = "#fff3d0";
-    ctx.fillRect(-5, -5, 5, 5);
-    ctx.restore();
-  }
-  const age = frame.pickupAge ?? -1;
-  if (frame.still || age < 0 || age > 0.55) return;
-  const { x, y } = view.project(0, racingLine(frame.meters));
-  ctx.fillStyle = "#ffef91";
-  for (let i = 0; i < 14; i++) {
-    const a = (i * Math.PI) / 7,
-      r = 12 + age * 70;
-    ctx.fillRect(x + r * Math.cos(a), y - 141 + r * Math.sin(a), 2 - age * 3, 2 - age * 3);
-  }
-}
-
 function renderer(ctx: Ctx, art: Art): (frame: Frame) => void {
   let key = "";
   let pack: ReturnType<typeof rivalKits> = [];
@@ -60,7 +27,7 @@ function renderer(ctx: Ctx, art: Art): (frame: Frame) => void {
     sky(ctx, view, art.valley, art.roadside, t);
     pavement(ctx, view, art.road);
     verge(ctx, view, art, frame, t);
-    diamonds(ctx, view, frame);
+
     for (const { i, ahead, lane } of racePack(frame.rivalSeconds ?? frame.elapsed, frame.meters)) {
       const kit = pack[i],
         sprite = kits[i + 1];

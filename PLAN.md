@@ -1,5 +1,34 @@
 # Open Trainer: desktop riding plan
 
+## Current priorities · January 2027
+
+This release focuses on the path from choosing a ride to saving it. The changes preserve the trainer command path, power limits and cadence protection.
+
+### 1. Ride improvements and regression checks
+
+| Priority | Change                                                                                                   | Acceptance check                                                                                                                                    |
+| -------- | -------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| P0       | Remove diamonds, their score and the 40 m movement cap in both renderers. Keep lap markings and streaks. | At 131 W and 86 rpm, pass 120, 200 and 240 m continuously. Pause and restore should preserve progress.                                              |
+| P0       | Use planned ERG watts for interval speech, intensity changes and the target label.                       | With 86 W acknowledged and 131 W planned, announce 131 W. Never narrate each intermediate trainer step. Keep measured watts separate.               |
+| P1       | Add five minutes on demand while riding or paused.                                                       | Two presses add ten minutes. Preserve the current effort, cooldown, elapsed time and checkpoint. Hide in Free ride.                                 |
+| P1       | Add a peripheral power cue and visual countdown.                                                         | Blue below, green in range, red above. Neutral when settling, paused, without power or outside ERG. Show 3, 2, 1 with the optional countdown tones. |
+| P1       | Label each workout's purpose. Show estimated kcal in Menu and the recap.                                 | Use measured work only. Flag partial coverage and demo data. No required profile.                                                                   |
+
+### 2. Validation
+
+- **Desktop** — The test suite covers workout discovery, weekly planning and JSON validation, pause, extension, recovery, exports and control failures. Four pages share the same UI foundation. The public address is [opentrainer.me](https://opentrainer.me/) with HTTPS enforced.
+- **Rendering** — Short desktop Chromium traces compared fresh simulator sessions with restored checkpoints containing 3,600 synthetic samples. Median frame spacing was about 33 ms in both cities. The 95th percentile was about 33 ms in Tokyo and 50 ms in Nevşehir for both history sizes. Each run included a checkpoint write. These short traces do not establish sustained performance on a physical trainer.
+- **Physical ride pending** — Compare spoken, planned, acknowledged and measured power through an interval, pause, resume and intensity edits. Verify cadence holds, disconnects, stop and heart monitor pairing on the KICKR CORE.
+- **Rider feedback pending** — Compare five-point intensity adjustments with smaller steps. Test the optional lap and finish sounds in a real session.
+
+### 3. Discovery and planning
+
+1. **Find a ride** supports goals, shape and name search, durations, effort previews and saved workouts. Setup remains directly usable. Later, test recent rides and an optional guided first ride.
+2. **Training week** is a Monday–Sunday template with editable rides, rest days, goal-based suggestions and a separate JSON export. Import creates a draft. Preview loads a preset without starting the trainer. Add completion and perceived effort review before suggesting progressions or longer plans.
+3. **Personalization.** Evaluate baseline calibration from warm-ups and sustainable effort. Show proposed changes for rider approval, keep manual overrides and avoid automatic escalation on missing data. Keep profiles optional.
+4. **New worlds and sound.** Prototype a festival route with distinct stages and original music, then a French cycling tour with climbs, villages and a Paris finish. Separate music, ambience, coaching and effect levels. Keep scenery independent of resistance.
+5. **Devices.** Explore opt-in Oura sync and redundant workout detection, then physical intensity controls and compatible fans.
+
 ## Outcome and scope
 
 A free desktop app for the rider's Wahoo KICKR CORE and other ERG-capable Bluetooth FTMS trainers: connect, choose a workout, ride with clear power guidance, pause/end, and keep the activity data. The goal covers the core indoor workout flow; it does not claim full Zwift feature parity. Physical pairing and resistance response remain to be checked with the rider.
@@ -8,7 +37,7 @@ Desktop is the current priority. Mobile-specific polish and phone trainer testin
 
 ## Implemented experience
 
-- Eight workouts include seven timed profiles and an open-ended Free ride. City sprints alternates short efforts with easier bends. Rolling hills and Mountain climb use ERG power. Terrain mode follows a separate grade profile.
+- Eight workouts include seven timed profiles and an open-ended Free ride. City surges alternates short efforts with easier bends. Rolling hills and Mountain climb use ERG power. Terrain mode follows a separate grade profile.
 - Auto uses the last fully ridden physical ERG session for that preset. It remembers a reduced intensity and caps the suggestion at the preset default. Riders can set their own reference watts.
 - Large power, cadence, speed, and time readouts; a below/on/above-target gauge with text; interval profile, countdown, and next-step guidance. Live movement and on-target animation respect reduced motion.
 - Explicit control acquisition, acknowledged targets, Pause/Resume and End ride. Late commands cannot restart an ended ride. Disconnect/control loss interrupts the session; stale data, sleep, and sustained low cadence trigger a pause.
@@ -22,8 +51,7 @@ Desktop is the current priority. Mobile-specific polish and phone trainer testin
 2. Completed parallel work on lifecycle/recovery, app storage/UI, and diagnostic controls. Large production changes receive independent review.
 3. The combined app and library suites run under the strict hardening gates: formatting, typed lint, coverage, release checks, types, build, and packed-package verification.
 4. Desktop browser verification covered workout selection, start/adjust/pause/resume/end, feedback, history, and reload recovery. A fresh-page recovery stayed paused, then resumed with the recorded data preserved. All ride controls fit at 1366 × 768. Trainer Lab's 80 W simulator sequence, 95 W adjustment, and Stop completed with a clean console.
-5. Final read-only Codeflow assessment against clean baseline `a0bcf55e7109703a4357d36504dc96faff98a73a` found no material cleanup candidates. Missing analyzer inputs are recorded privately as unavailable. GitHub Pages is published over HTTPS; the hosted ride app and Lab load correctly and the simulator flow works. See [GITHUB_PAGES.md](./GITHUB_PAGES.md).
-6. Use the local URL printed by the development server. A physical KICKR CORE session remains the final compatibility/response check.
+5. Test in a separate preview when a rider is using a local build. A physical KICKR CORE session remains the final compatibility check.
 
 ## Architecture and design contracts
 
@@ -38,4 +66,4 @@ Trainer adapters and browser capabilities enter through `src/services/index.ts`;
 
 ## Hardened foundation
 
-PR #7 now supplies the hardened FTMS core, strict quality gates, and physical device qualification. PR #18 is rebased onto it; merge #7 first. Trainer Lab retains its full diagnostics and adds the reusable qualification panel, encoding selection, reset control, and source/build fingerprint. Library control-loss fixes and their release impact now belong to #7.
+The merged FTMS hardening work provides control ownership, qualification checks, encoding selection and build identification. See [hardware validation](./HARDWARE_VALIDATION.md) before reporting device compatibility.

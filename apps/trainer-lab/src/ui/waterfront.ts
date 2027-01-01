@@ -33,7 +33,7 @@ function ferry(p: Paint, x: number, y: number, tint: string): void {
 }
 
 // The waterfront pans faster than the skyline behind it.
-// Keep the centre clear for the sun, the pickup line and distant riders.
+// Keep the centre clear for the sun and distant riders.
 export function waterfront(p: Paint, track: View["track"], y: number, margin = 0): void {
   for (let i = -margin; i < 60 + margin; i++) {
     const x = i * 8;

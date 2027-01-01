@@ -1,5 +1,5 @@
 // The ride clock advances at 4 Hz. Interpolate one measured tick behind it,
-// never extrapolate distance, points or a pickup from a predicted speed.
+// never extrapolate distance or points from a predicted speed.
 export class FrameClock {
   private origin = 0;
   private target = 0;

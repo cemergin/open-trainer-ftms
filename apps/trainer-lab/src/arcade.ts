@@ -5,7 +5,6 @@ import type { RideSample } from "./ride";
 export const circuitMeters = 1000;
 export const rivals = [14, 16, 18, 20, 22];
 export const boostSeconds = 10;
-export const pickupSpacing = 40;
 const targetKph = 21.6;
 const cadenceTolerance = 5;
 
@@ -44,8 +43,6 @@ export class Circuit {
   #rhythmBonus = 0;
   #boost = 0;
   #speed: number | null = null;
-  #lastGate = 0;
-  #pickups = 0;
 
   update(
     samples: readonly RideSample[],
@@ -61,19 +58,14 @@ export class Circuit {
       const valid = delta > 0 && delta <= 5;
       if (erg) this.#advanceErg(sample, valid ? delta : 0);
       else this.#advanceFree(sample, valid ? delta : 0);
-      const gate = Math.floor(this.#meters / pickupSpacing);
-      if (valid && gate > this.#lastGate && pedaling(sample)) this.#pickups++;
-      this.#lastGate = gate;
     }
-    // Advance between samples using the same speed as replay. Keep the diamond
-    // visible until we have sampled the crossing cadence.
-    const nextGate = (this.#lastGate + 1) * pickupSpacing;
+    // Use the last measured speed between samples, without clipping at scenery.
     const trailingSeconds = Math.max(0, Math.min(1, (elapsed ?? this.#previous) - this.#previous));
     const pending = erg
       ? ((this.#speed ?? 0) / 3.6) * trailingSeconds
       : Math.max(0, distanceKm * 1000 - this.#previousMeters);
     const projected = erg ? pending : pending * (1 + this.#boost);
-    const meters = Math.min(nextGate - 0.001, this.#meters + projected);
+    const meters = this.#meters + projected;
     // Scale the pack to unboosted distance outside ERG. A slow climb and a
     // fast descent offer the same race for a rider keeping a steady rhythm.
     const rivalSeconds = erg
@@ -86,8 +78,7 @@ export class Circuit {
       gameSpeedKph: this.#speed,
       boostPercent: Math.round(this.#boost * 100),
       estimated: this.#estimated,
-      pickups: this.#pickups,
-      points: Math.floor(meters) + this.bonus + this.#pickups * 50,
+      points: Math.floor(meters) + this.bonus,
       streak: Math.floor(this.streak),
       best: Math.floor(this.best),
       lap: Math.floor(meters / circuitMeters) + 1,
@@ -166,7 +157,6 @@ export interface Race {
   meters: number;
   estimated: boolean;
   points: number;
-  pickups: number;
   streak: number;
   best: number;
   lap: number;

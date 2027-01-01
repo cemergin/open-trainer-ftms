@@ -12,7 +12,6 @@ import { byId } from "./dom";
 
 function bonus(previous: Race, current: Race): string {
   if (current.lap > previous.lap) return `LAP ${current.lap}`;
-  if (current.pickups > previous.pickups) return "DIAMOND +50";
   const rhythm = current.rhythmBonus > previous.rhythmBonus;
   if (Math.floor(current.streak / boostSeconds) > Math.floor(previous.streak / boostSeconds))
     return rhythm ? "STEADY +125" : "SLIPSTREAM +100";
@@ -30,9 +29,7 @@ function standings(ride: Ride | undefined, race: Race): void {
   speed.textContent = paused ? "ON HOLD" : `GAME ${race.gameSpeedKph?.toFixed(1) ?? "—"} km/h`;
   byId("race-score").textContent = `${String(race.points).padStart(5, "0")} PTS`;
   byId("lap-progress").style.width = `${(race.meters % circuitMeters) / 10}%`;
-  byId("circuit-tip").textContent = ride?.active
-    ? `◆ ${race.pickups} · Pedal to collect`
-    : "Pedal for diamonds · +50 each";
+  byId("circuit-tip").textContent = "Follow the lime ring";
 }
 
 function bonuses(ride: Ride | undefined, race: Race): void {
@@ -55,11 +52,14 @@ function bonuses(ride: Ride | undefined, race: Race): void {
 function result(ride: Ride | undefined, race: Race, elapsed: number): void {
   byId("race-result").textContent =
     ride?.status === "finished" && elapsed > 0
-      ? `P${position(race.rivalSeconds, race.meters)}/6 · ${race.points} pts · ${race.pickups} ${race.pickups === 1 ? "diamond" : "diamonds"} · ${(race.meters / 1000).toFixed(2)} km in game · ${formatTime(race.best)} best streak`
+      ? `P${position(race.rivalSeconds, race.meters)}/6 · ${race.points} pts · ${(race.meters / 1000).toFixed(2)} km in game · ${formatTime(race.best)} best streak`
       : "";
 }
 
-export function mountArcade(refresh: () => void): (ride: Ride | undefined) => void {
+export function mountArcade(
+  refresh: () => void,
+  onLap?: () => void,
+): (ride: Ride | undefined) => void {
   const draw = createScene(byId("street", HTMLCanvasElement));
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const event = byId("race-event");
@@ -77,7 +77,6 @@ export function mountArcade(refresh: () => void): (ride: Ride | undefined) => vo
   let circuit = new Circuit();
   let race = circuit.update([], 0);
   let until = 0;
-  let lastPickup = -1;
   let previousTime = 0;
   let lastSample = 0;
   const distanceClock = new FrameClock();
@@ -151,7 +150,6 @@ export function mountArcade(refresh: () => void): (ride: Ride | undefined) => vo
     display.phase = Math.sin(phase);
     display.hard = hardSection;
     display.boost = current?.status === "riding" && race.boostPercent > 0;
-    display.pickupAge = display.elapsed - lastPickup;
     draw(display);
     painted = true;
     if (running && view) animation = requestAnimationFrame(tick);
@@ -180,8 +178,8 @@ export function mountArcade(refresh: () => void): (ride: Ride | undefined) => vo
       ride?.controlMode,
       ride?.elapsed,
     );
+    if (!changed && view && ride?.status === "riding" && next.lap > race.lap) onLap?.();
     const notice = changed ? "" : bonus(race, next);
-    if (!changed && next.pickups > race.pickups) lastPickup = elapsed;
     race = next;
     const paused = ride?.status === "paused";
     if (notice) {
@@ -230,7 +228,6 @@ export function mountArcade(refresh: () => void): (ride: Ride | undefined) => vo
       event.textContent = "";
       until = 0;
       phase = startAngle;
-      lastPickup = -1;
       cornerSpeed = 0;
       distanceClock.settle(0);
       timeClock.settle(0);

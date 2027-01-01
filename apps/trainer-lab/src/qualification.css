@@ -8,26 +8,13 @@
   margin-bottom: var(--space-5);
 }
 .encoding-field select,
-.qualification-panel input:not([type="checkbox"]),
-.qualification-panel textarea {
-  min-height: 44px;
+.qualification-panel :is(input, textarea) {
   max-width: 100%;
   min-width: 0;
-  padding: var(--space-3);
-  color: var(--color-text);
-  background: var(--color-surface-inset);
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-control);
-  font: inherit;
 }
 .qualification-panel textarea {
   width: 100%;
   resize: vertical;
-}
-.qualification-panel :is(input, textarea):focus-visible,
-.encoding-field select:focus-visible {
-  outline: var(--focus-width) solid var(--color-accent);
-  outline-offset: var(--focus-offset);
 }
 .qualification-heading {
   display: flex;
@@ -46,7 +33,7 @@
 .qualification-heading::after {
   content: "+";
   color: var(--color-accent);
-  font-size: 24px;
+  font-size: var(--text-title);
 }
 .qualification-panel[open] > .qualification-heading::after {
   content: "−";

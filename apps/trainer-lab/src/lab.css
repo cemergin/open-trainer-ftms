@@ -1,60 +1,18 @@
-@import "./ui/tokens.css";
-@import "./ui/components.css";
+@import "./ui/system.css";
 :root {
   scroll-padding-top: 76px;
-  font-family: var(--font-body);
-  color: var(--color-text);
-  background: var(--color-background);
-  font-synthesis: none;
-  font-variant-numeric: tabular-nums;
 }
-
-* {
-  box-sizing: border-box;
-}
-
 body {
-  margin: 0;
   min-width: 320px;
 }
-
 h1,
 h2,
 p {
   margin: 0;
 }
-
-a {
-  color: inherit;
+.lab-shell .button {
+  min-height: var(--control-compact);
 }
-
-button {
-  cursor: pointer;
-  touch-action: manipulation;
-}
-
-button:disabled,
-input:disabled {
-  opacity: var(--opacity-disabled);
-  cursor: not-allowed;
-}
-
-[hidden] {
-  display: none !important;
-}
-
-button:focus-visible,
-a:focus-visible,
-input:focus-visible,
-summary:focus-visible,
-select:focus-visible,
-textarea:focus-visible,
-ol:focus-visible,
-pre:focus-visible {
-  outline: var(--focus-width) solid var(--color-accent);
-  outline-offset: var(--focus-offset);
-}
-
 .lab-shell {
   width: min(1280px, calc(100% - 64px));
   margin: auto;
@@ -83,9 +41,9 @@ pre:focus-visible {
 }
 
 h1 {
-  font-size: 36px;
+  font-size: var(--text-stat);
   font-stretch: 108%;
-  font-weight: 780;
+  font-weight: var(--weight-heavy);
   line-height: 1.1;
   letter-spacing: -1.5px;
   transform: skewX(-8deg);
@@ -96,7 +54,7 @@ h1 span {
 }
 
 h2 {
-  font-size: 21px;
+  font-size: var(--text-subtitle);
   font-weight: var(--weight-semibold);
   letter-spacing: -0.7px;
 }
@@ -117,26 +75,26 @@ h2 {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--space-3);
   position: sticky;
   top: 0;
   z-index: 3;
   background: var(--color-background);
-  padding: 10px 0;
+  padding: var(--space-2-5) 0;
 }
 .lab-toolbar nav {
   display: flex;
   overflow: auto;
-  padding: 6px;
-  gap: 4px;
+  padding: var(--space-1-5);
+  gap: var(--space-1);
 }
 .lab-toolbar a {
-  padding: 10px 12px;
+  padding: var(--space-2-5) var(--space-3);
   border-radius: var(--radius-control);
   text-decoration: none;
   color: var(--color-text-secondary);
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--text-compact);
+  font-weight: var(--weight-semibold);
 }
 .lab-toolbar a:hover,
 .lab-toolbar a:focus-visible {
@@ -149,8 +107,8 @@ h2 {
 .connection-card {
   display: flex;
   align-items: center;
-  gap: 16px;
-  padding-left: 6px;
+  gap: var(--space-4);
+  padding-left: var(--space-1-5);
 }
 .connection-card strong {
   display: block;
@@ -166,24 +124,16 @@ h2 {
   overflow-wrap: anywhere;
 }
 
-.panel {
-  min-width: 0;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-panel);
-  padding: var(--space-4);
-}
-
 .connect-panel {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: var(--space-4);
   flex-wrap: wrap;
 }
 .connect-panel .encoding-field {
   margin: 0;
-  gap: 6px;
+  gap: var(--space-1-5);
 }
 .connect-panel .demo-badge {
   max-width: 145px;
@@ -196,11 +146,6 @@ h2 {
   gap: var(--space-2);
 }
 
-.button {
-  padding: 10px 14px;
-  min-height: 40px;
-}
-
 .notice {
   margin-bottom: var(--space-3);
 }
@@ -208,7 +153,7 @@ h2 {
 .metrics {
   display: grid;
   grid-template-columns: repeat(8, minmax(0, 1fr));
-  gap: 1px;
+  gap: var(--space-hairline);
   background: var(--color-border);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-panel);
@@ -216,7 +161,7 @@ h2 {
 }
 .metric-card {
   min-width: 0;
-  padding: 14px;
+  padding: var(--space-3-5);
   background: var(--color-surface);
 }
 .metric-card[data-reading] {
@@ -292,10 +237,10 @@ h2 {
   left: 50%;
   top: 50%;
   transform: translate(-50%, -50%);
-  padding: 10px;
+  padding: var(--space-2-5);
   background: var(--color-surface-inset);
   color: var(--color-text-muted);
-  font: 12px var(--font-mono);
+  font: var(--text-small) var(--font-mono);
   text-align: center;
 }
 #chart-status.held {
@@ -307,13 +252,13 @@ h2 {
   text-align: center;
 }
 .command-link {
-  font-size: 13px;
+  font-size: var(--text-compact);
   color: var(--color-lilac);
   text-underline-offset: 4px;
 }
 #latest-command {
-  font: 12px/1.6 var(--font-mono);
-  margin: 10px 0 14px;
+  font: var(--text-small)/1.6 var(--font-mono);
+  margin: var(--space-2-5) 0 var(--space-3-5);
   color: var(--color-text-secondary);
 }
 .chart-panel canvas {
@@ -342,7 +287,7 @@ details {
 
 summary {
   cursor: pointer;
-  min-height: 40px;
+  min-height: var(--control-compact);
   padding: var(--space-3) 0;
   font-size: var(--text-small);
   color: var(--color-text-secondary);
@@ -417,7 +362,7 @@ summary {
 }
 
 .input-with-unit input {
-  min-height: 40px;
+  min-height: var(--control-compact);
   width: 100%;
   min-width: 0;
   padding: var(--space-3);
@@ -568,7 +513,7 @@ footer {
 }
 
 footer a {
-  min-height: 40px;
+  min-height: var(--control-compact);
   display: inline-flex;
   align-items: center;
   text-underline-offset: 4px;
@@ -580,17 +525,17 @@ footer > span {
 
 .calibration p,
 .lower-grid > article > p {
-  font-size: 13px;
+  font-size: var(--text-compact);
   color: var(--color-text-secondary);
   line-height: 1.6;
-  margin: 10px 0;
+  margin: var(--space-2-5) 0;
 }
 .calibration {
   padding-top: 0;
 }
 .sequence-controls .button {
   flex: auto;
-  padding-inline: 10px;
+  padding-inline: var(--space-2-5);
 }
 #decoded-status {
   height: auto;
@@ -605,6 +550,9 @@ footer > span {
   }
 }
 @media (max-width: 1000px) {
+  .lab-shell .button {
+    min-height: var(--control-compact);
+  }
   .lab-shell {
     width: calc(100% - 40px);
   }
@@ -623,6 +571,9 @@ footer > span {
 }
 
 @media (max-width: 600px) {
+  .lab-shell .button {
+    min-height: var(--control-compact);
+  }
   .lab-shell {
     width: calc(100% - 28px);
   }
