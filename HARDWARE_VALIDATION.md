@@ -12,9 +12,13 @@ Use `next` for prerelease software evaluation. Passing the simulator suite is ne
 - Stop immediately for unexpected braking, smells, noise, heat, or unstable mounting.
 - Never include serial numbers, Bluetooth addresses, account data, or personal workout data in evidence.
 
+## Rehearse the command sequence
+
+Open [Trainer Lab → Checks](https://opentrainer.me/lab.html#checks) and choose **Use simulator → Checks → Run checks**. The [illustrated walkthrough](https://opentrainer.me/guide.html#checks) explains the command results and the limits of a protocol acknowledgment. A simulator report cannot qualify a physical trainer.
+
 ## Acceptance run
 
-Follow the complete [physical trainer integration guide](./DEVICE_INTEGRATION_GUIDE.md). Trainer Lab presents the same 12 checks, retains draft notes locally, counts evidence from the current physical session, and exports a schema-shaped report only after every release requirement passes.
+Follow the complete [physical trainer integration guide](./DEVICE_INTEGRATION_GUIDE.md). [Trainer Lab → Device qualification](https://opentrainer.me/lab.html#qualification) presents the same 12 checks, retains draft notes locally, counts evidence from the current physical session, and exports a schema-shaped report only after every release requirement passes.
 
 The JSON template remains available for tooling and review, but contributors should normally export from Trainer Lab. Record exact package, source fingerprint, firmware, browser, browser version, and operating-system versions. Every check below must pass:
 

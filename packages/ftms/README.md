@@ -216,7 +216,8 @@ The library is capability-driven. Applications should check the object returned 
 
 The repository enforces type-aware lint, deterministic formatting, 95% statement/line/function and 80% branch coverage, strict TypeScript, NodeNext and bundler consumer compilation, `publint`, Are the Types Wrong, and an installed-tarball runtime smoke test before publishing.
 
-- [Repository and Trainer Lab](https://github.com/cemergin/open-trainer-ftms)
+- [Open Trainer](https://opentrainer.me/) · [Rider guide](https://opentrainer.me/guide.html) · [Trainer Lab command checks](https://opentrainer.me/lab.html#checks)
+- [Source repository](https://github.com/cemergin/open-trainer-ftms)
 - [Issue tracker](https://github.com/cemergin/open-trainer-ftms/issues)
 - [Security policy](https://github.com/cemergin/open-trainer-ftms/security/policy)
 - [Contributing guide](https://github.com/cemergin/open-trainer-ftms/blob/main/CONTRIBUTING.md)

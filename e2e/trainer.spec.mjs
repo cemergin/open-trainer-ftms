@@ -1,10 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 
-const site =
-  process.env.OPENTRAINER_DOMAIN === "opentrainer.me"
-    ? "https://opentrainer.me/"
-    : "https://cemergin.github.io/open-trainer-ftms/";
+const site = "https://opentrainer.me/";
 test.beforeEach(async ({ page }) => {
   page.on("pageerror", (error) => {
     throw error;
@@ -218,6 +215,7 @@ test("sharing uses the public card and a fixed invite with a clipboard fallback"
 }) => {
   const card = site + "share/preview.png";
   await page.goto("./?v=private");
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", site);
   await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", card);
   await expect(page.getByRole("link", { name: "Share Open Trainer ↗" })).toHaveAttribute(
     "href",
@@ -234,6 +232,7 @@ test("sharing uses the public card and a fixed invite with a clipboard fallback"
     });
   });
   await page.goto("guide.html?private=true#share");
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", site + "guide.html");
   await expect(page.locator('meta[name="twitter:image"]')).toHaveAttribute("content", card);
   const invite = page.getByRole("textbox", { name: "Invitation" });
   const copy = page.getByRole("button", { name: "Copy invite" });

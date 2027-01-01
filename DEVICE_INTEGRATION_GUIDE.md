@@ -4,15 +4,15 @@ This is the repeatable acceptance procedure for a new FTMS trainer, firmware rev
 
 The authoritative protocol target is the Bluetooth SIG [Fitness Machine Service 1.0.1](https://www.bluetooth.com/specifications/specs/fitness-machine-service-1-0-1/). Browser device discovery must run in a secure context and directly from a user gesture, as described by [Chrome's Web Bluetooth documentation](https://developer.chrome.com/docs/capabilities/bluetooth).
 
-## Tonight: shortest safe path
+## First connection
 
 - [ ] Update the trainer firmware, then unplug the trainer for 30 seconds.
 - [ ] Secure the bicycle; keep trainer power within reach; do the first control command with nobody riding.
 - [ ] Close the vendor app, Zwift, and every other app or head unit that might control the trainer.
 - [ ] Use current Chrome or Edge on a laptop with Bluetooth enabled.
-- [ ] Run `npm ci`, then `npm run dev`, and open `http://127.0.0.1:4173`.
+- [ ] Open [Trainer Lab on opentrainer.me](https://opentrainer.me/lab.html). To test a local change, run `npm ci --ignore-scripts` and `npm run dev`, then open [the local Lab](http://127.0.0.1:4173/lab.html).
 - [ ] Leave resistance encoding on **FTMS 1.0.1 · modern SINT16** for a current KICKR CORE.
-- [ ] Fill manufacturer, exact model, firmware, operating system, and browser fields in **Device qualification**.
+- [ ] Fill manufacturer, exact model, firmware, operating system, and browser fields in [Device qualification](https://opentrainer.me/lab.html#qualification).
 - [ ] Acknowledge the safety setup, choose **Connect trainer**, and work through all 12 guided checks.
 - [ ] Put requested/observed values in every observation field; a checkbox without evidence cannot pass the release gate.
 - [ ] Export the passing report and also download the session log if anything was surprising.

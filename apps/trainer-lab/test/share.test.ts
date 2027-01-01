@@ -6,7 +6,7 @@ import { byId } from "../src/ui/dom";
 
 it("shares only the canonical link, respects cancellation and offers copying after failure", async () => {
   document.documentElement.innerHTML = readFileSync("index.html", "utf8");
-  const url = "https://cemergin.github.io/open-trainer-ftms/";
+  const url = "https://opentrainer.me/";
   const share = vi
     .fn()
     .mockResolvedValueOnce(undefined)

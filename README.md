@@ -4,7 +4,7 @@
 
 Ride indoor workouts on your own smart trainer, race through 20 cities, and keep your history in your browser. Open Trainer is free and open source. No account, subscription or install required.
 
-**[Try a ride](https://opentrainer.me/)** · **[Illustrated rider guide](https://opentrainer.me/guide.html)** · [PDF manual](https://opentrainer.me/guide/rider-guide.pdf) · [Share with a friend](https://opentrainer.me/guide.html#share) · [Trainer Lab](https://opentrainer.me/lab.html) · [FTMS library](./packages/ftms/README.md)
+**[Ride at opentrainer.me](https://opentrainer.me/)** · **[Illustrated rider guide](https://opentrainer.me/guide.html)** · [PDF manual](https://opentrainer.me/guide/rider-guide.pdf) · [Share with a friend](https://opentrainer.me/guide.html#share) · [Trainer Lab](https://opentrainer.me/lab.html) · [FTMS library](./packages/ftms/README.md)
 
 [![A simulated Tokyo ride with live power, cadence, heart rate and the next interval](./apps/trainer-lab/public/guide/arcade.png)](https://opentrainer.me/?city=Tokyo)
 
@@ -111,7 +111,7 @@ Rides and recovery data stay in this browser through the app's storage service. 
 - **Activity exports:** download CSV or FIT. FIT uses the [official Garmin JavaScript SDK](https://github.com/garmin/fit-javascript-sdk), includes measurements and lap/session/activity summaries, and uses active ride time; pause wall time is not reconstructed. Direct uploads to activity services and FIT workout exchange are not included.
 - **Backups:** **Export ride backup** saves versioned JSON with the recovery checkpoint. **Merge ride backup** validates the complete file before writing, preserves longer local records and an existing checkpoint, and reports failures without replacing saved data. Imports allow up to **20 MB and 100 rides**, subject to browser storage limits. Workout favorites are separate; export them from the studio.
 
-Clearing browser data removes local records. Download backups to keep them or move them to another browser.
+**Moving to [opentrainer.me](https://opentrainer.me/)?** Open **Past rides → Manage local ride data → Merge ride backup** and select your exported JSON file. Pair the trainer again and import saved workouts separately in Workout studio. Clearing site data removes local records, so keep a backup.
 
 ## Arcade visual review
 

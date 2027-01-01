@@ -60,7 +60,7 @@ jobs:
         if: matrix.node-version == 22
         run: npx --no-install playwright install --with-deps --only-shell chromium
 
-      - name: Exercise production site under the Pages subpath
+      - name: Exercise production site at the configured Pages path
         if: matrix.node-version == 22
         run: |
           echo "$GITHUB_SHA" > apps/trainer-lab/dist/revision.txt

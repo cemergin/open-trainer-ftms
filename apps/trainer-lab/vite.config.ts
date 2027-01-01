@@ -19,20 +19,6 @@ const runtimeFingerprint = computeRuntimeFingerprint(workspaceRoot);
 
 export default defineConfig({
   base: "./",
-  plugins:
-    process.env.OPENTRAINER_DOMAIN === "opentrainer.me"
-      ? [
-          {
-            name: "open-trainer-public-links",
-            transformIndexHtml(html) {
-              return html.replaceAll(
-                "https://cemergin.github.io/open-trainer-ftms/",
-                "https://opentrainer.me/",
-              );
-            },
-          },
-        ]
-      : [],
   build: {
     rolldownOptions: { input: ["index.html", "lab.html", "visual-review.html", "guide.html"] },
   },
