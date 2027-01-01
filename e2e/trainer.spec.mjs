@@ -249,10 +249,15 @@ test("the main Share button opens a public link fallback and leaves the workout 
     Object.defineProperty(navigator, "clipboard", { value: undefined });
   });
   await page.goto("./?city=London&private=test");
+  const share = page.getByRole("button", { name: "Share Open Trainer" });
+  await page.locator("#lab-link").focus();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: "Toggle fullscreen" })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(share).toBeFocused();
   await page.locator("#connect-simulator").click();
   await page.locator("#start").click();
   await expect(page.locator("#ride-state")).toHaveText("● RIDING");
-  const share = page.getByRole("button", { name: "Share Open Trainer" });
   await share.click();
   const modal = page.getByRole("dialog", { name: "Share Open Trainer" });
   await expect(modal).toBeVisible();
