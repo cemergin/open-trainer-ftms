@@ -6,7 +6,7 @@ import { racingLine } from "../src/arcade";
 import { cities } from "../src/ui/circuit-map";
 import { caster, castShadow, riderShade, sunlight } from "../src/ui/course-light";
 import { riderLight } from "../src/ui/lens-light";
-import { projection, roadside, type View } from "../src/ui/road";
+import { projection, roadside, roads, type View } from "../src/ui/road";
 import { prop, unitsPerMetre } from "../src/ui/scene-scale";
 
 it("opens the lens at speed without changing player scale or reduced motion framing", () => {
@@ -149,4 +149,12 @@ it("swaps Alpine Glow helmet reflections with the sun while preserving the chose
         expect(pigments.has(color)).toBe(true);
     }
   }
+});
+
+it("casts the San Francisco drum shadow without the flames or airborne sparks", () => {
+  const barrel = roads["San Francisco"].props("San Francisco", 0, -1);
+  if (!barrel) throw new Error("Missing burn barrel");
+  const { mask } = caster(barrel, 4, 0);
+  expect(mask[Math.floor(mask.length * 0.25)]?.length).toBeGreaterThan(0);
+  expect(mask.slice(Math.ceil(mask.length * 0.55)).every((row) => row.length === 0)).toBe(true);
 });

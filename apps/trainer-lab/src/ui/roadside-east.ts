@@ -3,6 +3,7 @@ import type { City } from "./circuit-map";
 import { prop, type RoadProp } from "./scene-scale";
 import type { Paint } from "./road";
 import { lanternGlass, lettering, lifeRing, oval } from "./roadside-details";
+import { burnBarrel } from "./burn-barrel";
 import { snowyFir } from "./snowy-fir";
 import { glint, lampGlow, reflection, tassel } from "./roadside-motion";
 import { palm } from "./palm";
@@ -562,50 +563,6 @@ function gardenLanterns(p: Paint, time: number): void {
   }
   oval(p, 0, -62, 2, 2, gold);
 }
-function cableCar(p: Paint, time: number): void {
-  post(p, 42);
-  p(-14, -49, 28, 33, ink);
-  p(-11, -52, 22, 3, red);
-  p(-12, -45, 24, 26, red);
-  p(-13, -46, 26, 2, gold);
-  for (let i = 0; i < 3; i++) {
-    p(-10 + 7 * i, -43, 6, 10, ink);
-    p(-9 + 7 * i, -42, 4, 8, cyan);
-  }
-  p(-12, -32, 24, 2, cream);
-  p(-11, -24, 22, 3, ink);
-  p(-12, -46, 24, 0.86, cream);
-  for (const x of [-10, -3, 4]) {
-    p(x + 1, -42, 4, 1.5, shade);
-    p(x + 1, -41, 1, 4, cream);
-    p(x, -27, 2, 1, gold);
-  }
-  for (const d of [-1, 1]) {
-    p(d * 11 - 0.5, -43, 1, 22, "#90213d");
-    p(d * 12 - 0.5, -42, 1, 17, cream);
-    p(d * 7.5 - 3, -29, 6, 4, "#9b2344");
-    for (let i = 0; i < 3; i++) p(d * 7.5 - 2, -28.5 + i, 4, 0.5, gold);
-  }
-  oval(p, 0, -26, 4, 4, ink);
-  oval(p, 0, -26, 3.45, 3.45, gold);
-  oval(p, 0, -26, 2.6, 2.6, cream);
-  p(-1.5, -27.5, 2, 1.5, "#ffffff");
-  for (const x of [-9, -2, 5]) {
-    p(x, -36, 4, 2, "#3586ae");
-    for (let i = 0; i < 4; i++) p(x + i, -37 - i, 1, 1.4, cream);
-  }
-  for (const x of [-10, 6]) {
-    p(x, -20, 4, 2, shade);
-    p(x, -19, 1, 2, cream);
-    p(x, -45, 3, 1, cream);
-  }
-  p(-8, -50, 16, 2, ink);
-  for (let j = 0; j < 5; j++) p(-7 + j * 3, -50, 2, 1, gold);
-  p(-12, -33, 24, 1, shade);
-  p(-11, -22, 22, 0.66, gold);
-  for (const x of [-9, -2, 5]) reflection(p, x, -42, 4, 8, time * 1.6 + x * 0.13);
-  glint(p, 0, -26, time * 2.2);
-}
 // Carved sun, ankh and water motifs, five pixels across.
 const seals = [
   [14, 17, 21, 17, 14, 0, 31],
@@ -693,18 +650,7 @@ const props: Partial<Record<City, readonly [RoadProp, RoadProp, RoadProp]>> = {
   Sydney: [dock, boards, prop(beachFlag, 52, 32, 2.68)],
   Rio: [prop(parasol, 34, 36, 2.22), palmTree, boards],
   Singapore: [prop(supertree, 62, 34, 4.42), palmTree, prop(gardenLanterns, 65, 16, 2.72)],
-  "San Francisco": [
-    prop(cableCar, 52, 28, 2.33, {
-      inset: 0,
-      base: 16,
-      top: 49,
-      depth: 1.2,
-      shade: ink,
-      trim: gold,
-    }),
-    dock,
-    streetLamp,
-  ],
+  "San Francisco": [prop(burnBarrel, 64, 36, 2.08), dock, streetLamp],
   Cairo: [prop(obelisk, 65, 20, 3.85), palmTree, streetLamp],
 };
 export function eastProp(city: City, index: number, side: number): RoadProp | undefined {
