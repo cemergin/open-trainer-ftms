@@ -330,3 +330,28 @@
     height: 32px;
   }
 }
+
+.analysis-legend,
+.analysis-scale {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  padding-block: var(--space-2);
+  font: 600 var(--text-small) var(--font-mono);
+  color: var(--color-text-secondary);
+}
+.analysis-legend span:last-child {
+  margin-inline-start: auto;
+}
+.analysis-scale {
+  justify-content: space-between;
+}
+#analysis-chart text {
+  fill: var(--color-text-muted);
+  font: 10px var(--font-mono);
+  dominant-baseline: middle;
+}
+.analysis-scale {
+  padding-inline-start: 6%;
+}

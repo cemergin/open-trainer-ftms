@@ -4,7 +4,7 @@
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-panel);
   padding: clamp(16px, 3vw, 32px);
-  width: min(630px, 96vw);
+  width: min(690px, 96vw);
 }
 #kit-editor::backdrop {
   background: #100f14d9;
@@ -23,7 +23,7 @@
 }
 .kit-layout {
   display: grid;
-  grid-template-columns: 2fr 3fr;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
   gap: var(--space-6);
   margin-block: var(--space-6);
 }
@@ -59,13 +59,14 @@
   outline-color: var(--color-ink);
 }
 #kit-colors {
+  min-width: 0;
   display: grid;
   gap: 12px;
 }
 #kit-colors fieldset {
   min-width: 0;
   display: grid;
-  grid-template-columns: repeat(8, 1fr);
+  grid-template-columns: repeat(8, minmax(0, 1fr));
 }
 #kit-colors legend {
   padding: 0;

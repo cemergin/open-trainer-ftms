@@ -1,12 +1,14 @@
-# Open Trainer — just ride
+# Open Trainer — Ride without subscriptions
 
 [![CI](https://github.com/cemergin/open-trainer-ftms/actions/workflows/ci.yml/badge.svg)](https://github.com/cemergin/open-trainer-ftms/actions/workflows/ci.yml)
 
-A free, open-source desktop cycling app for Bluetooth FTMS smart trainers. Built toward a subscription-free alternative to Zwift for indoor workouts: set your effort, follow a ride, and keep your data on your own device.
+Ride indoor workouts on your own smart trainer, race through 20 cities, and keep your history in your browser. Open Trainer is free and open source. No account, subscription or install required.
 
-**[Start riding →](https://cemergin.github.io/open-trainer-ftms/)** · **[Open Trainer Lab](https://cemergin.github.io/open-trainer-ftms/lab.html)** · **[FTMS library documentation](./packages/ftms/README.md)**
+**[Try a ride](https://cemergin.github.io/open-trainer-ftms/)** · **[Illustrated rider guide](https://cemergin.github.io/open-trainer-ftms/guide.html)** · [PDF manual](https://cemergin.github.io/open-trainer-ftms/guide/rider-guide.pdf) · [Share with a friend](https://cemergin.github.io/open-trainer-ftms/guide.html#share) · [Trainer Lab](https://cemergin.github.io/open-trainer-ftms/lab.html) · [FTMS library](./packages/ftms/README.md)
 
-No account, subscription, or installation is needed for the hosted app. Try the simulator without hardware, or connect a compatible trainer in desktop Chrome or Edge. Desktop is the current focus; phone trainer testing is deferred. Physical KICKR CORE qualification is still pending.
+[![A simulated Tokyo ride with live power, cadence, heart rate and the next interval](./apps/trainer-lab/public/guide/arcade.png)](https://cemergin.github.io/open-trainer-ftms/?city=Tokyo)
+
+**Start with Try a demo.** It works without hardware. For a real ride, use desktop Chrome or Edge and a Bluetooth FTMS trainer. Physical qualification is pending, including KICKR CORE. See the [compatibility record](./hardware/compatibility.json).
 
 ## Your first ride
 
@@ -53,7 +55,7 @@ Choose **15, 20, 30, 40, 45, or 60 minutes**, or take an open-ended **Free ride*
 
 Set reference watts once, then adjust the workout using **50–150% intensity**, in five-point steps. Intensity scales the whole ERG workout, including ramps; the current watt target stays visible. For example, a 100 W reference × a 125% effort × 110% intensity requests about **138 W**. Trainer ranges and increments still apply, with an app ceiling of **600 W**.
 
-**Auto** uses the last completed real ERG ride without skips with the same preset and a recorded reference. It remembers reductions and caps the suggestion at the preset default. It ignores warm-up averages and simulator rides. It does not measure or estimate FTP. With no ride history, the default 30-minute steady ride starts at 60 W, settles at 100 W, and cools down at 50 W. Presets are general workout patterns, not personalized training prescriptions.
+**Auto** looks for the last real ERG ride you completed on this preset without skips. It uses the reference watts recorded for that ride. It remembers reductions and caps the suggestion at the preset default. It ignores warm-up averages and simulator rides. It does not measure or estimate FTP. With no ride history, the default 30-minute steady ride starts at 60 W, settles at 100 W, and cools down at 50 W. Presets are general workout patterns, not personalized training prescriptions.
 
 ### Season to taste
 
@@ -127,6 +129,12 @@ Clearing browser data removes local records. Download backups to keep them or mo
 
 Simulator tests and trace replay do not qualify physical hardware. The first KICKR CORE session and release evidence are tracked in the [device integration guide](./DEVICE_INTEGRATION_GUIDE.md), [hardware validation policy](./HARDWARE_VALIDATION.md), and [production readiness checklist](./PRODUCTION_READINESS.md).
 
+## Share and contribute
+
+- **Riders** can share the [rider guide](https://cemergin.github.io/open-trainer-ftms/guide.html) or a city link like [Tokyo](https://cemergin.github.io/open-trainer-ftms/?city=Tokyo). A link carries no ride history.
+- **Testers** can [report a bug or trainer compatibility](https://github.com/cemergin/open-trainer-ftms/issues/new/choose). Remove device identifiers and personal data first. Report security issues [privately](./SECURITY.md).
+- **Contributors** can start with the [developer setup](./CONTRIBUTING.md), [architecture](./ARCHITECTURE.md) and [design system](./DESIGN.md). The project is [MIT licensed](./LICENSE).
+
 ## Run locally
 
 Use Node.js **22.13+ (22.x), 24.x, or 26+** and npm **10.9+**. Node.js 24 is the recommended development toolchain (`nvm use`).
@@ -167,6 +175,9 @@ See the [package README](./packages/ftms/README.md) for API examples, [ARCHITECT
 
 After CI passes on `main`, GitHub Actions deploys the same production build tested in Chromium to [GitHub Pages](https://cemergin.github.io/open-trainer-ftms/). See [GITHUB_PAGES.md](./GITHUB_PAGES.md) for deployment checks, local reproduction and rollback.
 
+<details>
+<summary>Maintainers · npm releases, versioning and hardware checks</summary>
+
 ## Manual npm release
 
 The **Publish npm package** GitHub Action is manual and defaults to a dry run. It installs dependencies from the lockfile, runs the complete test/type/build suite, and verifies the package archive before any publish step can execute.
@@ -199,3 +210,5 @@ Changesets combine multiple pending entries and apply the highest required bump.
 Stable npm publishing stays blocked until a physical report matches the source, build configuration, and locked dependency fingerprint. The `next` channel supports hardware evaluation. This npm gate does not block local rides or GitHub Pages.
 
 Qualification drafts track fresh session counters and supported resistance-command encodings. Metadata changes and changed device names reset physical evidence; reconnect only the same physical trainer during one report, since device names are not unique identifiers. Follow the [device integration guide](./DEVICE_INTEGRATION_GUIDE.md) and [hardware validation policy](./HARDWARE_VALIDATION.md) before submitting evidence.
+
+</details>

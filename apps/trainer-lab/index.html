@@ -6,7 +6,40 @@
     <meta name="theme-color" content="#161518" />
     <meta
       name="description"
-      content="A simple, local cycling companion. Connect your smart trainer, choose a workout, and ride."
+      content="Ride through 20 cities on your indoor trainer. Pick a workout or try the free demo in your browser. No account required."
+    />
+    <link rel="canonical" href="https://cemergin.github.io/open-trainer-ftms/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Open Trainer" />
+    <meta property="og:url" content="https://cemergin.github.io/open-trainer-ftms/" />
+    <meta property="og:title" content="Open Trainer — Ride without subscriptions" />
+    <meta
+      property="og:description"
+      content="Ride through 20 cities on your indoor trainer. Pick a workout or try the free demo in your browser. No account required."
+    />
+    <meta
+      property="og:image"
+      content="https://cemergin.github.io/open-trainer-ftms/share/preview.png"
+    />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Open Trainer. Ride without subscriptions. Pixel cyclists racing under Tokyo Tower."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Open Trainer — Ride without subscriptions" />
+    <meta
+      name="twitter:description"
+      content="Ride through 20 cities on your indoor trainer. Pick a workout or try the free demo in your browser. No account required."
+    />
+    <meta
+      name="twitter:image"
+      content="https://cemergin.github.io/open-trainer-ftms/share/preview.png"
+    />
+    <meta
+      name="twitter:image:alt"
+      content="Open Trainer. Ride without subscriptions. Pixel cyclists racing under Tokyo Tower."
     />
     <title>Open Trainer — Just ride.</title>
     <script type="module" src="/src/main.ts"></script>
@@ -75,7 +108,7 @@
           </div>
           <div class="connection-actions">
             <span id="demo-badge" class="demo-badge" hidden>SIMULATOR · NO BIKE CONTROL</span
-            ><button id="connect-simulator" class="text-button">Try a demo</button
+            ><button id="connect-simulator" class="button subtle">Try a demo</button
             ><button id="connect-real" class="button primary">
               Connect trainer <span aria-hidden="true">↗</span></button
             ><button id="disconnect" class="button subtle" hidden>Disconnect</button>
@@ -493,7 +526,7 @@
             <div class="tool-content">
               <div class="analysis-controls">
                 <label
-                  >Reference FTP (watts)<input
+                  >FTP for analysis only (watts)<input
                     id="analysis-ftp"
                     type="number"
                     min="25"
@@ -574,6 +607,9 @@
         </details>
         <details class="help">
           <summary>First ride? Here’s the setup.</summary>
+          <a href="./guide.html" target="_blank" rel="noopener"
+            >Open the illustrated rider guide ↗</a
+          >
           <ol>
             <li>
               Power on your Bluetooth FTMS trainer and close Wahoo, Zwift, or any other app using
@@ -592,8 +628,8 @@
               in the ERG pocket earns 100 extra points. Pausing freezes the race.
             </li>
             <li>
-              Use Pause for a break, or End ride to stop and save. Escape pauses a running ride. Use
-              End ride to finish.
+              Use Pause for a break, or End ride to stop and save. Escape pauses outside fullscreen
+              and text fields.
             </li>
           </ol>
           <p>
@@ -604,9 +640,9 @@
         </details>
       </main>
       <footer>
-        <span>OPEN TRAINER <span class="muted">/ Built for the ride.</span></span
+        <a href="./guide.html" target="_blank" rel="noopener">Rider guide ↗</a
         ><a id="history-link" href="#history-title">Past rides ↑</a
-        ><span class="muted">NO CLOUD. JUST YOU.</span>
+        ><a href="./guide.html#share" target="_blank" rel="noopener">Share Open Trainer ↗</a>
       </footer>
     </div>
     <dialog id="kit-editor" aria-labelledby="kit-heading">

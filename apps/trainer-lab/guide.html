@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="An illustrated guide to pairing your trainer, picking a workout, riding the arcade circuit and saving your progress."
+    />
+    <link rel="canonical" href="https://cemergin.github.io/open-trainer-ftms/guide.html" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Open Trainer" />
+    <meta property="og:url" content="https://cemergin.github.io/open-trainer-ftms/guide.html" />
+    <meta property="og:title" content="Your first ride with Open Trainer" />
+    <meta
+      property="og:description"
+      content="An illustrated guide to pairing your trainer, picking a workout, riding the arcade circuit and saving your progress."
+    />
+    <meta
+      property="og:image"
+      content="https://cemergin.github.io/open-trainer-ftms/share/preview.png"
+    />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Open Trainer. Ride without subscriptions. Pixel cyclists racing under Tokyo Tower."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Your first ride with Open Trainer" />
+    <meta
+      name="twitter:description"
+      content="An illustrated guide to pairing your trainer, picking a workout, riding the arcade circuit and saving your progress."
+    />
+    <meta
+      name="twitter:image"
+      content="https://cemergin.github.io/open-trainer-ftms/share/preview.png"
+    />
+    <meta
+      name="twitter:image:alt"
+      content="Open Trainer. Ride without subscriptions. Pixel cyclists racing under Tokyo Tower."
+    />
+    <title>Rider guide · Open Trainer</title>
+    <link rel="stylesheet" href="./src/guide.css" />
+  </head>
+  <body>
+    <header>
+      <a href="./">↖ Open Trainer</a
+      ><a href="./guide/rider-guide.pdf" download>Download rider guide (PDF) ↓</a>
+    </header>
+    <main>
+      <h1>Your first ride<span>.</span></h1>
+      <p class="intro">
+        Start with the simulator. You can try every ride control, pause and recover a session, and
+        download your results without pairing a bike.
+      </p>
+      <nav aria-label="On this page">
+        <a href="#setup">Setup</a><a href="#controls">Ride controls</a><a href="#arcade">Arcade</a
+        ><a href="#recovery">Recovery</a><a href="#history">Past rides</a
+        ><a href="#lab">Trainer Lab</a><a href="#share">Share</a>
+      </nav>
+      <section id="setup">
+        <h2>01 / Set up a ride</h2>
+        <ol>
+          <li>
+            Open <a href="./">Open Trainer</a> and choose <strong>Try a demo</strong>. The simulator
+            supplies speed, cadence and power. Look for the simulator badge.
+          </li>
+          <li>
+            Choose <strong>Steady ride</strong>, set a duration and leave
+            <strong>Reference power</strong> on Auto. Check the starting and peak watts above the
+            workout profile.
+          </li>
+          <li>
+            Press <strong>Start ride</strong>. Try the intensity controls, pause, resume and then
+            choose <strong>End ride</strong> to save your demo.
+          </li>
+        </ol>
+        <figure>
+          <a href="./guide/setup.png"
+            ><img
+              src="./guide/setup.png"
+              width="1360"
+              height="764"
+              alt="Setup in Tokyo with City sprints, 20 minutes, Auto power and Spicy selected."
+          /></a>
+          <figcaption>
+            Ready for more variety? Select City sprints, 20 minutes and Spicy to reproduce this
+            example. All screenshots use demo data.
+          </figcaption>
+        </figure>
+        <h3>Connecting your own trainer</h3>
+        <p>
+          Use desktop Chrome or Edge on the <a href="./">HTTPS site</a>. Power on a trainer that
+          advertises Bluetooth FTMS, close other trainer apps and choose
+          <strong>Connect trainer</strong>. Select the device in the browser prompt. Available ride
+          modes depend on the controls it reports.
+        </p>
+        <aside>
+          <strong>Hardware validation is pending, including KICKR CORE.</strong> Follow your
+          manufacturer’s setup instructions. Check control and Stop at a low setting before riding.
+          If the app loses contact it cannot confirm resistance release. Follow the trainer’s own
+          stop procedure. Stop exercising if you feel unwell.
+        </aside>
+        <p>
+          For heart rate, expand <strong>Sensors</strong>, choose
+          <strong>Pair heart rate</strong> and select <strong>External sensor</strong> as the
+          source. For a simulated ride use the heart rate row’s <strong>Demo</strong> button
+          instead. Real and demo sources cannot be mixed. A dash means there is no fresh reading.
+        </p>
+      </section>
+      <section id="controls">
+        <h2>02 / Choose how the bike responds</h2>
+        <dl>
+          <dt>ERG</dt>
+          <dd>
+            The trainer adjusts resistance to follow watts. A 100 W reference at 100% intensity
+            gives 60 W for the Steady ride warm-up and 100 W for the main effort. At 90% intensity
+            those become 54 W and 90 W, subject to trainer increments. The app caps ride targets at
+            600 W.
+          </dd>
+          <dt>Resistance</dt>
+          <dd>
+            Choose a level with − and +. Your gears and cadence determine power. The workout blocks
+            are cues.
+          </dd>
+          <dt>Terrain</dt>
+          <dd>
+            Pick a route. The trainer follows its grade as distance increases. Adjust the grade
+            offset in half-point steps. A matching past ride on the route can become your ghost.
+          </dd>
+        </dl>
+        <p>
+          <strong>Auto</strong> starts with a preset or a lower recent reference from a completed
+          real ERG ride without skips. It doesn’t estimate your fitness. Clear the watts field to
+          return to Auto.
+        </p>
+        <p>
+          <strong>Spice</strong> changes the shape of a timed ERG preset. Classic keeps the
+          original. Mild smooths transitions, Spicy varies the efforts and Hot makes the changes
+          sharper. Use <strong>Shuffle</strong> to preview another mix before starting. For custom
+          blocks, open <strong>Edit workout</strong>, edit the steps and select
+          <strong>Use this workout</strong>. Save a favorite to repeat it.
+        </p>
+        <figure>
+          <a href="./guide/dashboard.png"
+            ><img
+              src="./guide/dashboard.png"
+              width="1360"
+              height="952"
+              loading="lazy"
+              alt="Dashboard with watts, intensity buttons, cadence, timers, the next interval and a two-minute power and heart-rate chart."
+          /></a>
+          <figcaption>
+            The green trace shows watts and the pink trace shows beats per minute. The grey dashed
+            line is the ERG target. Missing readings leave gaps.
+          </figcaption>
+        </figure>
+        <h3>Make changes while riding</h3>
+        <p>
+          Start pedaling before you start or resume. In ERG, − and + change the whole workout in
+          five percentage point steps from 50% to 150%. <strong>In the pocket</strong> means within
+          5 W or 5% of the current target, whichever is larger. Blue is below, lime is on target and
+          orange is above.
+        </p>
+        <p>
+          Watch <strong>Up next</strong> for the next effort. <strong>+1 minute</strong> extends the
+          current interval. <strong>Skip interval</strong> advances the plan and shortens the ride
+          clock. The profile still shows the entire plan. The simulator screenshots jump past a
+          five-minute warm-up to show the controls, so the 20-minute plan shows 15 minutes on the
+          clock. Free ride has no finish time.
+        </p>
+        <p>
+          Resume sends the current target. Lower intensity while paused if needed. In ERG, slowing
+          your cadence can increase resistance. See
+          <a
+            href="https://support.wahoofitness.com/hc/en-us/articles/4402565516946-A-Guide-to-using-ERG-mode"
+            >Wahoo’s ERG guide</a
+          >
+          for details. Heart rate is a readout without a safety alarm.
+        </p>
+      </section>
+      <section id="arcade">
+        <h2>03 / Race with your legs</h2>
+        <p>
+          Switch between <strong>Dashboard</strong> and <strong>Arcade</strong> at any time. Your
+          workout continues. Follow the lime ring. Steering and diamond pickups are automatic.
+          Spectators gather on harder sections and near the lap line.
+        </p>
+        <figure>
+          <a href="./guide/arcade.png"
+            ><img
+              loading="lazy"
+              src="./guide/arcade.png"
+              width="1360"
+              height="762"
+              alt="Tokyo race with five opponents, a lime ring under rider 17, a map, and the in-the-pocket power gauge."
+          /></a>
+          <figcaption>
+            In ERG, holding the target while pedaling for ten seconds earns 100 points and a 20%
+            game speed boost. Trainer speed stays separate. Bonuses never change resistance or
+            recorded distance.
+          </figcaption>
+        </figure>
+        <p>
+          Choose a single city below the road or keep <strong>World tour</strong> for a new scene
+          every virtual kilometre. Scenery is independent of the Terrain route. Try
+          <a href="./?city=Tokyo">Tokyo</a> or
+          <a href="./?city=Nev%C5%9Fehir">cinematic Nevşehir</a>.
+        </p>
+        <figure class="kit">
+          <a href="./guide/rider.png"
+            ><img
+              loading="lazy"
+              src="./guide/rider.png"
+              width="690"
+              height="620"
+              alt="Rider editor with a pose browser, race number field and five rows of color swatches."
+          /></a>
+          <figcaption>
+            Before riding, choose Edit rider. Set your pose, number from 01 to 99, clothing, bike
+            and skin tone, then Save rider. Nevşehir uses a fixed chase pose with your colors and
+            number.
+          </figcaption>
+        </figure>
+      </section>
+      <section id="recovery">
+        <h2>04 / Pause or pick up where you left off</h2>
+        <p>
+          <strong>Pause ride</strong> stops the clock. Escape pauses outside fullscreen and form
+          fields. A reported cadence under 20 rpm for 20 seconds triggers auto-pause. Missing
+          cadence alone cannot trigger it. The app also pauses on stale trainer data or detected
+          browser sleep. Keep the tab visible so the browser can honor the screen wake request.
+        </p>
+        <figure>
+          <a href="./guide/recover.png"
+            ><img
+              loading="lazy"
+              src="./guide/recover.png"
+              width="1280"
+              height="121"
+              alt="Your ride is still here, with Connect to recover and Keep as past ride buttons."
+          /></a>
+        </figure>
+        <p>
+          After a reload, return to the same site and browser profile.
+          <strong>Connect to recover</strong> restores the last checkpoint paused. Reconnect
+          separate sensors as needed and press <strong>Resume ride</strong>. To end the interrupted
+          session instead, select <strong>Keep as past ride</strong>. Checkpoints save every five
+          seconds of active riding and on page exit when possible.
+        </p>
+        <figure>
+          <a href="./guide/resume.png"
+            ><img
+              loading="lazy"
+              src="./guide/resume.png"
+              width="1360"
+              height="838"
+              alt="Recovered Tokyo ride paused at interval two with a 73 W target and Resume ride below the circuit."
+          /></a>
+          <figcaption>
+            Check the interval, remaining time and target. Use − to lower intensity if needed. Start
+            pedaling before you select Resume ride.
+          </figcaption>
+        </figure>
+      </section>
+      <section id="history">
+        <h2>05 / Keep your data</h2>
+        <p>
+          Timed rides finish automatically. Choose <strong>End ride</strong> to finish early or end
+          an open ride. Check for <strong>Saved on this device</strong>. If saving fails, download
+          the CSV before leaving.
+        </p>
+        <figure>
+          <a href="./guide/history.png"
+            ><img
+              loading="lazy"
+              src="./guide/history.png"
+              width="1280"
+              height="307"
+              alt="Expanded Past rides entry showing CSV, Analyze, FIT, Delete and Export ride backup."
+          /></a>
+        </figure>
+        <p>
+          Expand <strong>Past rides</strong> and open a ride. Use <strong>CSV</strong> for a
+          spreadsheet or <strong>FIT</strong> for a compatible activity app.
+          <strong>Analyze</strong> shows your power history. Enter a known functional threshold
+          power (FTP) to see time in each watt range. This changes analysis only. You can leave it
+          blank.
+        </p>
+        <figure>
+          <a href="./guide/analysis.png"
+            ><img
+              loading="lazy"
+              src="./guide/analysis.png"
+              width="1280"
+              height="794"
+              alt="Ride analysis with recorded power and target, time in seven zones and an example FTP of 180 watts."
+          /></a>
+          <figcaption>
+            Choose Compare with to overlay another demo or another real ride. The two types stay
+            separate. The example FTP is for illustration.
+          </figcaption>
+        </figure>
+        <p>
+          The browser keeps up to 100 rides. Before clearing site data or changing computers, choose
+          <strong>Export ride backup</strong>. On the destination open
+          <strong>Manage local ride data → Merge ride backup</strong> and select the JSON file.
+          Export favorite workouts separately in Workout studio. Rider colors stay in the original
+          browser. Keep personal ride files private.
+        </p>
+      </section>
+      <section id="lab">
+        <h2>06 / Troubleshoot in Trainer Lab</h2>
+        <p>
+          End your ride and disconnect first. In <a href="./lab.html">Trainer Lab</a>, select
+          <strong>Use simulator → Run 80 W demo test</strong>. Check for control owned, activity
+          running and live power. <strong>Freeze chart</strong> pauses the drawing while packets
+          continue. Use <strong>Stop</strong>, then <strong>Disconnect</strong>.
+        </p>
+        <figure>
+          <a href="./guide/lab.png"
+            ><img
+              loading="lazy"
+              src="./guide/lab.png"
+              width="1360"
+              height="918"
+              alt="Trainer Lab simulator at 80 watts with live response, manual commands and the Stop button."
+          /></a>
+        </figure>
+        <p>
+          If a real trainer is missing, check Bluetooth permissions, firmware and competing
+          connections. If it connects but a mode stays unavailable, check the reported capabilities
+          under <strong>Device</strong>. A passing simulator test only verifies the software path.
+        </p>
+        <p>
+          <a href="https://github.com/cemergin/open-trainer-ftms/issues/new/choose"
+            >Report a problem</a
+          >
+          with your browser, OS, trainer model, firmware and steps to reproduce. Remove serial
+          numbers, names and personal ride data before sharing.
+        </p>
+      </section>
+      <section id="share" aria-labelledby="share-title">
+        <a href="./share/open-trainer.png" download
+          ><img
+            loading="lazy"
+            src="./share/open-trainer.png"
+            width="1122"
+            height="1402"
+            alt="Download the Open Trainer poster featuring rider 17 and Tokyo Tower at sunset."
+        /></a>
+        <div>
+          <h2 id="share-title">Invite a friend.</h2>
+          <p>
+            Send them a spin through Tokyo. The invite includes only the public demo link and the
+            message below. Your rides and sensor data stay private.
+          </p>
+          <textarea id="invite" rows="4" aria-label="Invitation" readonly>
+Fancy a spin through Tokyo? Try Open Trainer for free. Choose “Try a demo” to ride without a bike. https://cemergin.github.io/open-trainer-ftms/?city=Tokyo</textarea>
+          <button type="button" id="copy-invite" hidden>Copy invite</button>
+          <span role="status" id="copy-result"></span>
+          <p>
+            <a href="./share/open-trainer.png" download>Download poster</a> ·
+            <a href="./share/preview.png" download>Download wide card</a>
+          </p>
+        </div>
+      </section>
+      <script type="module" src="./src/guide.ts"></script>
+      <footer>
+        <a href="./">Back to Open Trainer ↗</a
+        ><a href="https://github.com/cemergin/open-trainer-ftms">Source on GitHub</a>
+      </footer>
+    </main>
+  </body>
+</html>

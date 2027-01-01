@@ -19,7 +19,9 @@ const runtimeFingerprint = computeRuntimeFingerprint(workspaceRoot);
 
 export default defineConfig({
   base: "./",
-  build: { rolldownOptions: { input: ["index.html", "lab.html", "visual-review.html"] } },
+  build: {
+    rolldownOptions: { input: ["index.html", "lab.html", "visual-review.html", "guide.html"] },
+  },
   define: {
     __FTMS_PACKAGE_VERSION__: JSON.stringify(packageMetadata.version),
     __SOURCE_COMMIT__: JSON.stringify(sourceCommit),

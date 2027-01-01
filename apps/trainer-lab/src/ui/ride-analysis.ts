@@ -35,7 +35,7 @@ function renderAnalysis(record: RideRecord, compare?: RideRecord): void {
   const metrics = byId("analysis-metrics");
   metrics.replaceChildren();
   const values = [
-    ["Measured power", formatTime(Math.floor(analysis.measuredSeconds))],
+    ["Time with power data", formatTime(Math.floor(analysis.measuredSeconds))],
     [
       "In the pocket",
       analysis.targetSeconds
@@ -85,22 +85,68 @@ function renderAnalysis(record: RideRecord, compare?: RideRecord): void {
   byId("analysis-note").textContent =
     `${record.samples.length} samples · gaps stay empty · ${record.controlMode ?? "erg"} mode. ${hasFtp ? `Zones based on ${ftp.value} W FTP.` : ""}${compare ? ` Comparison: ${compare.name}, ${compare.averagePower ?? "—"} W average vs ${record.averagePower ?? "—"} W, ${formatTime(Math.floor(compare.seconds))} vs ${formatTime(Math.floor(record.seconds))}.` : ""}`;
 }
+function chartLegend(erg: boolean, comparison: boolean, maximum: number): HTMLElement {
+  const legend = document.createElement("div");
+  legend.className = "analysis-legend";
+  function key(label: string, color: string): void {
+    const item = document.createElement("span");
+    item.textContent = label;
+    item.style.color = color;
+    legend.append(item);
+  }
+  key("━ Power", "var(--color-accent)");
+  if (erg) key("┄ ERG target", "var(--color-text-muted)");
+  if (comparison) key("··· Comparison", "var(--color-power-below)");
+  key(`0–${maximum} W`, "var(--color-text-secondary)");
+  return legend;
+}
+
+function chartAxes(svg: SVGSVGElement, maximum: number, time: string): HTMLElement {
+  const scale = document.createElement("div");
+  scale.className = "analysis-scale";
+  for (const value of ["00:00", "Active time", time]) {
+    const tick = document.createElement("span");
+    tick.textContent = value;
+    scale.append(tick);
+  }
+  for (const fraction of [0, 0.5, 1]) {
+    const y = String(190 - fraction * 175);
+    const tick = document.createElementNS(NS, "text");
+    tick.setAttribute("x", "2");
+    tick.setAttribute("y", y);
+    tick.textContent = `${Math.round(maximum * fraction)} W`;
+    svg.append(tick);
+    const rule = document.createElementNS(NS, "line");
+    rule.setAttribute("x1", "48");
+    rule.setAttribute("x2", "800");
+    rule.setAttribute("y1", y);
+    rule.setAttribute("y2", y);
+    rule.setAttribute("stroke", "var(--color-border)");
+    svg.append(rule);
+  }
+  return scale;
+}
+
 function drawChart(record: RideRecord, compare?: RideRecord): void {
   const container = byId("analysis-chart");
   container.replaceChildren();
   const svg = document.createElementNS(NS, "svg");
   svg.setAttribute("viewBox", "0 0 800 200");
   svg.setAttribute("role", "img");
-  svg.setAttribute(
-    "aria-label",
-    "Power over elapsed ride time: green actual, grey target, blue comparison. Gaps represent missing data.",
-  );
+  const erg = (record.controlMode ?? "erg") === "erg";
   let maximum = 100;
   for (const item of [record, compare])
     for (const sample of item?.samples ?? [])
-      maximum = Math.max(maximum, sample.watts ?? 0, sample.target);
+      maximum = Math.max(maximum, sample.watts ?? 0, item === record && erg ? sample.target : 0);
   const duration = Math.max(1, record.seconds, compare?.seconds ?? 0);
-  const add = (item: RideRecord, target: boolean, color: string): void => {
+  const time = formatTime(Math.floor(duration));
+  svg.setAttribute(
+    "aria-label",
+    `Power over active time, 0 to ${maximum} W over ${time}. Gaps indicate missing readings.`,
+  );
+  const legend = chartLegend(erg, Boolean(compare), maximum);
+  const scale = chartAxes(svg, maximum, time);
+  const add = (item: RideRecord, target: boolean, color: string, dash: string): void => {
     let path = "",
       previous = -Infinity;
     for (const sample of item.samples) {
@@ -109,7 +155,7 @@ function drawChart(record: RideRecord, compare?: RideRecord): void {
         previous = -Infinity;
         continue;
       }
-      path += `${sample.seconds - previous <= 5 ? "L" : "M"}${((sample.seconds / duration) * 800).toFixed(1)},${(190 - (Math.max(0, watts) / maximum) * 175).toFixed(1)} `;
+      path += `${sample.seconds - previous <= 5 ? "L" : "M"}${(48 + (sample.seconds / duration) * 752).toFixed(1)},${(190 - (Math.max(0, watts) / maximum) * 175).toFixed(1)} `;
       previous = sample.seconds;
     }
     const line = document.createElementNS(NS, "path");
@@ -117,10 +163,11 @@ function drawChart(record: RideRecord, compare?: RideRecord): void {
     line.setAttribute("fill", "none");
     line.setAttribute("stroke", color);
     line.setAttribute("stroke-width", "2");
+    if (dash) line.setAttribute("stroke-dasharray", dash);
     svg.append(line);
   };
-  if ((record.controlMode ?? "erg") === "erg") add(record, true, "var(--color-text-muted)");
-  if (compare) add(compare, false, "var(--color-power-below)");
-  add(record, false, "var(--color-accent)");
-  container.append(svg);
+  if (erg) add(record, true, "var(--color-text-muted)", "6 4");
+  if (compare) add(compare, false, "var(--color-power-below)", "2 3");
+  add(record, false, "var(--color-accent)", "");
+  container.append(legend, svg, scale);
 }

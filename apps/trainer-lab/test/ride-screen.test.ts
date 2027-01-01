@@ -109,6 +109,11 @@ it("compares like-for-like rides, validates FTP and keeps power gaps visible", a
   compare.value = other.startedAt;
   compare.dispatchEvent(new Event("change"));
   expect(byId("analysis-note").textContent).toContain("Comparison: Yesterday");
+  const chart = byId("analysis-chart");
+  expect(chart.textContent).toContain("ERG target");
+  expect(chart.textContent).toContain("Comparison");
+  expect(chart.textContent).toContain("00:04");
+  expect(chart.textContent).toContain("0–100 W");
   const paths = byId("analysis-chart").querySelectorAll("path");
   expect(paths).toHaveLength(3);
   expect(paths[2]?.getAttribute("d")?.match(/[ML]/g)).toEqual(["M", "M", "L"]);
@@ -123,4 +128,8 @@ it("compares like-for-like rides, validates FTP and keeps power gaps visible", a
   expect(zones.children).toHaveLength(7);
   expect(zones.firstElementChild?.textContent).toContain("0–110 W");
   expect(zones.firstElementChild?.lastElementChild?.textContent).toBe("00:03");
+  showAnalysis({ ...ride, controlMode: "terrain" }, []);
+  expect(chart.textContent).not.toContain("ERG target");
+  expect(chart.textContent).not.toContain("Comparison");
+  expect(chart.querySelectorAll("path")).toHaveLength(1);
 });

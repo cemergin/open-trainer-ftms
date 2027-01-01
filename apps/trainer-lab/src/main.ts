@@ -244,7 +244,9 @@ function actionHint(status: RideStatus, active: boolean, connected: boolean): st
     if (!savedToDevice) return "Autosave failed · export when finished";
     return document.fullscreenElement ? "Autosave on" : "Esc to pause · autosave on";
   }
-  return connected ? "Start pedaling, then start your ride." : "Connect your trainer to begin.";
+  return connected
+    ? "Start pedaling, then start your ride."
+    : "Try a demo or connect a trainer to begin.";
 }
 
 function render(): void {
@@ -306,9 +308,9 @@ function renderConnection(connected: boolean, active: boolean): void {
       ? ride?.simulator
         ? "Simulated speed, power and cadence"
         : trainer?.capabilities.current?.supportsPowerTarget
-          ? "Bluetooth connected · ERG power control"
-          : "Bluetooth connected · ERG unavailable"
-      : "Bluetooth FTMS · Chrome or Edge",
+          ? "Unverified hardware · ERG available"
+          : "Unverified hardware · ERG unavailable"
+      : "Bluetooth FTMS · Chrome or Edge · Hardware validation pending",
   );
 }
 function renderHeading(

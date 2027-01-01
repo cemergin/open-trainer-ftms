@@ -6,6 +6,8 @@ Describe the behavior changed by this pull request.
 
 - [ ] Tests cover the behavior where practical.
 - [ ] `npm run verify` passes.
+- [ ] For app changes, run `npm run test:e2e` against a fresh build and update the rider guide if controls changed.
+- [ ] Screenshots and diagnostic attachments contain no personal data or trainer identifiers.
 
 ## Release impact
 

@@ -155,3 +155,88 @@ for (const [mode, label] of [
     await expect(page.locator("#summary")).toBeVisible();
   });
 }
+
+test("the rider guide works under the Pages path and every screenshot loads", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("./");
+  const guide = page.getByRole("link", { name: "Rider guide ↗" });
+  await expect(guide).toHaveAttribute("href", "./guide.html");
+  await page.goto("guide.html");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Your first ride.");
+  const images = page.getByRole("img");
+  await expect(images).toHaveCount(10);
+  for (const image of await images.all()) {
+    await image.scrollIntoViewIfNeeded();
+    await expect(image).toHaveAttribute("alt", /.+/);
+    await expect.poll(() => image.evaluate((img) => img.naturalWidth)).toBeGreaterThan(0);
+  }
+  expect(await page.locator("body").evaluate((body) => body.scrollWidth <= body.clientWidth)).toBe(
+    true,
+  );
+});
+
+test("compact desktop keyboard navigation reaches the entire rider palette", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 720 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("./");
+  await expect(page.locator("#connection-detail")).toContainText("Hardware validation pending");
+  const opener = page.getByRole("button", { name: /Edit rider/ });
+  await opener.focus();
+  await page.keyboard.press("Enter");
+  const editor = page.getByRole("dialog", { name: "Your rider" });
+  await expect(editor).toBeVisible();
+  await expect(editor.getByRole("radio")).toHaveCount(40);
+  expect(await editor.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await page.getByLabel("Race number").fill("42");
+  await page.getByRole("button", { name: "Save rider" }).click();
+  await page.reload();
+  await expect(opener).toContainText("#42");
+  await expect(page.locator("#street")).toHaveAccessibleName(/number 42/);
+});
+
+test("sharing uses the public card and a fixed invite with a clipboard fallback", async ({
+  page,
+}) => {
+  const site = "https://cemergin.github.io/open-trainer-ftms/";
+  const card = site + "share/preview.png";
+  await page.goto("./?v=private");
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", card);
+  await expect(page.getByRole("link", { name: "Share Open Trainer ↗" })).toHaveAttribute(
+    "href",
+    "./guide.html#share",
+  );
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", {
+      value: {
+        async writeText(value) {
+          if (globalThis.copied) throw new Error("Denied");
+          globalThis.copied = value;
+        },
+      },
+    });
+  });
+  await page.goto("guide.html?private=true#share");
+  await expect(page.locator('meta[name="twitter:image"]')).toHaveAttribute("content", card);
+  const invite = page.getByRole("textbox", { name: "Invitation" });
+  const copy = page.getByRole("button", { name: "Copy invite" });
+  await copy.click();
+  await expect(page.getByRole("status")).toHaveText("Invite copied.");
+  const content = await page.evaluate(() => globalThis.copied);
+  expect(content).toBe(await invite.inputValue());
+  expect(content).toContain(site + "?city=Tokyo");
+  expect(content).not.toContain("private");
+  await copy.click();
+  await expect(invite).toBeFocused();
+  expect(await invite.evaluate((el) => el.selectionEnd - el.selectionStart)).toBe(content.length);
+  const image = await page
+    .getByRole("link", { name: "Download wide card" })
+    .evaluate(async (link) => {
+      const img = new globalThis.Image();
+      img.src = link.href;
+      await img.decode();
+      return [img.naturalWidth, img.naturalHeight];
+    });
+  expect(image).toEqual([1200, 630]);
+  const response = await page.request.get("guide/rider-guide.pdf");
+  expect((await response.body()).subarray(0, 5).toString()).toBe("%PDF-");
+});
