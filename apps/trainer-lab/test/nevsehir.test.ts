@@ -1,4 +1,7 @@
 import { decoration } from "../src/ui/nevsehir/market";
+import { onRoad } from "../src/ui/nevsehir/light";
+import { point } from "../src/ui/nevsehir/legs";
+import { bike } from "../src/ui/rider-geometry";
 import { afterEach, expect, it, vi } from "vitest";
 import { defaultKit } from "../src/rider-kit";
 import { loadCrowds, saveCrowds } from "../src/services";
@@ -10,6 +13,18 @@ import { createNevsehir } from "../src/ui/nevsehir/scene";
 import { courseArt } from "../src/ui/nevsehir/assets";
 vi.mock("../src/ui/nevsehir/assets", () => ({ courseArt: vi.fn() }));
 afterEach(() => vi.unstubAllGlobals());
+
+it("keeps shadows at both tyre contacts through turns and casts raised parts away from sunrise", () => {
+  for (const lean of [-0.068, 0, 0.068]) {
+    for (const forward of [0, bike.wheelbase]) {
+      const ground = point([forward, 0]);
+      expect(onRoad([forward, 0], lean)).toEqual(ground);
+      const [x, y] = onRoad([forward, bike.radius], lean);
+      expect(x).toBeGreaterThan(ground[0]);
+      expect(y).toBeGreaterThan(ground[1]);
+    }
+  }
+});
 
 it("keeps road texture and tyre contacts at the same projected distance through bends", () => {
   for (const meters of [0, 55, 125, 946, 999.9, 1001]) {
@@ -199,8 +214,7 @@ it("renders the latest frame after decode and returns to pixel art without a sta
 });
 
 it("keeps the Nevşehir cleats opposed and knees tracking over the pedals for a full revolution", async () => {
-  const { stroke, point } = await import("../src/ui/nevsehir/legs");
-  const { bike } = await import("../src/ui/rider-geometry");
+  const { stroke } = await import("../src/ui/nevsehir/legs");
   const center = point(bike.bottom);
   for (let i = 0; i < 72; i++) {
     const t = (i * Math.PI) / 36;

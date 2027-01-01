@@ -105,6 +105,12 @@ textarea {
 .controls {
   margin-top: 10px;
 }
+#cost {
+  white-space: pre-line;
+}
+#loop {
+  margin-top: 10px;
+}
 button {
   cursor: pointer;
 }

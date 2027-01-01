@@ -2,19 +2,21 @@ import type { Frame } from "../circuit-art";
 import { cheeringAt, extraCrowds } from "../spectators";
 import type { Art } from "./assets";
 import type { ValleyView } from "./valley";
+import { vergeShadow } from "./light";
 
 type Ctx = CanvasRenderingContext2D;
-// Atlas rectangle, followed by the height in world metres.
+// Trim transparent rows to the footprint (shoes, wheels or roots).
+// Last column is the height in world metres.
 const sprites = {
-  fans: ["roadside", 815, 501, 666, 522, 2.1],
-  spires: ["roadside", 806, 0, 685, 492, 5.1],
-  olive: ["roadside", 70, 505, 606, 519, 3.3],
-  carpets: ["market", 1, 0, 510, 499, 2.48],
-  pottery: ["market", 513, 0, 500, 493, 1.46],
-  nazar: ["market", 1025, 1, 510, 507, 2.77],
-  tea: ["market", 2, 516, 508, 506, 2.15],
-  lavender: ["market", 515, 530, 505, 465, 0.62],
-  fruit: ["market", 1021, 542, 514, 432, 1.3],
+  fans: ["roadside", 815, 501, 666, 506, 2.1],
+  spires: ["roadside", 806, 0, 685, 474, 5.1],
+  olive: ["roadside", 70, 505, 606, 505, 3.3],
+  carpets: ["market", 1, 0, 510, 496, 2.48],
+  pottery: ["market", 513, 0, 500, 489, 1.46],
+  nazar: ["market", 1025, 1, 510, 503, 2.77],
+  tea: ["market", 2, 516, 508, 502, 2.15],
+  lavender: ["market", 515, 530, 505, 461, 0.62],
+  fruit: ["market", 1021, 542, 514, 429, 1.3],
 } as const;
 type Prop = keyof typeof sprites;
 
@@ -127,13 +129,11 @@ function drawProp(
   const width = (size * sourceWidth) / h;
   ctx.save();
   ctx.translate(middle, y);
-  ctx.fillStyle = "#2d142e55";
-  ctx.beginPath();
-  ctx.ellipse(size * 0.21, 0, width * 0.69, Math.max(1, size * 0.048), 0.055, 0, Math.PI * 2);
-  ctx.fill();
+  vergeShadow(ctx, width, size);
   if (seed % 2 && kind !== "fans") ctx.scale(-1, 1);
-  const hop = kind === "fans" ? Math.max(0, Math.sin(t * 6 + seed)) * 3 * scale : 0;
-  ctx.drawImage(art[source], sourceX, v, sourceWidth, h, -width / 2, -size - hop, width, size);
+  // Cheer from the ankles. Both feet stay on the contact shadow.
+  if (kind === "fans") ctx.transform(1, 0, 0.018 * Math.sin(t * 6 + seed), 1, 0, 0);
+  ctx.drawImage(art[source], sourceX, v, sourceWidth, h, -width / 2, -size, width, size);
   if (kind === "nazar") {
     for (const [sx, sy] of [
       [-0.34, -0.66],

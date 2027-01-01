@@ -1,8 +1,9 @@
-import { leg, bibShorts, point, yaw } from "./legs";
+import { leg, bibShorts, point, yaw, pitch, stroke } from "./legs";
 import { bike, type Point } from "../rider-geometry";
 import { wheelRotation } from "../bike-motion";
 import { bibLabel, type RiderKit } from "../../rider-kit";
 import type { ValleyView } from "./valley";
+import { riderShadow } from "./light";
 
 type Ctx = CanvasRenderingContext2D;
 function line(ctx: Ctx, a: Point, b: Point, size: number, color: string | CanvasGradient): void {
@@ -17,7 +18,7 @@ function line(ctx: Ctx, a: Point, b: Point, size: number, color: string | Canvas
 function wheel(ctx: Ctx, axle: Point, turn: number): void {
   ctx.save();
   ctx.translate(...point(axle));
-  ctx.transform(yaw, -0.13, 0, 1, 0, 0);
+  ctx.transform(yaw, -pitch, 0, 1, 0, 0);
   for (const [r, width, color] of [
     [321, 34, "#110f17"],
     [311, 18, "#453c41"],
@@ -42,10 +43,52 @@ function wheel(ctx: Ctx, axle: Point, turn: number): void {
   ctx.restore();
 }
 
+// Keep the chain, cassette and derailleur in a single plane just inside the right crank.
+function drivetrain(ctx: Ctx): void {
+  ctx.save();
+  ctx.translate(...point([0, 0], 47));
+  ctx.transform(yaw, -pitch, 0, 1, 0, 0);
+  const [hub, axle] = bike.axle;
+  const [bb, height] = bike.bottom;
+  for (const [x, y, r] of [
+    [bb, -height, 100],
+    [hub, -axle, 45],
+    [-34, -axle + 94, 22],
+    [31, -axle + 155, 23],
+  ] as const) {
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, 2 * Math.PI);
+    ctx.strokeStyle = "#16121b";
+    ctx.lineWidth = 28;
+    ctx.stroke();
+    ctx.strokeStyle = "#b2a6a0";
+    ctx.lineWidth = 7;
+    ctx.stroke();
+  }
+  line(ctx, [-34, -axle + 94], [31, -axle + 155], 44, "#211e29");
+  ctx.restore();
+  for (const [a, b] of [
+    [
+      [hub, axle + 45],
+      [bb, height + 100],
+    ],
+    [
+      [31, axle - 178],
+      [bb, height - 100],
+    ],
+    [
+      [hub, axle],
+      [-34, axle - 94],
+    ],
+  ] as const) {
+    line(ctx, point(a, 47), point(b, 47), 10, "#15111e");
+    line(ctx, point(a, 47), point(b, 47), 3, "#e3c2a0");
+  }
+}
+
 function frame(ctx: Ctx, kit: RiderKit, turn: number): void {
   wheel(ctx, bike.front, turn);
   const bottom = point(bike.bottom);
-  const rear = point(bike.axle);
   const seat = point(bike.seat);
   const head = point(bike.head);
   for (const [a, b] of [
@@ -53,21 +96,25 @@ function frame(ctx: Ctx, kit: RiderKit, turn: number): void {
     [bottom, head],
     [bottom, seat],
     [head, point(bike.front)],
-    [seat, point(bike.saddle)],
   ] as const) {
     line(ctx, a, b, 44, "#15111c");
     line(ctx, a, b, 29, kit.bike);
     line(ctx, [a[0] - 9, a[1]], [b[0] - 9, b[1]], 6, "#fff0bc");
   }
-  wheel(ctx, bike.axle, turn);
-  for (const offset of [0, 14, 27]) {
-    line(ctx, [rear[0] + offset, rear[1] - 40], [rear[0] + offset, rear[1] + 37], 13, "#888080");
+  line(ctx, seat, point(bike.saddle), 34, "#19161f");
+  line(ctx, point(bike.seat, -10), point(bike.saddle, -10), 5, "#987e74");
+  for (const side of [-1, 1]) {
+    if (side === 1) wheel(ctx, bike.axle, turn);
+    const dropout = point(bike.axle, side * 57);
+    line(ctx, dropout, point(bike.seat, side * 13), 19, "#211c28");
+    line(ctx, dropout, point(bike.bottom, side * 32), 24, "#17141d");
+    line(ctx, dropout, point(bike.seat, side * 13), 6, kit.bike);
   }
-  line(ctx, rear, seat, 21, "#191721");
-  line(ctx, rear, bottom, 16, "#100f1a");
-  line(ctx, [24, -412], [118, -385], 6, "#b6a491");
-  line(ctx, [25, -256], [115, -161], 7, "#161319");
-  line(ctx, [-15, -1028], [123, -1040], 41, "#13121a");
+  line(ctx, point(bike.axle, -57), point(bike.axle, 57), 29, "#302b36");
+  line(ctx, point(bike.axle, -48), point(bike.axle, 45), 6, "#988a8c");
+  drivetrain(ctx);
+  line(ctx, [23, -928], [57, -930], 21, "#5c1523");
+  line(ctx, [24, -932], [49, -933], 8, "#ff6b48");
 }
 
 function kitRegion(r: number, g: number, b: number, y: number): number {
@@ -137,10 +184,13 @@ export function cyclist(
   ctx.save();
   ctx.translate(x - 6 * scale, y);
   ctx.scale(scale, scale);
-  ctx.fillStyle = "#1d102e69";
-  ctx.beginPath();
-  ctx.ellipse(25, 1, 53, 5, 0.19, 0, 2 * Math.PI);
-  ctx.fill();
+  const lean = -view.bend * 0.00075 * Math.min(1, speed / 30);
+  const left = stroke(-1, phase, reach);
+  const right = stroke(1, phase, reach);
+  ctx.save();
+  ctx.scale(0.075, 0.075);
+  riderShadow(ctx, lean, [left, right]);
+  ctx.restore();
   if (player) {
     ctx.strokeStyle = "#dbff93c9";
     ctx.lineWidth = 0.9;
@@ -149,19 +199,22 @@ export function cyclist(
     ctx.stroke();
   }
   ctx.scale(0.075, 0.075);
-  ctx.transform(1, 0, -view.bend * 0.00075 * Math.min(1, speed / 30), 1, 0, 0);
+  // Shear about the tyre contact line, keeping both wheels on the road.
+  ctx.transform(1 + (lean * pitch) / yaw, 0, lean, 1, 0, 0);
   ctx.lineCap = "round";
   line(ctx, [-214, -1076], [338, -1070], 26, "#15141d");
   line(ctx, [165, -1070], point(bike.head), 31, "#23232b");
-  leg(ctx, kit, -1, phase, reach);
+  leg(ctx, kit, left);
   frame(ctx, kit, wheelRotation(view.meters + ahead));
-  leg(ctx, kit, 1, phase, reach);
+  line(ctx, point(bike.bottom, -68), point(bike.bottom, 68), 22, "#25202b");
+  leg(ctx, kit, right);
   bibShorts(ctx, kit.shorts, phase);
-  line(ctx, [-17, -965], [114, -963], 21, "#131219");
-  line(ctx, [-14, -961], [44, -957], 4, "#b09275");
-  ctx.translate(48 + phase * 6, -1010 + phase * phase * 4);
-  ctx.rotate(phase * 0.02);
+  line(ctx, [-17, -977], [104, -976], 21, "#131219");
+  line(ctx, [-14, -974], [44, -971], 4, "#b09275");
+  ctx.translate(48, -1010);
   for (const side of [-1, 1]) line(ctx, [side * 276, -41], [side * 263, 38], 25, "#16151b");
+  // Sway from the shoulders, keeping both hands anchored on the hoods.
+  ctx.transform(1, 0, -phase * 0.031, 1 - 0.007 * phase * phase, 0, 0);
   ctx.drawImage(jersey, -301, -641, 622, 654);
   ctx.restore();
 }

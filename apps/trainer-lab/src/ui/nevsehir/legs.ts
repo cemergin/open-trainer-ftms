@@ -3,13 +3,16 @@ import type { RiderKit } from "../../rider-kit";
 
 type Ctx = CanvasRenderingContext2D;
 export const yaw = 0.19;
+export const pitch = 0.13;
 export function point([forward, up]: Point, side = 0): Point {
-  return [forward * yaw + side * 0.982, -up - forward * 0.13 + side * 0.025];
+  return [forward * yaw + side * 0.982, -up - forward * pitch + side * 0.025];
 }
 
 // Project the same rigid links as the pixel bike. Knees track the cleats,
 // and the cuffs follow the thigh rather than rotating with the camera.
-interface Stroke {
+export interface Stroke {
+  joints: ReturnType<typeof legPose>;
+  side: number;
   hip: Point;
   knee: Point;
   ankle: Point;
@@ -22,8 +25,10 @@ export function stroke(side: number, phase: number, reach: number): Stroke {
   const pose = legPose(phase * side, reach * side);
   const lateral = 108 * side;
   return {
-    hip: point(bike.hip, side * 91),
-    knee: point(pose.knee, side * 112),
+    joints: pose,
+    side,
+    hip: point(bike.hip, side * 80),
+    knee: point(pose.knee, side * 105),
     ankle: point(pose.ankle, lateral),
     pedal: point(pose.pedal, lateral),
     heel: point(pose.heel, lateral),
@@ -74,6 +79,16 @@ function lowerLeg(ctx: Ctx, pose: Stroke, skin: string): void {
   ctx.closePath();
   ctx.rotate(angle);
   finish(ctx, skin, -56, 60, 0.1);
+  // The raised knee tucks into the shadow of the jersey and thigh.
+  const shade = ctx.createLinearGradient(0, topY, 0, length * 0.48);
+  shade.addColorStop(0, "#1b1026a6");
+  shade.addColorStop(
+    0.4,
+    "rgba(45,20,38," + String(0.09 + (0.23 * pose.joints.pedal[1]) / 450) + ")",
+  );
+  shade.addColorStop(1, "#461e2300");
+  ctx.fillStyle = shade;
+  ctx.fill();
   ctx.scale(1, length / 440);
   ctx.beginPath();
   ctx.moveTo(-19, 42);
@@ -152,10 +167,10 @@ function thigh(ctx: Ctx, { hip: [x, y], knee: [kx, ky] }: Stroke, kit: RiderKit)
   ctx.save();
   ctx.translate(x, y);
   ctx.beginPath();
-  ctx.moveTo(-84, -43);
-  ctx.bezierCurveTo(-110, 54, off - 87, hem * 0.78, off - 73, hem);
+  ctx.moveTo(-73, -43);
+  ctx.bezierCurveTo(-91, 54, off - 81, hem * 0.78, off - 73, hem);
   ctx.quadraticCurveTo(off, hem + 20, off + 73, hem);
-  ctx.bezierCurveTo(off + 85, hem * 0.67, 110, 38, 83, -47);
+  ctx.bezierCurveTo(off + 80, hem * 0.67, 89, 38, 73, -47);
   ctx.closePath();
   finish(ctx, kit.shorts, -90, off + 74, 0.29);
   ctx.beginPath();
@@ -172,10 +187,9 @@ function thigh(ctx: Ctx, { hip: [x, y], knee: [kx, ky] }: Stroke, kit: RiderKit)
   ctx.restore();
 }
 
-export function leg(ctx: Ctx, kit: RiderKit, side: number, phase: number, reach: number): void {
-  const pose = stroke(side, phase, reach);
+export function leg(ctx: Ctx, kit: RiderKit, pose: Stroke): void {
   ctx.beginPath();
-  ctx.moveTo(...point(bike.bottom));
+  ctx.moveTo(...point(bike.bottom, pose.side * 68));
   ctx.lineTo(...pose.crank);
   ctx.lineTo(...pose.pedal);
   ctx.strokeStyle = "#191520";
@@ -190,25 +204,25 @@ export function bibShorts(ctx: Ctx, color: string, phase: number): void {
   ctx.save();
   ctx.translate(43, -1010);
   ctx.beginPath();
-  ctx.moveTo(-147, -150);
-  ctx.quadraticCurveTo(-193, -50, -165, 27 - phase * 12);
-  ctx.bezierCurveTo(-125, 75 - phase * 18, -52, 54, 0, 41);
-  ctx.bezierCurveTo(80, 62, 142, 63 + phase * 18, 170, 23 + phase * 12);
-  ctx.quadraticCurveTo(192, -41, 148, -146);
+  ctx.moveTo(-137, -150);
+  ctx.quadraticCurveTo(-167, -72, -149, 2 - phase * 8);
+  ctx.bezierCurveTo(-116, 41 - phase * 9, -50, 35, 0, 29);
+  ctx.bezierCurveTo(56, 40, 121, 40 + phase * 9, 149, 4 + phase * 8);
+  ctx.quadraticCurveTo(166, -58, 137, -148);
   ctx.closePath();
-  finish(ctx, color, -178, 161, 0.35);
-  const shadow = ctx.createLinearGradient(0, -128, 0, 66);
-  shadow.addColorStop(0, "#090618ab");
-  shadow.addColorStop(0.55, "#08041b00");
-  shadow.addColorStop(1, "#0d071bbb");
+  finish(ctx, color, -156, 152, 0.36);
+  const shadow = ctx.createLinearGradient(0, -125, 0, 40);
+  shadow.addColorStop(0, "#09061885");
+  shadow.addColorStop(0.65, "#08041b00");
+  shadow.addColorStop(1, "#0d071b90");
   ctx.fillStyle = shadow;
   ctx.fill();
   for (const side of [-1, 1]) {
     ctx.beginPath();
-    ctx.moveTo(side * 72, -126);
-    ctx.quadraticCurveTo(side * 152, 9, side * 39, 58);
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = "#fff6ea27";
+    ctx.moveTo(side * 98, -131);
+    ctx.quadraticCurveTo(side * 119, -58, side * 99, 21);
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = "#fff6ea26";
     ctx.stroke();
   }
   ctx.restore();

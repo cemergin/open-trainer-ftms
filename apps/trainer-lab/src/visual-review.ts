@@ -33,6 +33,7 @@ const draw = createScene(stage, measure);
 const city = byId("location", HTMLSelectElement);
 const moment = byId("moment", HTMLSelectElement);
 const play = byId("play", HTMLButtonElement);
+const loop = byId("loop", HTMLButtonElement);
 const gallery = byId("gallery", HTMLButtonElement);
 gallery.textContent = `Browse ${riderOptions.length} riders`;
 const meters = [0, 39, 112, 989, 8, 64, 6.35, 20.8, firstCameoMeters, paywallMeters - 22, 946];
@@ -86,6 +87,19 @@ function cinematicPoses(): void {
         ctx.scale(4, 4);
         ctx.translate(42 - view.project(0).x, -68);
         cinematicRider(ctx, view, kit, sprite, 0, 0, Math.sin(angle), Math.cos(angle), 0);
+        // Fade the cast shadow into the contact sheet before the next tile.
+        ctx.resetTransform();
+        ctx.globalCompositeOperation = "destination-in";
+        ctx.scale(4, 4);
+        for (const edge of [
+          ctx.createLinearGradient(68, 0, 84, 0),
+          ctx.createLinearGradient(0, 133, 0, 140),
+        ]) {
+          edge.addColorStop(0, "#000");
+          edge.addColorStop(1, "#0000");
+          ctx.fillStyle = edge;
+          ctx.fillRect(0, 0, 84, 140);
+        }
         poses.push(canvas);
       }
       target.replaceChildren(...poses);
@@ -391,8 +405,8 @@ function measure(): void {
   byId("cost").textContent = "Run playback to measure frame timing.";
 }
 
-function playback(): void {
-  for (const control of [play, city, moment, gallery]) control.disabled = true;
+function playback(done: (result: string) => void): void {
+  for (const control of [play, loop, city, moment, gallery]) control.disabled = true;
   const clock = new FrameClock();
   let last = 0,
     start = 0;
@@ -410,18 +424,19 @@ function playback(): void {
     draws.push(performance.now() - before);
     if (t < 5) requestAnimationFrame(tick);
     else {
-      for (const control of [play, city, moment, gallery]) control.disabled = false;
+      for (const control of [play, loop, city, moment, gallery]) control.disabled = false;
       const p95 = (a: number[]): number =>
         a.sort((a, b) => a - b)[Math.floor(0.95 * a.length)] ?? 0;
       draw(frame());
-      byId("cost").textContent =
+      done(
         "5 s · " +
-        (frames.length / t).toFixed(1) +
-        " fps · p95 frame interval " +
-        p95(frames).toFixed(1) +
-        " ms · p95 draw CPU " +
-        p95(draws).toFixed(1) +
-        " ms";
+          (frames.length / t).toFixed(1) +
+          " fps · p95 frame interval " +
+          p95(frames).toFixed(1) +
+          " ms · p95 draw CPU " +
+          p95(draws).toFixed(1) +
+          " ms",
+      );
     }
   }
   requestAnimationFrame(tick);
@@ -472,7 +487,32 @@ city.onchange = moment.onchange = (event) => {
   byId("next").textContent = "";
   inspect();
 };
-play.onclick = playback;
+play.onclick = () =>
+  playback((result) => {
+    byId("cost").textContent = result;
+  });
+loop.onclick = () => {
+  const original = moment.value;
+  const scenes = ["Pack start", "Corner exit", "Roadside shadows", "Cheering section"];
+  const results: string[] = [];
+  function review(index: number): void {
+    const scene = scenes[index];
+    if (!scene) {
+      moment.value = original;
+      inspect();
+      byId("cost").textContent = results.join("\n");
+      return;
+    }
+    moment.value = scene;
+    inspect();
+    byId("cost").textContent = `Review ${index + 1} / ${scenes.length} · ${scene}`;
+    playback((result) => {
+      results.push(scene + " · " + result);
+      review(index + 1);
+    });
+  }
+  review(0);
+};
 if (location.hash === "#poses") byId("enlarge", HTMLInputElement).checked = true;
 poses();
 inspect();
