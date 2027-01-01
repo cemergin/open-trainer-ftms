@@ -113,6 +113,8 @@ it("renders the latest frame after decode and returns to pixel art without a sta
   const pixels = new Uint8ClampedArray([
     200, 230, 20, 255, 100, 50, 30, 255, 0, 0, 0, 0, 20, 21, 24, 255,
   ]);
+  const waist = new Uint8ClampedArray(10 * 10 * 4).fill(255);
+  waist.set(pixels);
   const ctx = {
     save: vi.fn(),
     restore: vi.fn(),
@@ -127,6 +129,8 @@ it("renders the latest frame after decode and returns to pixel art without a sta
     closePath: vi.fn(),
     moveTo: coordinates,
     lineTo: coordinates,
+    quadraticCurveTo: coordinates,
+    bezierCurveTo: coordinates,
     ellipse: coordinates,
     arc: coordinates,
     stroke: vi.fn(),
@@ -134,13 +138,14 @@ it("renders the latest frame after decode and returns to pixel art without a sta
     drawImage,
     createRadialGradient: () => gradient,
     createLinearGradient: () => gradient,
-    getImageData: () => ({ data: pixels.slice() }),
+    getImageData: () => ({ data: waist.slice() }),
     putImageData: vi.fn(),
   };
   const canvas = { style: { imageRendering: "" }, dataset: {}, getContext: () => ctx };
   Object.assign(ctx, { canvas });
   vi.stubGlobal("document", { createElement: () => ({ getContext: () => ctx }) });
-  const image = (): HTMLImageElement => ({ naturalWidth: 4, naturalHeight: 1 }) as HTMLImageElement;
+  const image = (): HTMLImageElement =>
+    ({ naturalWidth: 10, naturalHeight: 10 }) as HTMLImageElement;
   const art = {
     road: image(),
     valley: image(),
@@ -182,8 +187,35 @@ it("renders the latest frame after decode and returns to pixel art without a sta
   draw({ ...scene, meters: 946, elapsed: 100, crowds: false, still: true });
   expect(commands.some(([src, , v]) => src === art.roadside && v === 501)).toBe(false);
   expect(ctx.putImageData).toHaveBeenCalledTimes(6);
+  const recolored = ctx.putImageData.mock.calls[0]?.[0] as ImageData;
+  // Preserve the hands and blend out only the lower middle of the photo.
+  expect(recolored.data[4 * 90 + 3]).toBe(255);
+  expect(recolored.data[4 * 95 + 3]).toBe(0);
+  expect(recolored.data[4 * 99 + 3]).toBe(255);
   draw({ ...scene, meters: 999.8, kit: { ...defaultKit, number: 29, jersey: "#34344f" } });
   expect(ctx.fillText).toHaveBeenCalledWith("29", 0, 0);
   draw({ ...scene, city: "Rio de Janeiro", meters: 946 });
   expect(canvas.style.imageRendering).toBe("pixelated");
+});
+
+it("keeps the Nevşehir cleats opposed and knees tracking over the pedals for a full revolution", async () => {
+  const { stroke, point } = await import("../src/ui/nevsehir/legs");
+  const { bike } = await import("../src/ui/rider-geometry");
+  const center = point(bike.bottom);
+  for (let i = 0; i < 72; i++) {
+    const t = (i * Math.PI) / 36;
+    const left = stroke(-1, Math.sin(t), Math.cos(t));
+    const right = stroke(1, Math.sin(t), Math.cos(t));
+    expect(left.pedal[0] + right.pedal[0]).toBeCloseTo(center[0] * 2);
+    expect(left.pedal[1] + right.pedal[1]).toBeCloseTo(center[1] * 2);
+    for (const { hip, knee, ankle, heel, toe, pedal, crank } of [left, right]) {
+      expect(knee[1]).toBeGreaterThan(hip[1]);
+      expect(ankle[1]).toBeGreaterThan(knee[1]);
+      expect(Math.abs(knee[0] - pedal[0])).toBeLessThan(85);
+      expect(Math.abs(pedal[0] - crank[0])).toBeCloseTo(39.28);
+      expect(pedal[0]).toBeGreaterThan(heel[0]);
+      expect(pedal[0]).toBeLessThan(toe[0]);
+      expect(pedal[1]).toBeGreaterThan(ankle[1]);
+    }
+  }
 });

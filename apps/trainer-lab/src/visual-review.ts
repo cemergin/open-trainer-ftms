@@ -1,3 +1,5 @@
+import { cyclist as cinematicRider, uniform } from "./ui/nevsehir/rider";
+import { valleyView } from "./ui/nevsehir/valley";
 import { courseArt } from "./ui/nevsehir/assets";
 import { closeUp } from "./ui/nevsehir/market";
 import { musician } from "./ui/street-musician";
@@ -63,7 +65,43 @@ function frame(t = 0, distance = 0): Frame {
   };
 }
 
+function cinematicPoses(): void {
+  const target = byId("poses");
+  target.replaceChildren();
+  const view = valleyView(0, true);
+  void courseArt().then(
+    ({ jersey }) => {
+      if (city.value !== cinematicCity) return;
+      const sprite = uniform(jersey, kit);
+      const poses = [];
+      for (let i = 0; i < 8; i++) {
+        const canvas = document.createElement("canvas");
+        canvas.width = 336;
+        canvas.height = 560;
+        canvas.style.imageRendering = "auto";
+        canvas.setAttribute("aria-label", "Pedal angle " + String(i * 45) + " degrees");
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return;
+        const angle = (i * Math.PI) / 4;
+        ctx.scale(4, 4);
+        ctx.translate(42 - view.project(0).x, -68);
+        cinematicRider(ctx, view, kit, sprite, 0, 0, Math.sin(angle), Math.cos(angle), 0);
+        poses.push(canvas);
+      }
+      target.replaceChildren(...poses);
+      if (location.hash === "#poses") target.scrollIntoView();
+    },
+    () => {
+      if (city.value === cinematicCity) target.textContent = "Rider preview unavailable.";
+    },
+  );
+}
+
 function poses(): void {
+  if (city.value === cinematicCity) {
+    cinematicPoses();
+    return;
+  }
   byId("poses").replaceChildren();
   const bounds: number[] = [];
   for (let i = 0; i < 8; i++) {
@@ -322,8 +360,7 @@ function inspect(): void {
   if (!kitSaved)
     byId("current-rider").textContent += " · Preview only. Browser storage is unavailable.";
   byId("geometry").hidden = cinematic;
-  byId("poses").hidden = cinematic;
-  byId("enlarge").parentElement?.toggleAttribute("hidden", cinematic);
+
   draw(frame());
   if (city.value !== cinematicCity || stage.dataset.ready === "true") measure();
 }
@@ -429,12 +466,14 @@ city.value = namedCourse(preview.get("city")) ?? "Miami";
 const momentName = preview.get("moment");
 if (momentName && [...moment.options].some((option) => option.value === momentName))
   moment.value = momentName;
-city.onchange = moment.onchange = () => {
+city.onchange = moment.onchange = (event) => {
+  if (event.target === city) poses();
   form.reset();
   byId("next").textContent = "";
   inspect();
 };
 play.onclick = playback;
+if (location.hash === "#poses") byId("enlarge", HTMLInputElement).checked = true;
 poses();
 inspect();
 reviews();

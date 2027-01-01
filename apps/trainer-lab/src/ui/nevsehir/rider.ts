@@ -1,12 +1,10 @@
-import { bike, legPose, type Point } from "../rider-geometry";
+import { leg, bibShorts, point, yaw } from "./legs";
+import { bike, type Point } from "../rider-geometry";
 import { wheelRotation } from "../bike-motion";
 import { bibLabel, type RiderKit } from "../../rider-kit";
 import type { ValleyView } from "./valley";
 
 type Ctx = CanvasRenderingContext2D;
-function point([forward, up]: Point, side = 0): Point {
-  return [forward * 0.25 + side * 0.97, -up - forward * 0.13 + side * 0.033];
-}
 function line(ctx: Ctx, a: Point, b: Point, size: number, color: string | CanvasGradient): void {
   ctx.beginPath();
   ctx.moveTo(...a);
@@ -19,7 +17,7 @@ function line(ctx: Ctx, a: Point, b: Point, size: number, color: string | Canvas
 function wheel(ctx: Ctx, axle: Point, turn: number): void {
   ctx.save();
   ctx.translate(...point(axle));
-  ctx.transform(0.25, -0.13, 0, 1, 0, 0);
+  ctx.transform(yaw, -0.13, 0, 1, 0, 0);
   for (const [r, width, color] of [
     [321, 34, "#110f17"],
     [311, 18, "#453c41"],
@@ -72,49 +70,11 @@ function frame(ctx: Ctx, kit: RiderKit, turn: number): void {
   line(ctx, [-15, -1028], [123, -1040], 41, "#13121a");
 }
 
-function limb(ctx: Ctx, a: Point, b: Point, start: number, end: number, color: string): void {
-  const [x, y] = a;
-  const [u, v] = b;
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate(Math.atan2(y - v, x - u) + Math.PI / 2);
-  const length = Math.hypot(u - x, v - y);
-  const light = ctx.createLinearGradient(-start, 0, start, 0);
-  light.addColorStop(0, "#ffcb8f");
-  light.addColorStop(0.16, color);
-  light.addColorStop(0.65, color);
-  light.addColorStop(1, "#271c29");
-  ctx.fillStyle = light;
-  ctx.beginPath();
-  ctx.arc(0, 0, start, Math.PI, 2 * Math.PI);
-  ctx.lineTo(end, length);
-  ctx.arc(0, length, end, 0, Math.PI);
-  ctx.closePath();
-  ctx.fill();
-  const shadow = ctx.createLinearGradient(-start, 0, start, 0);
-  shadow.addColorStop(0, "#22152800");
-  shadow.addColorStop(0.75, "#150c2477");
-  shadow.addColorStop(1, "#0b09179a");
-  ctx.fillStyle = shadow;
-  ctx.fill();
-  ctx.restore();
-}
-
-function leg(ctx: Ctx, kit: RiderKit, side: number, phase: number, reach: number): void {
-  const { ankle, knee, pedal, heel, toe } = legPose(phase * side, reach * side);
-  const foot = point(ankle, side * 122);
-  const joint = point(knee, side * 145);
-  const hip = point(bike.hip, side * 103);
-  const sock: Point = [foot[0] * 0.62 + joint[0] * 0.38, foot[1] * 0.62 + joint[1] * 0.38];
-  const hem: Point = [hip[0] * 0.26 + joint[0] * 0.74, hip[1] * 0.26 + joint[1] * 0.74];
-  line(ctx, point(bike.bottom), point(pedal, side * 76), 23, "#1c1723");
-  limb(ctx, joint, foot, 63, 32, kit.skin);
-  limb(ctx, sock, foot, 49, 38, "#fff7ea");
-  line(ctx, point(heel, side * 122), point(toe, side * 122), 94, "#211c29");
-  limb(ctx, point(toe, side * 122), point(heel, side * 122), 41, 47, "#fff9ee");
-  line(ctx, [foot[0] - 20, foot[1] + 26], [foot[0] + 14, foot[1] + 30], 9, "#5d5759");
-  limb(ctx, hip, joint, 101, 63, kit.skin);
-  limb(ctx, hip, hem, 106, 81, kit.shorts);
+function kitRegion(r: number, g: number, b: number, y: number): number {
+  if (g > b + 32 && g > r * 0.88) return 0;
+  if (y < 0.19 && b > 60) return 1;
+  if (r > g * 1.22 && r > 64) return 2;
+  return y > 0.84 ? 3 : -1;
 }
 
 // Recolour the photographic jersey once per kit, preserving its folds and rim light.
@@ -136,16 +96,12 @@ export function uniform(photo: HTMLImageElement, kit: RiderKit): HTMLCanvasEleme
       g = data[i + 1] ?? 0,
       b = data[i + 2] ?? 0;
     const y = i / (4 * sprite.width * sprite.height);
-    const fabric = g > b + 32 && g > r * 0.88;
-    const region = fabric
-      ? 0
-      : y < 0.19 && b > 60
-        ? 1
-        : r > g * 1.22 && r > 64
-          ? 2
-          : y > 0.84
-            ? 3
-            : -1;
+    // Feather the photographic waist into the moving bib, retaining both hands.
+    const x = ((i / 4) % sprite.width) / sprite.width;
+    if (y > 0.82 && x > 0.11 && x < 0.79) {
+      data[i + 3] = (data[i + 3] ?? 0) * Math.max(0, 1 - (y - 0.82) / 0.068);
+    }
+    const region = kitRegion(r, g, b, y);
     const rgb = colors[region];
     const baseline = exposure[region];
     if (rgb === undefined || baseline === undefined) continue;
@@ -195,10 +151,15 @@ export function cyclist(
   ctx.scale(0.075, 0.075);
   ctx.transform(1, 0, -view.bend * 0.00075 * Math.min(1, speed / 30), 1, 0, 0);
   ctx.lineCap = "round";
+  line(ctx, [-214, -1076], [338, -1070], 26, "#15141d");
+  line(ctx, [165, -1070], point(bike.head), 31, "#23232b");
   leg(ctx, kit, -1, phase, reach);
   frame(ctx, kit, wheelRotation(view.meters + ahead));
   leg(ctx, kit, 1, phase, reach);
-  ctx.translate(60 + phase * 9, -1010 + Math.abs(phase) * 7);
+  bibShorts(ctx, kit.shorts, phase);
+  line(ctx, [-17, -965], [114, -963], 21, "#131219");
+  line(ctx, [-14, -961], [44, -957], 4, "#b09275");
+  ctx.translate(48 + phase * 6, -1010 + phase * phase * 4);
   ctx.rotate(phase * 0.02);
   for (const side of [-1, 1]) line(ctx, [side * 276, -41], [side * 263, 38], 25, "#16151b");
   ctx.drawImage(jersey, -301, -641, 622, 654);
