@@ -4,6 +4,8 @@ import {
   createLabConnection,
   readLabTraceFile,
   LabReplay,
+  scenarios,
+  type Scenario,
   type LabConnection,
   type LabFault,
   type CommandEvent,
@@ -247,6 +249,7 @@ function bind(next: Trainer): void {
           status.decodedParameters?.status !== "error";
         if (calibrationActive) checks.cancel("Calibration interrupted checks");
         updateChecks();
+        renderScenarios();
         byId("calibration", HTMLDetailsElement).open = true;
         text(
           "spindown-status",
@@ -323,7 +326,49 @@ function updateChecks(): void {
   byId("checks-calibration").hidden = !calibrationActive || trainer?.connection.current !== "ready";
 }
 
+const scenarioPanel = byId("scenarios", HTMLFieldSetElement);
+function renderScenarios(): void {
+  const simulation = labConnection?.scenarios;
+  scenarioPanel.hidden = !simulation || trainer?.connection.current !== "ready" || replaying;
+  const running = trainer?.activity.current === "running";
+  scenarioPanel.disabled =
+    scenarioPanel.hidden ||
+    !running ||
+    Boolean(controls?.busy) ||
+    disconnecting ||
+    calibrationActive;
+  if (!running) simulation?.reset();
+  if (simulation && !scenarioPanel.hidden)
+    text(
+      "scenario-status",
+      running
+        ? simulation.status
+        : "Start the 80 W demo or resume the simulator to change readings.",
+    );
+}
+
+for (const action of Object.keys(scenarios) as Scenario[]) {
+  const item = document.createElement("button");
+  item.type = "button";
+  item.className = "button subtle";
+  item.textContent = scenarios[action];
+  item.addEventListener("click", () => {
+    const simulation = labConnection?.scenarios;
+    if (!simulation || scenarioPanel.disabled || replaying) return;
+    const current = trainer?.telemetry.current;
+    simulation.apply(
+      action,
+      current?.instantaneousPowerWatts ?? 0,
+      current?.instantaneousCadenceRpm ?? 0,
+    );
+    log("Simulated readings · " + scenarios[action]);
+    renderScenarios();
+  });
+  byId("scenario-buttons").append(item);
+}
+
 function renderState(): void {
+  renderScenarios();
   updateChecks();
   const connection = trainer?.connection.current ?? "disconnected";
   const control = trainer?.control.current ?? "unavailable";
@@ -544,6 +589,8 @@ function renderCapabilities(value: TrainerCapabilities | null): void {
 }
 
 function renderFreshness(): void {
+  if (!scenarioPanel.disabled && labConnection?.scenarios)
+    text("scenario-status", labConnection.scenarios.status);
   const age =
     lastTelemetryAt === undefined ? undefined : Math.max(0, Date.now() - lastTelemetryAt) / 1000;
   text("packet-age", age === undefined ? "—" : `${age.toFixed(1)} s`);
@@ -737,6 +784,7 @@ for (const [formId, inputId, label, operation] of [
     const current = trainer;
     const desk = controls;
     if (!current || !desk || field.disabled || !field.reportValidity()) return;
+    labConnection?.scenarios?.reset();
     void perform(`${label}: ${field.value}`, () =>
       desk.runTarget(() => operation(current, field.valueAsNumber)),
     );
@@ -751,6 +799,7 @@ for (const [id, control] of [
     const desk = controls;
     if (!current || !desk || button(id).disabled) return;
     // Block automatic checks through the calibration result, not just the command acknowledgement.
+    labConnection?.scenarios?.reset();
     if (control === "start") calibrationActive = true;
     text("spindown-status", "Awaiting machine-status updates.");
     void perform(`Spin-down ${control}`, () =>

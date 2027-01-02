@@ -220,6 +220,7 @@ export async function rideFit(record: RideRecord): Promise<Uint8Array<ArrayBuffe
   const fit = await import("./fit");
   return fit.rideFit(record);
 }
+export { scenarios, type Scenario } from "./lab-scenarios";
 export { RideCoach } from "./coaching";
 
 export type { CommandEvent, MachineStatus, SpinDownResponse } from "@open-trainer/ftms";

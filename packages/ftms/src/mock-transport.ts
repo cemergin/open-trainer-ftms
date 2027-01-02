@@ -18,6 +18,8 @@ interface MockCommandResponse {
 }
 
 export interface MockFtmsTransportOptions {
+  /** Optional per-tick readings while running. Silence only affects bike data, never control replies. */
+  sample?: () => { powerWatts?: number; cadenceRpm?: number; drop?: boolean } | undefined;
   controlResponseDelayMs?: number;
   resistanceControlFormat?: "sint16" | "uint8";
   supportsTargetCadence?: boolean;
@@ -289,11 +291,17 @@ export class MockFtmsTransport implements FtmsTransport {
     this.#power += (desiredPower - this.#power) * Math.min(deltaSeconds * 2.2, 1);
     this.#cadence +=
       ((this.#running ? this.#targetCadence : 0) - this.#cadence) * Math.min(deltaSeconds * 2, 1);
+    const sample = this.#running ? this.options.sample?.() : undefined;
+    if (sample?.powerWatts !== undefined)
+      this.#power = Math.max(0, Math.min(sample.powerWatts, 1800));
+    if (sample?.cadenceRpm !== undefined)
+      this.#cadence = Math.max(0, Math.min(sample.cadenceRpm, 250));
     this.#speed +=
       ((this.#running ? 12 + this.#power * 0.085 : 0) - this.#speed) *
       Math.min(deltaSeconds * 1.5, 1);
     this.#distance += (this.#speed / 3.6) * deltaSeconds;
     if (this.#running) this.#elapsed += deltaSeconds;
+    if (sample?.drop) return;
 
     const flags = (1 << 2) | (1 << 4) | (1 << 5) | (1 << 6) | (1 << 11);
     const bytes = new Uint8Array(15);

@@ -39,6 +39,41 @@ it("clears telemetry and locks commands on simulator disconnect, then reconnects
     await vi.advanceTimersByTimeAsync(2000);
     expect(byId("activity-state").textContent).toBe("running");
     expect(Number(byId("power").textContent)).toBeGreaterThan(0);
+    const panel = byId("scenarios", HTMLFieldSetElement);
+    const simulate = (label: string): void => {
+      const choice = Array.from(panel.querySelectorAll("button")).find(
+        (item) => item.textContent === label,
+      );
+      if (!choice) throw new Error(`Missing simulator button ${label}`);
+      choice.click();
+    };
+    expect(panel.disabled).toBe(false);
+    simulate("105 W");
+    simulate("+10 W");
+    simulate("−10 rpm");
+    await vi.advanceTimersByTimeAsync(250);
+    expect(byId("power").textContent).toBe("115");
+    expect(byId("cadence").textContent).toBe("75");
+    simulate("6 s dropout");
+    await vi.advanceTimersByTimeAsync(5750);
+    expect(byId("freshness").textContent).toBe("STALE DATA");
+    expect(button("stop").disabled).toBe(false);
+    await vi.advanceTimersByTimeAsync(250);
+    expect(byId("freshness").textContent).toBe("LIVE DATA");
+    expect(byId("power").textContent).toBe("115");
+    power.value = "95";
+    byId("power-form", HTMLFormElement).requestSubmit();
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(byId("power").textContent).toBe("95");
+    simulate("Run 25 s workout");
+    await vi.advanceTimersByTimeAsync(5250);
+    expect(byId("power").textContent).toBe("90");
+    button("pause").click();
+    await vi.advanceTimersByTimeAsync(250);
+    expect(panel.disabled).toBe(true);
+    button("start").click();
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(byId("power").textContent).toBe("95");
     button("hold-chart").click();
     expect(byId("chart-status").textContent).toContain("frozen");
     button("stop").click();

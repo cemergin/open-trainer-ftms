@@ -312,6 +312,24 @@ summary {
   background: var(--color-accent-subtle);
 }
 
+#scenarios {
+  min-width: 0;
+  margin-inline: 0;
+  padding-top: var(--space-2);
+}
+.scenario-buttons {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+@media (max-width: 620px) {
+  .scenario-buttons {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.scenario-buttons .button {
+  padding-inline: var(--space-2);
+}
 .simulator-test p,
 .control-note {
   color: var(--color-text-muted);

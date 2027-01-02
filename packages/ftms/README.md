@@ -129,6 +129,8 @@ Discovery is strict by default: if a trainer advertises a target feature but its
 
 ## Record, replay, and inject faults
 
+For repeatable workout tests, pass a synchronous `sample` callback to `MockFtmsTransport`. Each running tick can override `powerWatts` (0–1800) or `cadenceRpm` (0–250) before the trainer encodes the packet. Return `{ drop: true }` to skip that bike notification while time, distance and control responses continue. Return `undefined` to follow trainer targets again.
+
 The testing entry point wraps the public `FtmsTransport` interface. Recording captures protocol bytes, relative times, and connection sessions; it excludes device names, addresses, and wall-clock timestamps. Recording limits mark a trace as truncated instead of growing without bound. `parseTransportTrace()` validates imported data and strips unrelated properties. Replay rejects truncated traces and mismatched writes, and never connects to hardware.
 
 This complete example records a simulated session, then repeats its command sequence offline:

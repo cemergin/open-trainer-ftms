@@ -1,10 +1,39 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { CONTROL_OPCODE } from "../src/commands.js";
 import { MockFtmsTransport } from "../src/mock-transport.js";
 import { CONTROL_RESULT } from "../src/types.js";
 import { FTMS_UUIDS } from "../src/uuids.js";
 
 describe("MockFtmsTransport protocol behavior", () => {
+  it("limits sample overrides to running bike notifications and keeps Stop responsive", async () => {
+    vi.useFakeTimers();
+    const sample = vi
+      .fn()
+      .mockReturnValueOnce({ powerWatts: 2000, cadenceRpm: -5 })
+      .mockReturnValue({ drop: true });
+    const transport = new MockFtmsTransport({ sample });
+    const packets: DataView[] = [];
+    try {
+      await transport.connect();
+      await transport.subscribe(FTMS_UUIDS.indoorBikeData, (view) => packets.push(view));
+      await vi.advanceTimersByTimeAsync(250);
+      expect(sample).not.toHaveBeenCalled();
+      await transport.write(FTMS_UUIDS.controlPoint, Uint8Array.of(CONTROL_OPCODE.requestControl));
+      await transport.write(FTMS_UUIDS.controlPoint, Uint8Array.of(CONTROL_OPCODE.startResume));
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(packets).toHaveLength(2);
+      expect(packets[1]?.getInt16(11, true)).toBe(1800);
+      expect(packets[1]?.getUint16(4, true)).toBe(0);
+      await transport.write(FTMS_UUIDS.controlPoint, Uint8Array.of(CONTROL_OPCODE.stopPause, 1));
+      await vi.advanceTimersByTimeAsync(250);
+      expect(packets).toHaveLength(3);
+      expect(sample).toHaveBeenCalledTimes(4);
+    } finally {
+      await transport.disconnect();
+      vi.useRealTimers();
+    }
+  });
+
   it("enforces connection and characteristic access", async () => {
     const transport = new MockFtmsTransport();
     await expect(transport.read(FTMS_UUIDS.feature)).rejects.toThrow(/disconnected/);

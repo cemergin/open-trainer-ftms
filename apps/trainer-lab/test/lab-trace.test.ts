@@ -19,6 +19,83 @@ const write = (bytes: number[], characteristic = 0x2ad9): object => ({
 afterEach(() => vi.useRealTimers());
 
 describe("Lab offline session tools", () => {
+  it("can step readings independently, interrupt a sequence and follow targets again", () => {
+    vi.useFakeTimers();
+    const { scenarios: sim } = createLabConnection(true, "sint16", "none");
+    if (!sim) throw new Error("Expected simulator");
+    sim.apply("workout", 0, 0);
+    for (const powerWatts of [80, 90, 100, 180, 60]) {
+      expect(sim.status).toContain("Workout");
+      expect(sim.sample()).toEqual({ powerWatts });
+      vi.advanceTimersByTime(5000);
+    }
+    expect(sim.sample()).toEqual({});
+    expect(sim.status).toContain("Following");
+    sim.apply("up", 1795, 84);
+    expect(sim.sample().powerWatts).toBe(1800);
+    sim.apply("workout", 0, 0);
+    sim.apply("down", 0, 0);
+    sim.apply("slow", 0, 84);
+    sim.apply("fast", 0, 84);
+    vi.advanceTimersByTime(6000);
+    expect(sim.sample()).toEqual({ powerWatts: 70, cadenceRpm: 84 });
+    sim.apply("cadence", 0, 0);
+    sim.apply("down", 0, 0);
+    expect(sim.sample()).toEqual({ powerWatts: 60, cadenceRpm: 0 });
+    sim.apply("gap", 0, 0);
+    expect(sim.status).toContain("muted");
+    sim.apply("sprint", 0, 0);
+    expect(sim.status).toContain("180 W");
+    sim.apply("recover", 0, 0);
+    expect(sim.sample().powerWatts).toBe(60);
+    sim.apply("coast", 0, 0);
+    sim.apply("down", 0, 0);
+    expect(sim.sample()).toEqual({ powerWatts: 0, cadenceRpm: 0 });
+    sim.apply("reset", 0, 0);
+    expect(sim.sample()).toEqual({});
+  });
+  it("isolates simulated readings from hardware and captures them for offline replay", async () => {
+    vi.useFakeTimers();
+    expect(createLabConnection(false, "sint16", "none").scenarios).toBeUndefined();
+    const { scenarios, trainer, recording } = createLabConnection(true, "sint16", "none");
+    await trainer.connect();
+    await trainer.acquireControl();
+    await trainer.setTargetPower(80);
+    await trainer.start();
+    const readings: number[] = [];
+    trainer.telemetry.subscribe((value) => {
+      if (value?.instantaneousPowerWatts !== undefined)
+        readings.push(value.instantaneousPowerWatts);
+    });
+    scenarios?.apply("steady", 0, 0);
+    await vi.advanceTimersByTimeAsync(250);
+    expect(trainer.telemetry.current).toMatchObject({
+      instantaneousPowerWatts: 105,
+      instantaneousCadenceRpm: 85,
+    });
+    scenarios?.apply("gap", 105, 85);
+    await trainer.setTargetPower(90);
+    await vi.advanceTimersByTimeAsync(5750);
+    expect(readings).toEqual([105]);
+    await vi.advanceTimersByTimeAsync(250);
+    expect(readings).toEqual([105, 105]);
+    scenarios?.reset();
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(readings.at(-1)).toBe(90);
+    await trainer.stop();
+    await trainer.disconnect();
+    expect(recording.trace.events.filter((event) => event.kind === "write")).toHaveLength(5);
+    const replay = new LabReplay(parseLabTrace(JSON.stringify(recording.trace)));
+    const replayed: number[] = [];
+    replay.trainer.telemetry.subscribe((value) => {
+      if (value?.instantaneousPowerWatts !== undefined)
+        replayed.push(value.instantaneousPowerWatts);
+    });
+    const play = replay.play(vi.fn());
+    await vi.runAllTimersAsync();
+    await play;
+    expect(replayed).toEqual(readings);
+  });
   it("records and automatically replays the full Lab command surface", async () => {
     vi.useFakeTimers();
     const session = createLabConnection(true, "sint16", "none");

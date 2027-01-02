@@ -20,6 +20,7 @@ it("keeps Stop live, resets reports, handles disconnect and copies a sanitized c
     await vi.advanceTimersByTimeAsync(500);
     expect(run.disabled).toBe(true);
     expect(button("disconnect").disabled).toBe(true);
+    expect(byId("scenarios", HTMLFieldSetElement).disabled).toBe(true);
     expect(button("stop").disabled).toBe(false);
     button("stop").click();
     await vi.advanceTimersByTimeAsync(300);

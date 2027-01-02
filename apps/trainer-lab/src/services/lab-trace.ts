@@ -11,6 +11,8 @@ import {
   type TransportTrace,
 } from "@open-trainer/ftms/testing";
 
+import { LabScenarios } from "./lab-scenarios";
+
 export const LAB_TRACE_BYTE_LIMIT = 4_000_000;
 export type LabFault =
   "none" | "delay-response" | "drop-response" | "reject-power" | "disconnect-power";
@@ -35,6 +37,7 @@ function faultsFor(mode: LabFault): TransportFault[] {
 export interface LabConnection {
   readonly trainer: Trainer;
   readonly recording: RecordingFtmsTransport;
+  readonly scenarios?: LabScenarios;
 }
 
 export function createLabConnection(
@@ -42,8 +45,10 @@ export function createLabConnection(
   resistanceControlFormat: ResistanceControlFormat,
   fault: LabFault,
 ): LabConnection {
-  const source = simulator
+  const scenarios = simulator ? new LabScenarios() : undefined;
+  const source = scenarios
     ? new MockFtmsTransport({
+        sample: () => scenarios.sample(),
         resistanceControlFormat,
         supportsTargetCadence: true,
         supportsSpindown: true,
@@ -54,7 +59,11 @@ export function createLabConnection(
       ? new FaultInjectionFtmsTransport(source, faultsFor(fault))
       : source;
   const recording = new RecordingFtmsTransport(transport, { maxEvents: 10_000, maxBytes: 500_000 });
-  return { trainer: createTrainer(recording, { resistanceControlFormat }), recording };
+  return {
+    trainer: createTrainer(recording, { resistanceControlFormat }),
+    recording,
+    ...(scenarios ? { scenarios } : {}),
+  };
 }
 
 function commandFor(bytes: readonly number[]): (trainer: Trainer) => Promise<unknown> {
