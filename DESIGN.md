@@ -49,7 +49,9 @@ History and recovery describe browser-local storage plainly. The last 100 rides 
 
 ## Layout and motion
 
-Before a ride, Dashboard previews the effort profile and Arcade shows the course. Live gauges and race standings appear once the session starts. The four Spice radio choices include a plain profile and one, two or three peppers. Short selection animations respect reduced motion. Past rides uses native disclosures for the list and for each ride, keeping the date, duration, average power and distance visible in the collapsed row.
+Dashboard previews the effort profile. Arcade shows the course. Weekly plan gives the seven days their own page. A single Load ride action returns to setup and keeps the selected day visible. Workout profiles use the same visual language across the planner, ride picker and setup. Live gauges and standings appear once the session starts.
+
+`ui/disclosure.css` gives native details and summary elements a shared chevron, open state and short entrance animation. Tool headings keep icons on the left and context on the right, with a second line on narrow screens. Past rides nests these disclosures and keeps key stats visible while collapsed. Reduced motion removes the transitions and profile animations.
 
 Setup uses a compact masthead so the connection controls and workout dashboard appear sooner. Desktop places workout selection beside the dashboard. Active riding hides setup and uses two columns for power and guidance at widths of over 920 px, keeping interval progress and ride controls visible. The responsive fallback stacks panels on narrow screens; it is not a claim of phone Bluetooth support or completed mobile validation.
 

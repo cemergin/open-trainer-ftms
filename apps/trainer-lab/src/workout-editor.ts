@@ -46,7 +46,8 @@ class EditorView implements WorkoutEditor {
       this.profile.name = this.name.value;
       this.renderPreview();
     });
-    this.fieldset.append(label("Workout name", this.name));
+    const setup = element("div", "editor-setup");
+    setup.append(label("Workout name", this.name));
     const favorites = element("div", "editor-toolbar");
     favorites.append(
       label("Saved workouts", this.saved),
@@ -61,7 +62,8 @@ class EditorView implements WorkoutEditor {
         }),
       ),
     );
-    this.fieldset.append(favorites, this.preview, this.blocks);
+    setup.append(favorites);
+    this.fieldset.append(setup, this.preview, this.blocks);
     const add = element("div", "editor-toolbar");
     add.append(
       button("+ Steady block", () => this.addBlock([newStep()])),
@@ -365,6 +367,7 @@ function profileChart(workout: Workout): SVGSVGElement {
   const ns = "http://www.w3.org/2000/svg";
   const svg = document.createElementNS(ns, "svg");
   svg.setAttribute("viewBox", "0 0 600 100");
+  svg.setAttribute("preserveAspectRatio", "none");
   svg.setAttribute("role", "img");
   svg.setAttribute("aria-label", `${workout.name}, power profile`);
   const maximum = Math.max(

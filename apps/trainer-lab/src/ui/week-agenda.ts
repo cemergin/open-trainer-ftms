@@ -1,37 +1,28 @@
+import { rideOutcome } from "../ride-plan";
+import { listRides, pinRide } from "../services";
 import { createSession, isSessionId, sessionById } from "../sessions";
 import type { Day, PlannedRide, TrainingWeek } from "../training-week";
 import { createWorkout, WORKOUT_OPTIONS } from "../workout";
+import { spiceWorkout } from "../workout-spice";
+import { localDate, recordingFor, rideName, shiftDate, shortDate, slotKey } from "../week-calendar";
 import { byId, text } from "./dom";
 import { miniProfile } from "./workout-profile";
-
-export function localDay(): number {
-  return (new Date().getDay() + 6) % 7;
-}
-
-function rideName(ride: PlannedRide): string {
-  if (isSessionId(ride.preset)) return sessionById(ride.preset).name;
-  return WORKOUT_OPTIONS.find((item) => item.id === ride.preset)?.name ?? ride.preset;
-}
 
 export function rideLabel(day: Day | undefined): string {
   return day?.type === "ride" ? `${rideName(day)} · ${day.minutes} min` : "Rest";
 }
 
-function restCue(days: Day[], index: number): string {
-  const next = [...days.slice(index + 1), ...days.slice(0, index)].find(
-    (day) => day.type === "ride",
-  );
-  return next
-    ? `Next ride · ${next.day.toUpperCase()} · ${rideLabel(next)}`
-    : "Your week is clear. Edit the week to add a ride.";
-}
-
-function dayCard(day: Day, today: boolean): HTMLButtonElement {
-  const card = document.createElement("button");
-  card.type = "button";
-  card.className = "button subtle ride-card";
+function dayCard(
+  day: Day,
+  date: string,
+  today: boolean,
+  setup: (day: PlannedRide) => void,
+): HTMLElement {
+  const card = document.createElement("article");
+  card.className = "ride-card";
   const label = document.createElement("small");
-  label.textContent = day.day.toUpperCase() + (today ? " · TODAY" : "");
+  label.textContent =
+    day.day.toUpperCase() + " " + date.slice(-2).replace(/^0/, "") + (today ? " · TODAY" : "");
   if (today) card.setAttribute("aria-current", "date");
   const name = document.createElement("strong");
   card.append(label, name);
@@ -43,55 +34,100 @@ function dayCard(day: Day, today: boolean): HTMLButtonElement {
   name.textContent = rideName(day);
   const time = document.createElement("span");
   time.className = "ride-detail";
-  time.textContent = `${day.minutes} min`;
-  // Random mixes get their actual interval shape only when loaded.
-  if (day.variant === "classic") {
-    const ride = isSessionId(day.preset)
-      ? createSession(day.preset)
-      : createWorkout(day.preset, day.minutes, 100);
-    card.append(miniProfile(ride));
-  } else time.textContent += " · " + day.variant;
-  card.append(time);
+  time.textContent = `${day.minutes} min` + (day.variant === "classic" ? "" : " · " + day.variant);
+  const cue = document.createElement("span");
+  cue.className = "week-purpose";
+  cue.textContent =
+    day.purpose ??
+    (isSessionId(day.preset)
+      ? sessionById(day.preset).cue
+      : (WORKOUT_OPTIONS.find((o) => o.id === day.preset)?.description ?? ""));
+  const profile = isSessionId(day.preset)
+    ? createSession(day.preset)
+    : createWorkout(day.preset, day.minutes, 100);
+  const mix =
+    day.variant !== "classic" && !isSessionId(day.preset)
+      ? spiceWorkout(profile, day.preset, 1, day.variant)
+      : profile;
+  const load = document.createElement("button");
+  load.type = "button";
+  load.className = "button " + (today ? "primary" : "subtle");
+  load.textContent = "Load ride";
+  load.setAttribute("aria-label", "Load ride · " + day.day.toUpperCase() + " · " + rideName(day));
+  load.onclick = () => setup(day);
+  card.append(time, miniProfile(mix), cue, load);
   return card;
 }
 
 export function showAgenda(
   plan: TrainingWeek,
+  monday: string,
   today: number,
   setup: (day: PlannedRide) => void,
 ): void {
-  const action = byId("week-setup", HTMLButtonElement);
+  const records = listRides();
+  let complete = 0;
+  let total = 0;
+  let next: PlannedRide | undefined;
   const cards = plan.days.map((day, i) => {
-    const card = dayCard(day, i === today);
-    card.onclick = () => select(i);
+    const date = shiftDate(monday, i);
+    const card = dayCard(day, date, i === today, setup);
+    if (day.type === "rest") return card;
+    total++;
+    const match = recordingFor(records, monday, day);
+    if (i >= today && !match?.pinned) next ??= day;
+    if (!match) return card;
+    const { ride, pinned } = match;
+    const when = shortDate(localDate(new Date(ride.startedAt)));
+    const button = document.createElement("button");
+    if (pinned) {
+      complete++;
+      card.classList.add("completed");
+      const cue = card.querySelector(".week-purpose");
+      if (cue)
+        cue.textContent =
+          (rideOutcome(ride) === "Workout complete" ? "✓ Completed" : "✓ With skips") +
+          " · " +
+          when;
+    }
+    button.className = "text-button pin-ride";
+    button.textContent = pinned ? "Unpin ride" : "Pin ride · " + when;
+    button.setAttribute(
+      "aria-label",
+      button.textContent + " · " + day.day.toUpperCase() + " · " + ride.name,
+    );
+    button.onclick = async () => {
+      button.disabled = true;
+      const success = await pinRide(ride.startedAt, pinned ? undefined : slotKey(monday, day));
+      button.disabled = false;
+      if (!card.isConnected) return;
+      if (success) {
+        showAgenda(plan, monday, today, setup);
+        byId("week-strip").children[i]?.querySelector<HTMLButtonElement>(".pin-ride")?.focus();
+      }
+      text(
+        "week-status",
+        success
+          ? pinned
+            ? "Ride unpinned. Your recording is still in Past rides."
+            : "Ride pinned to " + shortDate(date) + "."
+          : "Could not update your ride. Reload and try again.",
+      );
+    };
+    card.append(button);
     return card;
   });
-  function select(index: number): void {
-    const day = plan.days[index];
-    if (!day) return;
-    cards.forEach((card, i) => card.setAttribute("aria-pressed", String(i === index)));
-    const current = index === today;
-    const weekday =
-      ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"][index] ??
-      day.day;
-    text("week-when", (current ? "TODAY · " : "") + weekday.toUpperCase());
-    text("week-title", day.type === "ride" ? rideLabel(day) : "Rest day");
-    action.hidden = day.type === "rest";
-    if (day.type === "rest") {
-      action.onclick = null;
-      text("week-cue", restCue(plan.days, index));
-      return;
-    }
-    const cue = isSessionId(day.preset)
-      ? sessionById(day.preset).cue
-      : WORKOUT_OPTIONS.find((item) => item.id === day.preset)?.description;
-    text("week-cue", day.purpose ?? cue ?? plan.review);
-    action.textContent = current ? "Set up today’s ride →" : "Set up ride →";
-    action.title = current
-      ? "Check your workout before starting"
-      : "Ride today without changing your schedule";
-    action.onclick = () => setup(day);
-  }
   byId("week-strip").replaceChildren(...cards);
-  select(today);
+  text("week-progress", total ? `${complete} of ${total} rides complete` : "Rest week");
+  let cue = "Edit your week to schedule a ride.";
+  if (total && complete === total) cue = plan.review;
+  else if (total && (!next || (today < 0 && monday < localDate())))
+    cue = "Load any unfinished ride when it suits you.";
+  else if (next) {
+    cue =
+      plan.days[today] === next
+        ? "Load a ride to check your targets before starting."
+        : "Next ride · " + next.day.toUpperCase() + " · " + rideLabel(next);
+  }
+  text("week-cue", cue);
 }

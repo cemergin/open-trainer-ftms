@@ -59,10 +59,7 @@ export function mountSessions(
   };
   byId("plan-week").onclick = () => {
     library.close();
-    const panel = byId("week-panel", HTMLDetailsElement);
-    panel.open = true;
-    panel.querySelector("summary")?.focus();
-    panel.scrollIntoView({ block: "start" });
+    byId("open-week").click();
   };
   for (const session of SESSIONS) byId("session-list").append(sessionCard(session, select));
 

@@ -17,6 +17,7 @@ import { byId } from "../src/ui/dom";
 afterEach(() => {
   localStorage.clear();
   vi.restoreAllMocks();
+  vi.useRealTimers();
 });
 const sample = readFileSync("public/endurance-week.example.json", "utf8");
 it("accepts and persists the public example without changing rest days or targets", async () => {
@@ -122,12 +123,12 @@ function change(label: string, value: string): void {
   node.dispatchEvent(new Event("change", { bubbles: true }));
 }
 
-it("loads examples only as drafts and previews saved named sessions via Today", () => {
+it("loads examples only as drafts and loads saved sessions directly from Today", () => {
   vi.spyOn(Date.prototype, "getDay").mockReturnValue(2);
   document.documentElement.innerHTML = readFileSync("index.html", "utf8");
   byId("week-panel").scrollIntoView = vi.fn();
-  const preview = vi.fn();
-  mountWeek(preview);
+  const loadRide = vi.fn();
+  mountWeek(loadRide);
   const cards = document.querySelectorAll<HTMLButtonElement>(".week-examples button");
   expect(cards).toHaveLength(4);
   const club = cards[1];
@@ -138,18 +139,24 @@ it("loads examples only as drafts and previews saved named sessions via Today", 
   expect(byId("week-today").textContent).toContain("Club week");
   byId("week-draft").click();
   expect(byId("week-status").textContent).toContain("All rides are fixed");
-  expect(preview).not.toHaveBeenCalled();
+  expect(loadRide).not.toHaveBeenCalled();
   expect(loadWeek()).toBeNull();
   byId("week-save").click();
   expect(byId("week-today").textContent).toBe("Today · 2 × 10 tempo · 40 min");
-  byId("week-preview").click();
-  expect(preview).toHaveBeenCalledWith(expect.objectContaining({ preset: "tempo-blocks" }));
+  byId("load-today").click();
+  expect(loadRide).toHaveBeenCalledWith(
+    expect.objectContaining({ preset: "tempo-blocks" }),
+    expect.any(String),
+  );
   byId("week-edit").click();
   change('[aria-label="tue workout"]', "ftp-test");
-  expect(byId("week-preview").textContent).toBe("Saved ride today");
+  expect(byId("plan-context").textContent).toContain("2 × 10 tempo");
   expect(byId("week-total").textContent).toContain("185 min");
-  byId("week-preview").click();
-  expect(preview).toHaveBeenLastCalledWith(expect.objectContaining({ preset: "tempo-blocks" }));
+  byId("load-today").click();
+  expect(loadRide).toHaveBeenLastCalledWith(
+    expect.objectContaining({ preset: "tempo-blocks" }),
+    expect.any(String),
+  );
   expect(loadWeek()?.days[1]).toMatchObject({ preset: "tempo-blocks" });
   club?.click();
   expect(byId("week-total").textContent).toContain("150 min");
@@ -165,28 +172,27 @@ it("loads examples only as drafts and previews saved named sessions via Today", 
 });
 
 it("keeps flexible edits in a draft and sets up a saved ride only on request", () => {
-  const day = vi.spyOn(Date.prototype, "getDay").mockReturnValue(0);
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date(2026, 2, 8, 12));
   document.documentElement.innerHTML = readFileSync("index.html", "utf8");
   byId("week-panel").scrollIntoView = vi.fn();
-  const preview = vi.fn();
-  mountWeek(preview);
+  const loadRide = vi.fn();
+  mountWeek(loadRide);
   expect(byId("week-label").textContent).toBe("Example week");
   expect(byId("week-today").textContent).not.toContain("Today");
-  expect(byId("week-preview").hidden).toBe(true);
+  expect(byId("load-today").hidden).toBe(true);
   change('[aria-label="mon workout"]', "tempo");
   change('[aria-label="mon duration"]', "40");
   change('[aria-label="mon spice"]', "hot");
   expect(loadWeek()).toBeNull();
-  expect(preview).not.toHaveBeenCalled();
+  expect(loadRide).not.toHaveBeenCalled();
   byId("week-save").click();
-  expect(byId("week-title").textContent).toBe("Rest day");
-  expect(byId("week-setup").hidden).toBe(true);
-  expect(byId("week-cue").textContent).toContain("MON · Tempo cruise");
+  expect(byId("week-strip").querySelector("[aria-current]")?.textContent).toContain("Rest");
+  expect(byId("week-strip").querySelector("[aria-current] button")).toBeNull();
   byId("week-strip").querySelector("button")?.click();
-  expect(preview).not.toHaveBeenCalled();
-  byId("week-setup").click();
-  expect(preview).toHaveBeenCalledWith(
+  expect(loadRide).toHaveBeenCalledWith(
     expect.objectContaining({ preset: "tempo", minutes: 40, variant: "hot" }),
+    expect.any(String),
   );
   byId("week-edit").click();
   change("#week-goal", "climbing");
@@ -195,17 +201,19 @@ it("keeps flexible edits in a draft and sets up a saved ride only on request", (
   byId("week-save").click();
   expect(loadWeek()?.days[0]).toMatchObject({ preset: "hills", minutes: 40, variant: "hot" });
   expect(byId("week-label").textContent).toBe("Climb stronger");
-  day.mockReturnValue(1);
+  byId("week-repeat").click();
+  vi.setSystemTime(new Date(2026, 2, 9, 12));
   window.dispatchEvent(new Event("focus"));
-  expect(byId("week-preview").hidden).toBe(false);
-  byId("week-preview").click();
-  expect(preview).toHaveBeenLastCalledWith(
+  expect(byId("load-today").hidden).toBe(false);
+  byId("load-today").click();
+  expect(loadRide).toHaveBeenLastCalledWith(
     expect.objectContaining({ preset: "hills", minutes: 40, variant: "hot" }),
+    expect.any(String),
   );
-  day.mockReturnValue(0);
-  byId("week-preview").click();
-  expect(preview).toHaveBeenCalledTimes(2);
-  expect(byId("week-preview").hidden).toBe(true);
+  vi.setSystemTime(new Date(2026, 2, 15, 12));
+  byId("load-today").click();
+  expect(loadRide).toHaveBeenCalledTimes(2);
+  expect(byId("load-today").hidden).toBe(true);
   expect(byId("week-today").textContent).toBe("Today · Rest");
   byId("week-edit").click();
   vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {

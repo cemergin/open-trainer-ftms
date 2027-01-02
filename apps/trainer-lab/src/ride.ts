@@ -65,6 +65,7 @@ export interface RideRecord {
   effortRating?: number;
   testInterrupted?: boolean;
   ftpAtStart?: number | null;
+  plannedSlot?: string;
   controlMode?: RideControlMode;
   routeId?: string;
   workoutElapsed?: number;
@@ -109,6 +110,7 @@ export class Ride {
   #restoredPaused = false;
   #testInterrupted = false;
   #ftpAtStart: number | null | undefined;
+  #plannedSlot: string | undefined;
   #epoch = 0;
   #pending: Promise<void> | undefined;
   readonly #subscriptions: Unsubscribe[];
@@ -304,6 +306,7 @@ export class Ride {
     this.controlTarget = this.#desiredTarget();
     this.#restoredPaused = true;
     this.#ftpAtStart = record.ftpAtStart;
+    this.#plannedSlot = record.plannedSlot;
     this.#testInterrupted = Boolean(record.testInterrupted) || this.testPauseInvalidatesResult;
     this.status = "paused";
     this.error = "Ride recovered and paused. Resume when you are ready to pedal.";
@@ -321,6 +324,7 @@ export class Ride {
       return;
     }
     this.#ftpAtStart = options.ftpAtStart ?? null;
+    this.#plannedSlot = options.plannedSlot;
     this.controlMode = controlMode;
     this.routeId = controlMode === "terrain" ? findRoute(options.routeId).id : undefined;
     if (controlMode === "resistance")
@@ -571,6 +575,7 @@ export class Ride {
       name: this.workout?.name ?? "Ride",
       simulator: this.simulator,
       ...(this.#testInterrupted ? { testInterrupted: true } : {}),
+      ...(this.#plannedSlot ? { plannedSlot: this.#plannedSlot } : {}),
       ...(this.#ftpAtStart !== undefined ? { ftpAtStart: this.#ftpAtStart } : {}),
       seconds: this.elapsed,
       workoutElapsed: this.workoutElapsed,

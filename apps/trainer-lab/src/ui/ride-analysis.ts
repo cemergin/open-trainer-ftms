@@ -47,7 +47,10 @@ export function showAnalysis(record: RideRecord, records: RideRecord[]): void {
   };
   const onSelect = select.onchange;
   byId("analysis-ftp", HTMLInputElement).oninput = render;
+  panel.hidden = false;
+  panel.dataset.startedAt = record.startedAt;
   panel.open = true;
+  panel.querySelector("summary")?.focus({ preventScroll: true });
   render();
   panel.scrollIntoView({ block: "start" });
 }

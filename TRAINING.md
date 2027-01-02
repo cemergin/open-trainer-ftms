@@ -15,7 +15,15 @@ These are editable indoor examples. They assume the listed sessions are your rid
 
 **Try Club week.** On Tuesday, aim for the same steady effort in both ten-minute blocks. Use Wednesday to spin lightly or rest. Keep Friday conversational. On Sunday, finish the last ten minutes of the main set as smoothly as you started. Use the effort rating in each recap to remember how it felt.
 
-A week is a repeating local template. Selecting an example replaces the draft. **Save week** replaces the saved template. On ride days, **Today’s ride** in the picker loads the saved workout. You can also open your week, select any ride day and choose **Set up ride**. Your calendar stays in place. Rest days show the next ride, including next week. Flexible rides keep the base power in setup. Check it before pressing **Start**. Use **Edit week** to change the schedule or **Discard changes** to return to the saved version. **Export week** keeps a portable JSON copy without personal watt targets. Older, flexible weeks still work.
+## Schedule and ride
+
+1. Open [Weekly plan](https://opentrainer.me/#plan). Use the arrows to choose a Monday–Sunday week. Choose a template and adjust the days. **Suggest rides for my days** changes flexible rides while keeping rest days, durations, Spice and fixed sessions.
+2. Choose **Save week** to keep the dated schedule in this browser. Switch weeks to work on several drafts. Save each draft before reloading or closing the tab. **Edit week** opens a copy and **Discard changes** restores the saved version.
+3. **Repeat weekly** applies that schedule from the following Monday until another repeat setting takes effect. Individually saved weeks take priority. **Stop repeating** leaves the current week in place. Earlier repeating templates still work.
+4. Choose **Load ride** on any workout or **Load today** in setup. Flexible rides keep your base power. Check your targets before pressing **Start**.
+5. After finishing, select **Back to plan**. A completed trainer recording counts for the original day even if you rode on a different date. Skipped intervals are flagged. Demos and unfinished rides don’t count. **Pin ride** links an unassigned matching recording from that week. **Unpin ride** removes the link and keeps your ride in Past rides. Removing the recording also removes its completion.
+
+**Export week** saves the schedule without dates, recordings or personal watt targets. **Import week** opens a draft for the week you’re viewing. Save ride backups separately.
 
 **Suggest rides for my days** changes only flexible rides. It preserves duration, Spice and rest days. For climbing or bursts, it adds one effort only if there is no demanding fixed session on the calendar. You can still edit any day manually. The planner has no information about outdoor training, sleep or fatigue.
 

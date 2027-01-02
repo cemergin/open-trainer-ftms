@@ -234,8 +234,15 @@ export function mountArcade(
     const changed = ride !== current;
     current = ride;
     document.body.classList.toggle("arcade", view);
-    dashboard.setAttribute("aria-pressed", String(!view));
-    arcade.setAttribute("aria-pressed", String(view));
+    const planning = Boolean(byId("ride-page").hidden);
+    dashboard.setAttribute("aria-pressed", String(!planning && !view));
+    arcade.setAttribute("aria-pressed", String(!planning && view));
+    if (planning) {
+      cancelAnimationFrame(animation);
+      animation = 0;
+      painted = false;
+      return;
+    }
 
     if (changed) {
       circuit = new Circuit();

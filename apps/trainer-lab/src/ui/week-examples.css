@@ -1,10 +1,10 @@
 .ride-cards.week-examples {
   margin-block: var(--space-2) var(--space-5);
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .week-examples .ride-card {
-  grid-template-rows: auto 1fr auto;
+  grid-template-rows: auto auto 1fr auto;
 }
 
 .week-examples .ride-detail {
@@ -45,112 +45,269 @@
   font-size: var(--text-body);
 }
 
-@media (max-width: 1160px) {
-  .ride-cards.week-examples {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
 @media (max-width: 700px) {
-  .ride-cards.week-examples {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
   .week-row:has(.week-fixed:not([hidden])) select:first-of-type {
     grid-column: 2 / -1;
   }
 }
 
-.week-spotlight {
+:is(#loaded-plan, #planned-ride),
+.week-bar,
+.week-nav {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: var(--space-3);
   flex-wrap: wrap;
-  gap: var(--space-4);
-  margin-bottom: var(--space-5);
+  justify-content: space-between;
 }
-
-.week-spotlight > div {
-  flex: 1 1 36ch;
+:is(#loaded-plan, #planned-ride) {
+  font-size: var(--text-small);
+  margin-bottom: var(--space-2);
+  border-bottom: 1px solid var(--color-border);
 }
-
-#week-title {
-  font-size: var(--text-heading);
-  letter-spacing: -0.04em;
-  margin: var(--space-1) 0;
+:is(#loaded-plan, #planned-ride) .text-button {
+  font-weight: var(--weight-bold);
+  padding-block: var(--space-2);
+}
+#week-panel {
+  padding: clamp(var(--space-4), 2vw, var(--space-8));
   overflow-wrap: anywhere;
 }
-
-#week-setup {
-  font-size: var(--text-action);
-  min-height: var(--control-large);
+.week-bar:first-child {
+  margin-bottom: var(--space-2);
 }
-
+#week-source {
+  color: var(--color-text-muted);
+}
+#week-title {
+  font-size: clamp(var(--text-heading), 3vw, var(--space-10));
+  font-weight: var(--weight-heavy);
+  letter-spacing: -0.045em;
+  margin: var(--space-1) 0;
+}
+#week-label,
+#week-progress {
+  color: var(--color-accent);
+}
+#week-total,
+#week-today {
+  font: var(--text-small) var(--font-mono);
+}
+#week-today:not(:empty)::before {
+  content: " · ";
+}
+.week-nav {
+  gap: var(--space-2);
+}
+.week-nav .icon-button {
+  min-width: var(--control-height);
+  min-height: var(--control-height);
+}
+#week-editor {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  gap: var(--space-6);
+  align-items: start;
+}
+.week-schedule,
+.week-choices {
+  min-width: 0;
+}
+#week-editor .week-choices .ride-card {
+  grid-template-columns: 1fr;
+  gap: var(--space-2);
+  padding: var(--space-4);
+}
+.week-choices .ride-card[aria-pressed="true"] {
+  border-color: var(--color-border-selected);
+}
+#week-editor h2 {
+  font-size: var(--text-brand);
+  margin-bottom: var(--space-2);
+}
+#week-editor .tool-actions:first-of-type {
+  margin-top: var(--space-2);
+}
+#week-goal {
+  margin-left: var(--space-1);
+}
+.week-options,
+.week-progress {
+  border-top: 1px solid var(--color-border);
+  padding-top: var(--space-4);
+}
+.week-progress {
+  margin-top: var(--space-4);
+}
 #week-strip {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: var(--space-2);
 }
-
 #week-strip .ride-card {
-  grid-template-columns: 1fr;
-  grid-template-rows: auto 1fr var(--space-7) auto;
-  align-items: start;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(2.4em, auto) auto var(--space-10) 1fr auto auto;
   gap: var(--space-2);
-}
-
-#week-strip .ride-detail {
-  grid-row: 4;
-  font-family: var(--font-mono);
-}
-
-#week-strip .ride-card.rest {
+  align-items: start;
+  cursor: auto;
   background: var(--color-surface-inset);
+}
+#week-strip .ride-card:hover {
+  border-color: var(--color-border-strong);
+}
+#week-strip .ride-card.rest {
+  background: transparent;
+  border-style: dashed;
   color: var(--color-text-muted);
 }
-
-#week-strip .ride-card[aria-pressed="true"] {
+#week-strip .ride-card.rest small {
+  color: var(--color-text-muted);
+}
+#week-strip .ride-card[aria-current] {
   border-color: var(--color-border-selected);
   background: var(--color-accent-halo);
-  color: var(--color-text);
 }
-
-#week-strip [aria-current] small {
+#week-strip .ride-card[aria-current] small,
+#week-strip .completed .week-purpose {
   color: var(--color-accent);
 }
-
-#week-today::before {
-  content: " · ";
+#week-strip .ride-card .workout-profile {
+  align-self: center;
+  margin: 0;
 }
-#week-panel[open]:has(#week-agenda:not([hidden])) #week-today,
-#week-status:empty {
+.week-purpose {
+  font-size: var(--text-small);
+  color: var(--color-text-muted);
+  line-height: 1.45;
+}
+#week-strip .button {
+  margin-top: var(--space-2);
+}
+.pin-ride {
+  padding-block: var(--space-1);
+}
+#week-status:empty,
+#week-today:empty {
   display: none;
 }
-
-@media (max-width: 930px) {
-  #week-strip {
-    grid-template-columns: 1fr;
+@media (min-width: 1101px) and (max-height: 800px) {
+  #week-panel {
+    padding: var(--space-4) var(--space-5);
   }
-  #week-strip .ride-card {
-    grid-template-columns: 11ch 1fr minmax(0, 1fr) auto;
-    grid-template-rows: auto;
-    align-items: center;
-    padding: var(--space-2);
+  #week-editor .week-row {
+    gap: var(--space-1) var(--space-2);
   }
-  #week-strip .workout-profile {
-    grid-area: auto;
-    margin: 0;
+  #week-days {
+    gap: var(--space-1-5);
+    margin-block: var(--space-3);
   }
-  #week-strip .ride-detail {
-    grid-area: 1 / -2;
+  #week-editor .week-row select {
+    min-height: var(--space-9);
+  }
+  #week-panel .tool-content {
+    margin-top: var(--space-3);
+  }
+  #week-title {
+    font-size: var(--text-metric);
+  }
+  #week-panel .week-bar:first-child {
+    margin-bottom: 0;
+  }
+  #week-panel .week-bar:first-child button {
+    padding-block: var(--space-2);
   }
 }
-
-@media (max-width: 540px) {
+@media (max-width: 1100px) {
+  #week-editor {
+    grid-template-columns: 1fr;
+  }
+  .ride-cards.week-examples {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
   #week-strip .ride-card {
-    grid-template-columns: 7ch 1fr auto;
+    padding: var(--space-2);
+  }
+}
+@media (min-width: 1001px) {
+  #week-strip:has(.pin-ride) .ride-card {
+    grid-template-rows: auto minmax(2.4em, auto) auto var(--space-10) 1fr auto var(--control-height);
+  }
+}
+@media (max-width: 1000px) {
+  #week-strip {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #week-strip .ride-card {
+    grid-template-columns: 12ch 1.5fr 1fr 1fr auto;
+    grid-template-rows: auto auto;
+    align-items: center;
+    gap: var(--space-1) var(--space-3);
+    padding: var(--space-3);
+  }
+  #week-strip .ride-detail,
+  #week-strip .workout-profile {
+    grid-area: auto;
+  }
+  #week-strip .button {
+    grid-area: 1 / 5;
+    margin: 0;
+  }
+  #week-strip .week-purpose {
+    grid-column: 2/5;
+  }
+  #week-strip .pin-ride {
+    grid-column: 5;
+  }
+}
+@media (max-width: 820px) {
+  .ride-cards.week-examples {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 620px) {
+  #week-today:not(:empty) {
+    display: block;
+    margin-top: var(--space-1);
+  }
+  #week-today:not(:empty)::before {
+    content: none;
+  }
+  #week-strip .ride-card {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto;
   }
   #week-strip .workout-profile {
-    display: none;
+    grid-column: 1;
+  }
+  #week-strip .button {
+    grid-area: 1 / 2 / 4;
+  }
+  #week-strip .week-purpose {
+    grid-column: 1 / -1;
+  }
+  #week-strip .pin-ride {
+    grid-column: 2;
+  }
+  .ride-cards.week-examples {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .week-schedule .tool-actions > * {
+    max-width: 100%;
+  }
+}
+#week-strip .ride-card:focus-within {
+  border-color: var(--color-accent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  #week-strip .workout-profile,
+  .week-strip b {
+    transform-origin: bottom;
+    animation: week-rise var(--motion-standard) var(--ease-standard);
+  }
+}
+@keyframes week-rise {
+  from {
+    transform: scaleY(0.3);
+    opacity: 0.3;
   }
 }

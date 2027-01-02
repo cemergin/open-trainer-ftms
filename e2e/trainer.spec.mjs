@@ -485,12 +485,12 @@ test("ride finder previews a goal without starting a ride or leaking a cancelled
   await expect(page.locator("#ride-state")).toHaveText("STANDBY");
 });
 
-test("training week saves locally, validates imports and previews without taking trainer control", async ({
+test("training week saves locally, validates imports and loads without taking trainer control", async ({
   page,
 }) => {
   await page.goto("./");
   const panel = page.locator("#week-panel");
-  const open = () => panel.locator("summary").click();
+  const open = () => page.locator("#open-week").click();
   await open();
   await panel.getByLabel("tue workout").selectOption("city");
   await panel.getByLabel("tue duration").selectOption("40");
@@ -505,7 +505,6 @@ test("training week saves locally, validates imports and previews without taking
     variant: "hot",
   });
   await page.reload();
-  await open();
   await panel.locator("#week-edit").click();
   await expect(panel.getByLabel("tue workout")).toHaveValue("city");
   const upload = page.locator("#week-file");
@@ -518,16 +517,16 @@ test("training week saves locally, validates imports and previews without taking
   await expect(panel.getByLabel("tue workout")).toHaveValue("city");
   await panel.locator("#week-cancel").click();
   await panel.getByRole("button", { name: /TUE.*City surges/ }).click();
-  await panel.locator("#week-setup").click();
+  await expect(panel).toBeHidden();
   await expect(page.locator("#step-name")).toContainText("City surges · Hot");
   await expect(page.locator("#duration")).toHaveValue("40");
   await expect(page.locator("#base-power")).toHaveValue("");
   await expect(page.locator("#ride-state")).toHaveText("STANDBY");
+  await open();
   await upload.setInputFiles("apps/trainer-lab/public/endurance-week.example.json");
   await expect(page.locator("#week-status")).toContainText("Imported as a draft");
   await expect(panel.getByLabel("tue workout")).toHaveValue("endurance");
   await page.reload();
-  await open();
   await panel.locator("#week-edit").click();
   await expect(panel.getByLabel("tue workout")).toHaveValue("city");
 });

@@ -51,7 +51,7 @@
           ></span>
           OPEN<span class="brand-light">TRAINER</span></a
         >
-        <div class="switch" aria-label="Ride view" role="group">
+        <div class="switch" aria-label="Open Trainer views" role="group">
           <button id="dashboard-view" aria-pressed="false">Dashboard</button>
           <button id="arcade-view" aria-pressed="true">
             <svg
@@ -65,6 +65,20 @@
             >
               <path d="M3 2h12l2 10h-3l-3-3H7l-3 3H1Z M4 5.5h4M6 3.5v4M11 6h1M13 4h1" /></svg
             >Arcade
+          </button>
+          <button id="open-week" aria-pressed="false" aria-controls="week-panel">
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 20 20"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.6"
+              aria-hidden="true"
+            >
+              <rect x="2" y="4" width="16" height="14" rx="2" />
+              <path d="M6 2v5m8-5v5M2 9h16M6 13h3m2 0h3" /></svg
+            >Weekly plan
           </button>
         </div>
         <div class="header-right">
@@ -101,7 +115,7 @@
           </button>
         </div>
       </header>
-      <main>
+      <main id="ride-page">
         <h1 class="sr-only">Open Trainer</h1>
         <section
           id="recovery"
@@ -157,7 +171,7 @@
               <span id="ride-state" class="state-pill">STANDBY</span>
             </div>
             <div class="ride-heading">
-              <h2 id="step-name">Find your rhythm.</h2>
+              <h2 id="step-name" tabindex="-1">Find your rhythm.</h2>
               <div class="stage-info">
                 <span id="heart-rate" data-reading="heart-rate" hidden></span
                 ><span id="step-count"></span>
@@ -439,12 +453,17 @@
           </section>
 
           <aside class="panel setup-panel paper">
+            <div id="planned-ride" hidden>
+              <span id="plan-context"></span>
+              <button type="button" id="load-today" class="text-button" hidden>Load today</button>
+            </div>
+            <div id="loaded-plan" hidden>
+              <span id="loaded-day"></span
+              ><button type="button" class="text-button" id="loaded-week">View week</button>
+            </div>
             <div class="setup-heading">
               <h2>Choose a ride</h2>
               <div class="setup-actions">
-                <button type="button" id="week-preview" class="text-button" hidden>
-                  Today’s ride
-                </button>
                 <button type="button" id="sessions" class="text-button" aria-haspopup="dialog">
                   Sessions
                 </button>
@@ -658,147 +677,116 @@
           </aside>
         </div>
 
-        <div class="training-tools">
-          <details id="week-panel" class="panel tool-panel">
-            <summary>
-              <span id="week-label">Example week</span> ·
-              <span id="week-total">Plan your rides</span>
-              <span id="week-today"></span>
-            </summary>
-            <div class="tool-content">
-              <div id="week-agenda" hidden>
-                <div class="week-spotlight">
-                  <div aria-live="polite" aria-atomic="true">
-                    <span class="eyebrow" id="week-when"></span>
-                    <h3 id="week-title" tabindex="-1"></h3>
-                    <p id="week-cue"></p>
-                  </div>
-                  <button id="week-setup" class="button primary">Set up ride →</button>
-                </div>
-                <div id="week-strip" role="group" aria-label="Choose a day"></div>
-              </div>
-              <div id="week-editor">
-                <p id="week-help"></p>
-                <div class="tool-actions">
-                  <label
-                    >Goal
-                    <select id="week-goal"></select
-                  ></label>
-                  <button class="button subtle" id="week-draft">Suggest rides for my days</button>
-                </div>
-                <p>
-                  Suggestions keep fixed sessions, durations, Spice and rest days. With a hard
-                  session planned, flexible rides stay steady or easy.
-                </p>
-                <div id="week-days"></div>
-                <div class="tool-actions">
-                  <button class="button primary" id="week-save">Save week</button>
-                  <button class="button subtle" id="week-cancel">Discard changes</button>
-                </div>
-              </div>
-              <div class="tool-actions">
-                <button id="week-edit" class="button subtle" hidden>Edit week</button>
-                <button id="week-export" class="text-button">Export week</button>
-                <button id="week-import" class="text-button">Import week</button>
-                <input id="week-file" type="file" accept=".json,application/json" hidden />
-                <a
-                  id="week-example"
-                  class="text-button"
-                  href="./endurance-week.example.json"
-                  download
-                  >Example week</a
-                >
-              </div>
-              <p id="week-status" role="status"></p>
-            </div>
-          </details>
+        <section class="training-tools" aria-label="Rider tools">
           <details class="panel tool-panel" id="rider-settings">
-            <summary>Rider settings · FTP and heart rate</summary>
-            <div class="tool-content">
-              <div class="analysis-controls">
-                <label
-                  >My FTP (watts)<input
-                    id="rider-ftp"
-                    type="number"
-                    min="25"
-                    max="600"
-                    placeholder="Optional"
-                /></label>
-                <button id="save-ftp" type="button" class="button subtle">Save FTP</button>
-              </div>
-              <p id="ftp-note" role="status"></p>
-              <p>
-                Save FTP on this device for analysis and planned zones. Clear it and save to remove.
-                Applying a suggestion fills Reference power for this setup. Clear that field for
-                Auto.
-              </p>
-              <p id="ftp-proposal" hidden></p>
-              <button
-                id="use-ftp"
-                type="button"
-                class="button subtle"
-                aria-describedby="ftp-proposal"
-                hidden
-                disabled
+            <summary>
+              <svg
+                class="tool-icon"
+                width="22"
+                height="22"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.7"
+                stroke-linejoin="round"
+                stroke-linecap="round"
+                aria-hidden="true"
               >
-                Apply suggested reference
-              </button>
-              <div class="analysis-controls">
-                <label
-                  >Heart rate reminder (bpm)<input
-                    id="pulse-limit"
-                    aria-describedby="pulse-help"
-                    type="number"
-                    min="1"
-                    max="255"
-                    placeholder="Off"
-                /></label>
+                <path
+                  d="M4 6h6m4 0h6M4 12h10m4 0h2M4 18h2m4 0h10M14 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0M18 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0M10 18a2 2 0 1 1-4 0 2 2 0 1 1 4 0"
+                /></svg
+              ><span>Rider settings</span><small>FTP & heart rate</small>
+            </summary>
+            <div class="tool-content settings-grid">
+              <div>
+                <div class="analysis-controls">
+                  <label
+                    >My FTP (watts)<input
+                      id="rider-ftp"
+                      type="number"
+                      min="25"
+                      max="600"
+                      placeholder="Optional"
+                  /></label>
+                  <button id="save-ftp" type="button" class="button subtle">Save FTP</button>
+                </div>
+                <p id="ftp-note" role="status"></p>
+                <p>
+                  Save FTP here for training zones and analysis. Clear and save to remove it.
+                  Applying a suggestion changes this ride’s reference power.
+                </p>
+                <p id="ftp-proposal" hidden></p>
+                <button
+                  id="use-ftp"
+                  type="button"
+                  class="button subtle"
+                  aria-describedby="ftp-proposal"
+                  hidden
+                  disabled
+                >
+                  Apply suggested reference
+                </button>
               </div>
-              <p id="pulse-help">
-                Optional visual cue at or above your chosen value. Requires fresh heart rate data.
-                This tab only. This cannot detect health problems or stop your trainer.
-              </p>
+              <div>
+                <div class="analysis-controls">
+                  <label
+                    >Heart rate reminder (bpm)<input
+                      id="pulse-limit"
+                      aria-describedby="pulse-help"
+                      type="number"
+                      min="1"
+                      max="255"
+                      placeholder="Off"
+                  /></label>
+                </div>
+                <p id="pulse-help">
+                  Optional visual cue at or above your chosen value. Requires fresh heart rate data.
+                  This tab only. This cannot detect health problems or stop your trainer.
+                </p>
+              </div>
             </div>
           </details>
           <details class="panel tool-panel" id="editor-details">
-            <summary>Workout studio · make it yours</summary>
+            <summary>
+              <svg
+                class="tool-icon"
+                width="22"
+                height="22"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.7"
+                stroke-linejoin="round"
+                stroke-linecap="round"
+                aria-hidden="true"
+              >
+                <path d="M3 20V13h5v7m0-9V5h5v15m0-10h5v10M2 20h20" /></svg
+              ><span>Workout studio</span><small>Build and save intervals</small>
+            </summary>
             <div id="workout-editor" class="tool-content"></div>
           </details>
-          <details class="panel tool-panel">
-            <summary>Sensors · choose your data sources</summary>
+          <details class="panel tool-panel" id="sensor-details">
+            <summary>
+              <svg
+                class="tool-icon"
+                width="22"
+                height="22"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.7"
+                stroke-linejoin="round"
+                stroke-linecap="round"
+                aria-hidden="true"
+              >
+                <path
+                  d="M12 12h.01m-4-4a6 6 0 0 0 0 8m8-8a6 6 0 0 1 0 8M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14"
+                /></svg
+              ><span>Sensors</span><small>Power, cadence & heart rate</small>
+            </summary>
             <div id="sensor-panel" class="tool-content"></div>
           </details>
-          <details class="panel tool-panel" id="analysis-panel">
-            <summary>
-              Ride analysis · <span id="analysis-title">choose a past ride below</span>
-            </summary>
-            <div class="tool-content">
-              <div class="analysis-controls">
-                <label
-                  >FTP for this analysis (watts)<input
-                    id="analysis-ftp"
-                    type="number"
-                    min="25"
-                    max="600"
-                    placeholder="Optional" /></label
-                ><label
-                  >Compare with<select id="compare-ride">
-                    <option>No comparison</option>
-                  </select></label
-                >
-              </div>
-              <p id="analysis-ftp-result" hidden></p>
-              <div id="analysis-chart"></div>
-              <div id="analysis-metrics" class="analysis-metrics"></div>
-              <div id="analysis-zones"></div>
-              <div id="interval-results"></div>
-              <p id="analysis-note">
-                Select Analyze on any saved ride. Green is actual power, grey is target, blue is
-                comparison. Cadence spread is the standard deviation of measured cadence.
-              </p>
-            </div>
-          </details>
-        </div>
+        </section>
         <section class="ride-bottom" aria-label="Ride statistics">
           <div>
             <span class="metric-label">DISTANCE <span class="muted">/ EST.</span></span
@@ -843,13 +831,29 @@
               </select>
               <small id="effort-saved" role="status"></small>
             </label>
+            <button id="return-week" class="button subtle" hidden>Back to plan</button>
             <button id="review-result" class="button subtle">Analyze</button>
             <button id="download" class="button subtle">CSV ↓</button
             ><button id="new-ride" class="button primary" hidden>Another ride →</button>
           </div>
         </section>
         <details id="history" class="panel history-panel tool-panel">
-          <summary id="history-title">Past rides <span id="history-count"></span></summary>
+          <summary id="history-title">
+            <svg
+              class="tool-icon"
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
+              stroke-linejoin="round"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <path d="M3 10a9 9 0 1 1 2 8M3 4v6h6M12 7v6l3 2" /></svg
+            ><span>Past rides</span><small id="history-count"></small>
+          </summary>
           <div class="history-heading">
             <p class="history-note">
               Up to 100 rides stay in this browser. Export a backup before clearing browser data.
@@ -870,6 +874,49 @@
             </p>
           </details>
           <div id="ride-history" class="ride-history"></div>
+        </details>
+        <details class="panel tool-panel" id="analysis-panel" hidden>
+          <summary>
+            <svg
+              class="tool-icon"
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
+              stroke-linejoin="round"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <path d="M3 5v15h18M6 14l4-5 4 3 6-8" /></svg
+            ><span>Ride analysis</span><small id="analysis-title">Choose a saved ride</small>
+          </summary>
+          <div class="tool-content">
+            <div class="analysis-controls">
+              <label
+                >FTP for this analysis (watts)<input
+                  id="analysis-ftp"
+                  type="number"
+                  min="25"
+                  max="600"
+                  placeholder="Optional" /></label
+              ><label
+                >Compare with<select id="compare-ride">
+                  <option>No comparison</option>
+                </select></label
+              >
+            </div>
+            <p id="analysis-ftp-result" hidden></p>
+            <div id="analysis-chart"></div>
+            <div id="analysis-metrics" class="analysis-metrics"></div>
+            <div id="analysis-zones"></div>
+            <div id="interval-results"></div>
+            <p id="analysis-note">
+              Select Analyze on any saved ride. Green is actual power, grey is target, blue is
+              comparison. Cadence spread is the standard deviation of measured cadence.
+            </p>
+          </div>
         </details>
         <details class="help">
           <summary>First ride? Here’s the setup.</summary>
@@ -905,6 +952,69 @@
           </p>
         </details>
       </main>
+      <main id="week-panel" class="panel tool-panel" hidden aria-labelledby="week-title">
+        <div class="week-bar">
+          <button id="back-to-ride" class="text-button">← Back to ride</button>
+          <span class="eyebrow" id="week-source">Weekly plan</span>
+        </div>
+        <div class="week-bar">
+          <div>
+            <div class="eyebrow" id="week-label"></div>
+            <h1 id="week-title" aria-live="polite" tabindex="-1">Weekly plan</h1>
+            <span id="week-total"></span> <span id="week-today"></span>
+          </div>
+          <nav class="week-nav" aria-label="Change week">
+            <button id="week-prev" class="icon-button" aria-label="Previous week">←</button>
+            <button id="week-current" class="button subtle">This week</button>
+            <button id="week-next" class="icon-button" aria-label="Next week">→</button>
+          </nav>
+        </div>
+        <div class="tool-content">
+          <div id="week-agenda" hidden>
+            <div id="week-strip" role="group" aria-label="Scheduled workouts"></div>
+            <div class="week-bar week-progress">
+              <strong id="week-progress"></strong>
+              <p id="week-cue"></p>
+            </div>
+          </div>
+          <div id="week-editor">
+            <div class="week-choices">
+              <h2>Start from a template</h2>
+              <p id="week-help"></p>
+            </div>
+            <div class="week-schedule">
+              <h2>Schedule your rides</h2>
+              <div class="tool-actions">
+                <label
+                  >Goal
+                  <select id="week-goal"></select
+                ></label>
+                <button class="button subtle" id="week-draft">Suggest rides for my days</button>
+              </div>
+              <p>
+                Suggestions keep fixed sessions, duration, Spice and rest days. With a hard session
+                planned, the rest stay steady or easy.
+              </p>
+              <div id="week-days"></div>
+              <div class="tool-actions">
+                <button class="button primary" id="week-save">Save week</button>
+                <button class="button subtle" id="week-cancel">Discard changes</button>
+              </div>
+            </div>
+          </div>
+          <div class="tool-actions week-options">
+            <button id="week-edit" class="button subtle" hidden>Edit week</button>
+            <button id="week-repeat" class="text-button" hidden>Repeat weekly</button>
+            <button id="week-export" class="text-button">Export week</button>
+            <button id="week-import" class="text-button">Import week</button>
+            <input id="week-file" type="file" accept=".json,application/json" hidden />
+            <a id="week-example" class="text-button" href="./endurance-week.example.json" download
+              >Example week</a
+            >
+          </div>
+          <p id="week-status" role="status"></p>
+        </div>
+      </main>
       <footer>
         <a href="./guide.html" target="_blank" rel="noopener">Rider guide ↗</a
         ><a id="history-link" href="#history-title">Past rides ↑</a
@@ -917,7 +1027,7 @@
         <button type="submit" class="icon-button" aria-label="Close sessions">×</button>
       </form>
       <div class="finder-fields">
-        <p class="muted">Pick a session to preview. Percentages use your reference power.</p>
+        <p class="muted">Choose a session to load. Percentages use your reference power.</p>
         <button class="button subtle" id="plan-week" type="button">Plan a week →</button>
       </div>
       <div class="ride-cards" id="session-list"></div>

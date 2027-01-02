@@ -35,7 +35,7 @@ test("session library previews actual interval watts and keeps FTP changes expli
   await expect(page.locator("#workout-options")).toBeVisible();
   await page.locator("#sessions").click();
   await page.locator("#plan-week").click();
-  await expect(page.locator("#week-panel")).toHaveAttribute("open", "");
+  await expect(page.locator("#week-panel")).toBeVisible();
   await page.reload();
   await expect(page.locator("#rider-ftp")).toHaveValue("215");
 });

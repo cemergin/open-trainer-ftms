@@ -791,11 +791,7 @@ body.riding .connection-bar {
   border-radius: var(--radius-control);
   background: var(--color-surface-inset);
 }
-#history-title::marker {
-  color: var(--color-lilac);
-}
 #history-count {
-  float: right;
   color: var(--color-text-secondary);
   font: var(--weight-semibold) var(--text-body) var(--font-mono);
 }
@@ -807,14 +803,6 @@ body.riding .connection-bar {
   padding: var(--space-3) 0;
   overflow-wrap: anywhere;
   cursor: pointer;
-}
-.history-row > summary::after {
-  content: "+";
-  font: var(--text-subtitle) var(--font-mono);
-  color: var(--color-accent);
-}
-.history-row[open] > summary::after {
-  content: "−";
 }
 .history-detail {
   border-top: 1px solid var(--color-border);

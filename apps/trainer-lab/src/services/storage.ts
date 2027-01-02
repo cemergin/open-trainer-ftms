@@ -245,14 +245,28 @@ export function clearCheckpoint(): Promise<boolean> {
 }
 
 export function rateRide(startedAt: string, rating: number | undefined): Promise<boolean> {
+  return editRecording(startedAt, (record) => {
+    if (rating === undefined) delete record.effortRating;
+    else record.effortRating = rating;
+  });
+}
+
+export function pinRide(startedAt: string, slot: string | undefined): Promise<boolean> {
+  return editRecording(startedAt, (record) => {
+    if (record.simulator || !record.completed) throw new Error("Finish a trainer ride first.");
+    if (slot) record.plannedSlot = slot;
+    else delete record.plannedSlot;
+  });
+}
+
+function editRecording(startedAt: string, edit: (record: RideRecord) => void): Promise<boolean> {
   return updateStore((store) => {
     const original = store.rides.find((ride) => ride.startedAt === startedAt);
     if (!original || store.checkpoint?.record.startedAt === startedAt)
       throw new Error("Missing completed ride.");
     const updated = { ...original };
-    if (rating === undefined) delete updated.effortRating;
-    else updated.effortRating = rating;
-    if (!validRecord(updated)) throw new Error("Invalid effort rating.");
+    edit(updated);
+    if (!validRecord(updated)) throw new Error("Invalid ride change.");
     store.rides = store.rides.map((ride) => (ride === original ? updated : ride));
   });
 }
@@ -547,6 +561,15 @@ function decodeSpice(value: unknown): Workout["spice"] | null {
   };
 }
 
+function validRecordingPlan(value: Record<string, unknown>): boolean {
+  return (
+    (value.plannedSlot === undefined ||
+      (typeof value.plannedSlot === "string" &&
+        /^\d{4}-\d{2}-\d{2}\/[a-z-]{1,32}\/\d{1,3}\/[a-z]{1,12}$/.test(value.plannedSlot))) &&
+    (value.plan === undefined || decodeWorkout(value.plan)?.name === value.name)
+  );
+}
+
 function validRideControls(value: Record<string, unknown>): boolean {
   return (
     (value.controlMode === undefined ||
@@ -569,7 +592,7 @@ function validRideControls(value: Record<string, unknown>): boolean {
         Number.isInteger(value.effortRating) &&
         value.effortRating >= 1 &&
         value.effortRating <= 10)) &&
-    (value.plan === undefined || decodeWorkout(value.plan)?.name === value.name) &&
+    validRecordingPlan(value) &&
     validWorkoutIntensity(value.intensity, value.controlMode)
   );
 }

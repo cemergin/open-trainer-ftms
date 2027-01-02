@@ -22,6 +22,9 @@
   justify-content: space-between;
   gap: var(--space-4);
 }
+details > .qualification-heading::after {
+  margin-left: var(--space-1);
+}
 .qualification-heading .eyebrow {
   display: block;
 }
@@ -29,14 +32,6 @@
   font-size: var(--text-heading);
   font-weight: var(--weight-medium);
   color: var(--color-text);
-}
-.qualification-heading::after {
-  content: "+";
-  color: var(--color-accent);
-  font-size: var(--text-title);
-}
-.qualification-panel[open] > .qualification-heading::after {
-  content: "−";
 }
 .progress-badge {
   font: var(--text-caption) var(--font-mono);

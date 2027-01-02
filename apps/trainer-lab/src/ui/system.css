@@ -1,6 +1,7 @@
 /* Single entry point for all Open Trainer pages. */
 @import "./tokens.css";
 @import "./components.css";
+@import "./disclosure.css";
 
 :root {
   font-family: var(--font-body);

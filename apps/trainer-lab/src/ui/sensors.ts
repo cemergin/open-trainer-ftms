@@ -8,12 +8,10 @@ const SENSORS: { kind: SensorKind; metric: SensorMetric; label: string; unit: st
 
 /** Pairing and source changes only run in response to explicit button/select gestures. */
 export function mountSensors(container: HTMLElement, manager: SensorManager): () => void {
-  const heading = document.createElement("h3");
-  heading.textContent = "Optional sensors";
   const description = document.createElement("p");
   description.textContent =
     "Pair a Bluetooth sensor or try a demo, then choose its data source. A missing external signal stays missing until you change the source. Demo sensors can only be used with a demo trainer.";
-  container.replaceChildren(heading, description);
+  container.replaceChildren(description);
   const cleanups: (() => void)[] = [];
   for (const { kind, metric, label, unit } of SENSORS) {
     const row = document.createElement("div");
@@ -21,7 +19,7 @@ export function mountSensors(container: HTMLElement, manager: SensorManager): ()
     const title = document.createElement("strong");
     title.textContent = label;
     const sourceLabel = document.createElement("label");
-    sourceLabel.textContent = `${label} source `;
+    sourceLabel.className = "sensor-source";
     const select = document.createElement("select");
     for (const [value, text] of [
       ["trainer", "Trainer"],
@@ -37,6 +35,7 @@ export function mountSensors(container: HTMLElement, manager: SensorManager): ()
     select.addEventListener("change", () =>
       manager.selectSource(metric, select.value as TelemetrySource),
     );
+    select.setAttribute("aria-label", `${label} source`);
     sourceLabel.append(select);
     const status = document.createElement("span");
     status.className = "sensor-status";
@@ -89,7 +88,10 @@ export function mountSensors(container: HTMLElement, manager: SensorManager): ()
           : "No sensor paired";
       }),
     );
-    row.append(title, sourceLabel, pair, demo, disconnect, status, error);
+    const actions = document.createElement("div");
+    actions.className = "sensor-actions";
+    actions.append(pair, demo, disconnect);
+    row.append(title, sourceLabel, actions, status, error);
     container.append(row);
   }
   return () => {

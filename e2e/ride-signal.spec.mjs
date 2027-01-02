@@ -62,7 +62,7 @@ async function startFreeRide(page, watts = "105", pulse = false) {
   await page.getByText("Free ride", { exact: true }).click();
   await page.locator("#base-power").fill(watts);
   if (pulse) {
-    await page.getByText("Sensors · choose your data sources").click();
+    await page.locator("#sensor-details summary").click();
     await page.getByLabel("Heart rate source").selectOption("trainer");
   }
   await page.locator("#connect-real").click();
@@ -238,4 +238,48 @@ test("a held 100 W never earns full credit for a planned 180 W", async ({ page }
   await page.locator("#stop").click();
   await expect(page.locator("#score-coverage")).toHaveText("00:00 scored · 00:15 held or building");
   await expect(page.locator("#ride-recap")).not.toContainText("100%");
+});
+
+test("a trainer ride loads with no ERG writes and pins only after finishing, even on a different day", async ({
+  page,
+}) => {
+  await page.addInitScript(mockBike);
+  await page.clock.install({ time: new Date("2026-03-03T12:00:00") });
+  await page.clock.pauseAt(new Date("2026-03-03T12:00:30"));
+  await page.goto("./");
+  const click = (id) => page.locator("#" + id).click();
+  await click("dashboard-view");
+  await click("connect-real");
+  await click("open-week");
+  await page.getByRole("button", { name: /^Club week/ }).click();
+  await click("week-save");
+  await page.getByRole("button", { name: /Load ride · WED/ }).click();
+  await expect(page.locator("#start")).toBeEnabled();
+  expect(await page.evaluate(() => globalThis.targets ?? [])).toEqual([]);
+  await click("start");
+  await expect(page.locator("#ride-state")).toContainText("RIDING");
+  await page.evaluate(() => {
+    globalThis.setInterval(() => globalThis.emitBike(0x45, 0, 168, 0, 50, 0), 1000);
+  });
+  for (let i = 0; i < 3; i++) await page.clock.fastForward(3000);
+  await click("skip-interval");
+  await expect(page.locator("#step-count")).toContainText("2 / 3");
+  await click("skip-interval");
+  await expect(page.locator("#step-count")).toContainText("3 / 3");
+  for (let i = 0; i < 60; i++) await page.clock.fastForward(5000);
+  await expect(page.locator("#summary-label")).toHaveText("SAVED ON THIS DEVICE");
+  await click("return-week");
+  const progress = page.locator("#week-progress");
+  await expect(progress).toHaveText("1 of 4 rides complete");
+  await expect(page.locator(".completed")).toContainText("With skips · Mar 3");
+  await page.reload();
+  await expect(progress).toHaveText("1 of 4 rides complete");
+  await page.getByRole("button", { name: /Unpin ride · WED/ }).click();
+  await expect(progress).toHaveText("0 of 4 rides complete");
+  await page.getByRole("button", { name: /Pin ride · Mar 3 · WED/ }).click();
+  await expect(progress).toHaveText("1 of 4 rides complete");
+  await click("week-edit");
+  await page.getByLabel("wed workout").selectOption("base");
+  await click("week-save");
+  await expect(progress).toHaveText("0 of 4 rides complete");
 });

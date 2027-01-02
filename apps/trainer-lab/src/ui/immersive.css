@@ -21,7 +21,7 @@ body.riding.arcade.immersive {
     width: 100%;
     max-width: none;
   }
-  :is(.training-tools, .ride-bottom, #history) {
+  :is(.training-tools, .ride-bottom, #history, #analysis-panel) {
     width: min(var(--instrument-width), 100% - 2 * var(--edge));
     margin-inline: auto;
   }

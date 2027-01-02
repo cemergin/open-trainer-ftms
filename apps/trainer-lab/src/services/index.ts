@@ -18,6 +18,7 @@ export {
   saveRideExit,
   fullRide,
   rateRide,
+  pinRide,
   hasRideDistance,
   initializeRideArchive,
   checkRideArchive,
@@ -244,4 +245,11 @@ export type { RideTelemetry, SensorSourceSnapshot, SensorMetricSource } from "./
 
 export { saveKit, loadKit, savePins, loadPins } from "./kit-storage";
 export { savedFtp, saveFtp } from "./rider-settings";
-export { loadWeek, saveWeek, readWeek } from "./training-week";
+export {
+  loadWeek,
+  onWeekChange,
+  saveWeek,
+  readWeek,
+  repeatingWeek,
+  repeatWeek,
+} from "./training-week";

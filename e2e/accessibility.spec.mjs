@@ -19,10 +19,13 @@ test("ride finder and week planner have accessible controls, focus and contrast"
   page,
 }) => {
   await page.goto("./");
-  await page.locator("#week-panel summary").click();
+  await page.locator("#open-week").click();
   for (const view of ["editor", "agenda", "finder"]) {
     if (view === "agenda") await page.locator("#week-save").click();
-    if (view === "finder") await page.locator("#find-ride").click();
+    if (view === "finder") {
+      await page.locator("#back-to-ride").click();
+      await page.locator("#find-ride").click();
+    }
     const { violations } = await new AxeBuilder({ page })
       .include(view === "finder" ? "#ride-finder" : "#week-panel")
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
@@ -62,4 +65,39 @@ test("setup, overlay and Lab use matching panel and control radii", async ({ pag
   await page.goto("lab.html");
   expect(await radii(".connect-panel")).toEqual(panel);
   expect(await radii("#connect-simulator")).toEqual(control);
+});
+
+test("tool panels respond to the keyboard and respect motion preference", async ({ page }) => {
+  await page.goto("./");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  const panel = page.locator("#rider-settings");
+  const summary = panel.locator("summary");
+  await summary.press("Enter");
+  await expect(page.locator("#rider-ftp")).toBeVisible();
+  const motion = () =>
+    panel.evaluate((node) => globalThis.getComputedStyle(node, "::details-content").animationName);
+  expect(await motion()).toBe("open-panel");
+  await summary.press("Space");
+  await expect(page.locator("#rider-ftp")).toBeHidden();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await summary.press("Enter");
+  expect(await motion()).toBe("none");
+  await page.locator("#sensor-details summary").press("Enter");
+  await page.locator("#editor-details summary").press("Enter");
+  await page.locator("#history-title").press("Enter");
+  for (const width of [1280, 950, 720, 390]) {
+    await page.setViewportSize({ width, height: 720 });
+    expect(await page.evaluate(() => globalThis.document.body.scrollWidth)).toBeLessThanOrEqual(
+      width,
+    );
+  }
+  await page.setViewportSize({ width: 1280, height: 720 });
+  const { violations } = await new AxeBuilder({ page })
+    .include(".training-tools")
+    .include("#history")
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+    .analyze();
+  expect(
+    violations.flatMap((rule) => rule.nodes.map((n) => [rule.id, n.target, n.failureSummary])),
+  ).toEqual([]);
 });

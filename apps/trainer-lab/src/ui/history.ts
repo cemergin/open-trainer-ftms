@@ -109,6 +109,9 @@ export function renderRideHistory(
     const stats = document.createElement("span");
     stats.textContent = [
       record.controlMode?.toUpperCase(),
+      record.plannedSlot && record.completed
+        ? "Planned for " + record.plannedSlot.slice(0, 10)
+        : null,
       record.routeId,
       record.ftpAtStart ? `FTP at start ${record.ftpAtStart} W` : null,
       record.effortRating ? `Effort ${record.effortRating}/10` : null,

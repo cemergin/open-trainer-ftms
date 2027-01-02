@@ -172,8 +172,9 @@ function checkpoint(overrides: Partial<RideRecord> = {}): RideRecord {
 describe("ride recovery", () => {
   it("restores paused without commands or elapsed time, then acquires control only on explicit resume", async () => {
     const { ride, transport, tick } = await setup();
-    const record = checkpoint();
+    const record = checkpoint({ plannedSlot: "2026-09-27/endurance/30/classic" });
     ride.restore(shortWorkout, record, 5);
+    expect(ride.record().plannedSlot).toBe(record.plannedSlot);
     await tick(90);
     await ride.adjust(5);
     expect(ride.status).toBe("paused");

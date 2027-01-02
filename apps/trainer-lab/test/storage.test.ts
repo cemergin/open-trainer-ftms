@@ -11,6 +11,7 @@ import {
   loadRide,
   rideCsv,
   rateRide,
+  pinRide,
   RIDE_HISTORY_LIMIT,
   saveCheckpoint,
   saveRide,
@@ -51,6 +52,22 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("saved ride history", () => {
+  it("pins only completed trainer recordings, preserving samples across backup and unpin", async () => {
+    const slot = "2026-09-27/endurance/30/classic";
+    await saveRide(record);
+    expect(await pinRide(record.startedAt, slot)).toBe(false);
+    await saveRide({ ...record, simulator: true, completed: true });
+    expect(await pinRide(record.startedAt, slot)).toBe(false);
+    await saveRide({ ...record, completed: true });
+    expect(await pinRide(record.startedAt, "wrong")).toBe(false);
+    expect(await pinRide(record.startedAt, slot)).toBe(true);
+    const backup = await exportAllData();
+    stored.clear();
+    await importRideBackup(backup);
+    expect(loadRide()?.plannedSlot).toBe(slot);
+    expect(await pinRide(record.startedAt, undefined)).toBe(true);
+    expect(loadRide()).toEqual({ ...record, completed: true });
+  });
   it("stores validated plans, planned and actual targets and a reversible effort rating", async () => {
     const plan = checkpoint.workout;
     const samples = record.samples.map((sample) => ({

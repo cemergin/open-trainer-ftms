@@ -23,6 +23,8 @@ import {
   fullRide,
   initializeRideArchive,
   checkRideArchive,
+  loadWeek,
+  onWeekChange,
   saveRide,
   saveRideExit,
   rideCsv,
@@ -40,6 +42,9 @@ import { profileBar } from "./ui/workout-profile";
 import { isSessionId } from "./sessions";
 import { mountSessions } from "./ui/sessions";
 import { mountWeek } from "./ui/week";
+import { mountPlanPage } from "./ui/plan-page";
+import { matchesPlan, slotKey, shortDate } from "./week-calendar";
+import type { PlannedRide } from "./training-week";
 import { mountInlineFinder, mountRideFinder } from "./ui/ride-finder";
 import { mountWorkoutPicker, selectPreset } from "./ui/workout-picker";
 import { renderRideHistory } from "./ui/history";
@@ -145,15 +150,49 @@ const updateFinder = mountInlineFinder(
 );
 const sessions = mountSessions(training.chooseWorkout, render);
 mountRideFinder(ui.options, ui.duration, presetWorkout, training.chooseWorkout, sessions.select);
-mountWeek((day) => {
+let planned: { day: PlannedRide; monday: string; slot: string } | undefined;
+function checkPlannedRide(): void {
+  if (!planned) return;
+  const { monday, slot } = planned;
+  try {
+    const week = loadWeek(monday);
+    if (!week?.days.some((day) => day.type === "ride" && slotKey(monday, day) === slot))
+      planned = undefined;
+  } catch {
+    // A missing or unreadable schedule must not prevent a standalone ride.
+    planned = undefined;
+  }
+}
+onWeekChange(checkPlannedRide);
+function setupAvailable(): boolean {
+  return (
+    !ride?.active &&
+    !saving &&
+    !hasUnresolvedRecovery() &&
+    !connecting &&
+    ride?.status !== "interrupted"
+  );
+}
+const refreshWeek = mountWeek((day, monday) => {
+  if (!setupAvailable()) return;
+  closePlan();
+  if (ride?.status === "finished") ui.newRide.click();
   if (ui.options.disabled) return;
+  planned = undefined;
   if (isSessionId(day.preset)) {
     sessions.select(day.preset);
-    return;
+  } else {
+    // Loading a flexible workout keeps any explicit base power.
+    spice.plan(day.preset, day.variant);
+    selectPreset(ui.options, ui.duration, day.preset, String(day.minutes));
+    byId("step-name").focus({ preventScroll: true });
   }
-  // A flexible plan selects a workout, leaving any explicit base power in setup.
-  spice.plan(day.preset, day.variant);
-  selectPreset(ui.options, ui.duration, day.preset, String(day.minutes));
+  planned = { day, monday, slot: slotKey(monday, day) };
+  text(
+    "loaded-day",
+    "Weekly plan · " + day.day.toUpperCase() + " " + shortDate(planned.slot.slice(0, 10)),
+  );
+  render();
   window.scrollTo(0, 0);
 });
 function newRide(trainer: Trainer, simulator: boolean): Ride {
@@ -313,6 +352,7 @@ function actionHint(status: RideStatus, active: boolean, connected: boolean): st
 function render(): void {
   const connected = trainer?.connection.current === "ready";
   const active = ride?.active ?? false;
+  if (active && byId("ride-page").hidden) closePlan();
   const status = ride?.status ?? "ready";
   const ended = status === "finished" || status === "interrupted";
   persistRide();
@@ -455,7 +495,13 @@ function renderHeading(
 }
 function renderSetup(status: RideStatus, controlMode: RideControlMode, workout: Workout): void {
   ui.options.disabled = status !== "ready";
-  byId("week-panel").hidden = ui.options.disabled;
+  byId("open-week").hidden = Boolean(ride?.active);
+  byId("open-week", HTMLButtonElement).disabled = !setupAvailable();
+  byId("return-week").hidden = status !== "finished";
+  byId("return-week", HTMLButtonElement).disabled = !setupAvailable();
+  byId("load-today", HTMLButtonElement).disabled = ui.options.disabled || !setupAvailable();
+  if (planned && (status !== "ready" || !matchesPlan(planned.day, workout))) planned = undefined;
+  byId("loaded-plan").hidden = !planned;
   byId("find-ride", HTMLButtonElement).disabled = ui.options.disabled;
   const custom = Boolean(training.customWorkout);
   byId("setup-finder").hidden = custom;
@@ -812,16 +858,21 @@ function renderSavedRides(active: boolean): void {
       record.seconds,
       record.completed,
       record.effortRating,
+      record.plannedSlot,
     ]),
   );
   if (key !== historyKey) {
     historyKey = key;
+    const analysis = byId("analysis-panel");
+    if (!historyRecords.some((record) => record.startedAt === analysis.dataset.startedAt))
+      analysis.hidden = true;
     text("history-count", String(historyRecords.length));
     renderRideHistory(byId("ride-history"), historyRecords, downloadRide, training, rideAgain);
     training.refreshStorage();
   }
 }
 function rideAgain(record: RideRecord): void {
+  planned = undefined;
   if (!record.plan || ride?.active || saving || hasUnresolvedRecovery() || connecting) {
     appError = "Finish or save the current ride before choosing a past workout.";
     render();
@@ -940,6 +991,49 @@ byId("pair-pulse").onclick = () =>
       sensors.selectSource("heartRate", "external");
   });
 
+async function resumeRide(session: Ride): Promise<void> {
+  await saving;
+  const checkpoint = recovery;
+  if (checkpoint) {
+    await checkRideArchive();
+    const fresh = loadCheckpoint();
+    if (
+      fresh?.savedAt !== checkpoint.savedAt ||
+      fresh.record.startedAt !== checkpoint.record.startedAt
+    )
+      throw new Error(
+        "This ride changed in another tab. End this session and reload to see the latest version.",
+      );
+  }
+  if (ride === session && session.status === "paused") await session.resume();
+}
+function canStart(session: Ride): boolean {
+  return (
+    rideIsReady(session) &&
+    setupAvailable() &&
+    !byId("ride-page").hidden &&
+    sessions.valid() &&
+    ui.watts.checkValidity() &&
+    !training.sensors.hasMixedSources(session.simulator)
+  );
+}
+async function startRide(session: Ride): Promise<void> {
+  const workout = selectedWorkout();
+  const options = training.options;
+  const selected = planned;
+  const request = JSON.stringify([workout, options]);
+  await checkRideArchive();
+  if (!canStart(session) || missingTestPower(workout)) return;
+  if (selected !== planned || request !== JSON.stringify([selectedWorkout(), training.options])) {
+    throw new Error("Ride setup changed. Check your targets and press Start again.");
+  }
+  if (planned && !session.simulator && matchesPlan(planned.day, workout)) {
+    const { slot } = planned;
+    const pinned = listRides().some((r) => r.completed && !r.simulator && r.plannedSlot === slot);
+    if (!pinned) options.plannedSlot = slot;
+  }
+  await session.start(workout, { ...options, ftpAtStart: riderSettings.ftp ?? null });
+}
 ui.start.addEventListener("click", () => {
   const currentRide = ride;
   if (
@@ -951,34 +1045,7 @@ ui.start.addEventListener("click", () => {
   )
     return;
   const beginning = currentRide.status === "ready";
-  void act(async () => {
-    if (!beginning) {
-      await saving;
-      if (recovery) {
-        await checkRideArchive();
-        const fresh = loadCheckpoint();
-        if (
-          fresh?.savedAt !== recovery.savedAt ||
-          fresh.record.startedAt !== recovery.record.startedAt
-        )
-          throw new Error(
-            "This ride changed in another tab. End this session and reload to see the latest version.",
-          );
-      }
-      if (ride === currentRide && currentRide.status === "paused") await currentRide.resume();
-    } else {
-      const workout = selectedWorkout();
-      const options = training.options;
-      await checkRideArchive();
-      if (
-        rideIsReady(currentRide) &&
-        !missingTestPower(workout) &&
-        !hasUnresolvedRecovery() &&
-        !training.sensors.hasMixedSources(currentRide.simulator)
-      )
-        await currentRide.start(workout, { ...options, ftpAtStart: riderSettings.ftp ?? null });
-    }
-  });
+  void act(() => (beginning ? startRide(currentRide) : resumeRide(currentRide)));
   if (beginning && !document.body.classList.contains("immersive")) window.scrollTo(0, 0);
 });
 ui.pause.addEventListener(
@@ -1117,3 +1184,8 @@ setInterval(() => {
   if (!ride) render();
 }, 250);
 render();
+const closePlan = mountPlanPage(setupAvailable, refreshWeek, () => {
+  checkPlannedRide();
+  historyRecords = listRides();
+  render();
+});

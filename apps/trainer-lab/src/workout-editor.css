@@ -10,6 +10,12 @@
   padding: 0 var(--space-2);
   color: var(--color-text-secondary);
 }
+.editor-setup {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  align-items: end;
+  gap: var(--space-4);
+}
 .editor-toolbar,
 .editor-block-heading {
   display: flex;
