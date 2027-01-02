@@ -13,6 +13,7 @@ function setup(): {
   minutes: HTMLSelectElement;
   dialog: HTMLDialogElement;
   choose: ReturnType<typeof vi.fn>;
+  session: ReturnType<typeof vi.fn>;
   filter: (goal: string) => void;
   results: () => HTMLButtonElement[];
 } {
@@ -28,7 +29,8 @@ function setup(): {
   };
   const choose = vi.fn();
   mountWorkoutPicker(options, minutes);
-  mountRideFinder(options, minutes, (id, m) => createWorkout(id, m, 100), choose);
+  const session = vi.fn();
+  mountRideFinder(options, minutes, (id, m) => createWorkout(id, m, 100), choose, session);
   byId("find-ride").click();
   const filter = (goal: string): void =>
     byId("ride-goals")
@@ -38,7 +40,7 @@ function setup(): {
       });
   const results = (): HTMLButtonElement[] =>
     Array.from(byId("ride-results").querySelectorAll("button"));
-  return { options, minutes, dialog, choose, filter, results };
+  return { options, minutes, dialog, choose, session, filter, results };
 }
 afterEach(() => {
   localStorage.clear();
@@ -132,4 +134,22 @@ it("refreshes inline saved rides, guards locked choices and restores the presets
   byId("clear-custom").click();
   expect(options.hidden).toBe(false);
   expect(byId("saved-rides").hidden).toBe(true);
+});
+
+it("searches session aliases within a goal and respects a locked workout", () => {
+  const { filter, options, session, results, dialog } = setup();
+  const query = byId("ride-query", HTMLInputElement);
+  filter("Take it easy");
+  query.value = "2 by 2";
+  query.dispatchEvent(new Event("input"));
+  expect(results()).toHaveLength(0);
+  filter("Practice bursts");
+  expect(results()).toHaveLength(1);
+  options.disabled = true;
+  results()[0]?.click();
+  expect(session).not.toHaveBeenCalled();
+  options.disabled = false;
+  results()[0]?.click();
+  expect(session).toHaveBeenCalledWith("two-two");
+  expect(dialog.open).toBe(false);
 });

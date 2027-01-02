@@ -1,3 +1,4 @@
+import { isSessionId, sessionById, type SessionId } from "./sessions";
 import { WORKOUT_OPTIONS, type SpiceLevel, type WorkoutMode } from "./workout";
 
 export const days = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
@@ -26,7 +27,7 @@ type Goal = keyof typeof weeklyGoals;
 export interface PlannedRide {
   day: Weekday;
   type: "ride";
-  preset: Exclude<WorkoutMode, "free">;
+  preset: Exclude<WorkoutMode, "free"> | SessionId;
   minutes: number;
   variant: SpiceLevel | "classic";
   referenceWatts: "auto";
@@ -43,10 +44,97 @@ export interface TrainingWeek {
   days: Day[];
 }
 
-/** Keep the duration and Spice of existing sessions when suggesting a new focus. */
+interface WeekExample {
+  name: string;
+  focus: string;
+  goal: Goal;
+  review: string;
+  rides: Partial<Record<Weekday, [Exclude<SessionId, "ftp-test">, string]>>;
+}
+
+export const weekExamples: readonly WeekExample[] = [
+  {
+    name: "First rides",
+    focus: "Find a comfortable pace on two short spins.",
+    goal: "easy",
+    review: "Which pace could you hold while chatting?",
+    rides: {
+      tue: ["recovery-ride", "Settle into the saddle and spin lightly."],
+      sat: ["social", "Ride at a pace that lets you speak in full sentences."],
+    },
+  },
+  {
+    name: "Club week",
+    focus: "Practice tempo before a longer weekend ride.",
+    goal: "aerobic-endurance",
+    review: "Did the second tempo block feel as smooth as the first?",
+    rides: {
+      tue: ["tempo-blocks", "Keep both ten-minute efforts even."],
+      wed: ["recovery-ride", "Spin gently or take the day off."],
+      fri: ["social", "Keep it conversational before the weekend."],
+      sun: ["base", "Settle into an even pace for the middle 40 minutes."],
+    },
+  },
+  {
+    name: "Race prep",
+    focus: "Practice changes of pace on two separate days.",
+    goal: "bursts",
+    review: "Could you settle back into a rhythm after each surge?",
+    rides: {
+      tue: ["over-unders", "Control the changes in power without sprinting."],
+      wed: ["recovery-ride", "Keep the pressure light after yesterday’s efforts."],
+      thu: ["base", "Build time in the saddle at a steady effort."],
+      sat: ["two-two", "Make the last repeat as strong as the first."],
+      sun: ["social", "Ease off and ride at a conversational pace."],
+    },
+  },
+  {
+    name: "Recovery week",
+    focus: "Cut back after a demanding week. Skip the efforts.",
+    goal: "easy",
+    review: "Do your legs feel fresher than at the start of the week?",
+    rides: {
+      wed: ["recovery-ride", "Loosen up with a very easy spin."],
+      sun: ["recovery-ride", "Spin lightly or swap this ride for more rest."],
+    },
+  },
+];
+
+export function sessionDay(day: Weekday, preset: SessionId): PlannedRide {
+  return {
+    day,
+    type: "ride",
+    preset,
+    minutes: sessionById(preset).minutes,
+    variant: "classic",
+    referenceWatts: "auto",
+  };
+}
+
+export function exampleWeek({ name, goal, review, rides }: WeekExample): TrainingWeek {
+  const slots = days.flatMap((day) => {
+    const entry = rides[day];
+    return entry ? [{ ...sessionDay(day, entry[0]), purpose: entry[1] }] : [];
+  });
+  return { ...newWeek(goal, slots), name, review };
+}
+
+function nextToEffort(day: Weekday, available: readonly (Weekday | PlannedRide)[]): boolean {
+  return available.some((slot) => {
+    if (typeof slot === "string" || !isSessionId(slot.preset)) return false;
+    const gap = Math.abs(days.indexOf(slot.day) - days.indexOf(day));
+    // Weeks repeat, so Sunday and Monday also count as adjacent.
+    return (
+      (gap === 1 || gap === days.length - 1) &&
+      !["recovery-ride", "social", "base"].includes(slot.preset)
+    );
+  });
+}
+
+/** Preserve fixed sessions. Rework only flexible rides, keeping their duration and Spice. */
 export function newWeek(goal: Goal, available: readonly (Weekday | PlannedRide)[]): TrainingWeek {
   const { name, review, preset } = weeklyGoals[goal];
-  let first = true;
+  let needsEffort = goal === "climbing" || goal === "bursts";
   return {
     type: "open-trainer-week",
     version: 1,
@@ -58,8 +146,10 @@ export function newWeek(goal: Goal, available: readonly (Weekday | PlannedRide)[
       const slot = available.find((item) => (typeof item === "string" ? item : item.day) === day);
       if (!slot) return { day, type: "rest" };
       const choice = typeof slot === "string" ? undefined : slot;
-      const workout = first || goal === "easy" ? preset : "endurance";
-      first = false;
+      if (choice && isSessionId(choice.preset)) return { ...choice };
+      const effort = needsEffort && !nextToEffort(day, available);
+      const workout = effort || goal === "easy" ? preset : "endurance";
+      if (effort) needsEffort = false;
       return {
         day,
         type: "ride",
@@ -81,6 +171,10 @@ function short(value: unknown): value is string {
 function member<T extends string | number>(items: readonly T[], value: unknown): value is T {
   return items.some((item) => item === value);
 }
+function isRidePreset(value: unknown): value is PlannedRide["preset"] {
+  return isSessionId(value) || WORKOUT_OPTIONS.some(({ id }) => id !== "free" && id === value);
+}
+
 function parseDay(value: unknown, day: Weekday): Day {
   if (!object(value) || value.day !== day)
     throw new Error("Include each day once, Monday through Sunday.");
@@ -88,18 +182,17 @@ function parseDay(value: unknown, day: Weekday): Day {
   const { preset, minutes, variant, purpose } = value;
   if (
     value.type !== "ride" ||
-    !member(
-      WORKOUT_OPTIONS.map((item) => item.id),
-      preset,
-    ) ||
-    preset === "free" ||
-    !member(durations, minutes) ||
+    !isRidePreset(preset) ||
+    typeof minutes !== "number" ||
     !member(variants, variant) ||
+    (isSessionId(preset)
+      ? minutes !== sessionById(preset).minutes || variant !== "classic"
+      : !member(durations, minutes)) ||
     value.referenceWatts !== "auto" ||
     (purpose !== undefined && !short(purpose))
   )
     throw new Error(
-      "Choose a timed preset, supported duration, Spice and Auto power for " + day + ".",
+      "Choose a supported timed ride or fixed session with Auto power for " + day + ".",
     );
   return {
     type: "ride",

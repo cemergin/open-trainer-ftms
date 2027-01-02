@@ -1,3 +1,4 @@
+import { SESSIONS, createSession, type Session, type SessionId } from "../sessions";
 import { loadWorkoutProfiles } from "../services";
 import { WORKOUT_OPTIONS, formatTime, type Workout, type WorkoutMode } from "../workout";
 import { workoutFromProfile } from "../workout-profile";
@@ -23,6 +24,16 @@ const goals = [
   { label: "Practice bursts", short: "Bursts", modes: ["city", "intervals"] },
   { label: "Take it easy", short: "Easy", modes: ["recovery", "free"] },
 ];
+const sessionGoals: Record<SessionId, string[]> = {
+  "recovery-ride": ["Take it easy"],
+  social: ["Take it easy", "Ride longer"],
+  base: ["Ride longer", "Build cardio"],
+  "two-two": ["Practice bursts", "Build cardio"],
+  "tempo-blocks": ["Build cardio", "Ride longer"],
+  "sweet-spot": ["Climb stronger", "Build cardio"],
+  "over-unders": ["Climb stronger", "Practice bursts"],
+  "ftp-test": [],
+};
 const presets = WORKOUT_OPTIONS.map((item) => {
   const tags = goals.filter((g) => g.modes.includes(item.id)).map((g) => g.label);
   const keywords = [item.name, item.focus, item.description, shapes[item.id], ...tags].join(" ");
@@ -81,7 +92,9 @@ function cardContent(ride: Workout, detail: string, name = ride.name): HTMLEleme
   profile.setAttribute("aria-hidden", "true");
   const max = Math.max(100, ...ride.steps.flatMap((s) => [s.watts, s.endWatts ?? s.watts]));
   for (const step of ride.steps)
-    profile.append(profileBar(step, step.watts, step.endWatts ?? step.watts, max, true));
+    profile.append(
+      profileBar(step, step.watts, step.endWatts ?? step.watts, max, ride.sessionId !== "ftp-test"),
+    );
   const copy = document.createElement("span");
   copy.className = "ride-detail";
   copy.textContent = detail;
@@ -94,6 +107,12 @@ function rideCard(ride: Workout, detail: string, choose: () => void): HTMLButton
   card.className = "button subtle ride-card";
   card.onclick = choose;
   card.append(...cardContent(ride, detail));
+  return card;
+}
+
+export function sessionCard(session: Session, select: (id: SessionId) => void): HTMLButtonElement {
+  const card = rideCard(createSession(session.id), session.set, () => select(session.id));
+  card.dataset.session = session.id;
   return card;
 }
 
@@ -188,6 +207,7 @@ export function mountRideFinder(
   duration: HTMLSelectElement,
   preset: Preset,
   chooseSaved: (workout: Workout) => void,
+  selectSession: (id: SessionId) => void,
 ): void {
   const dialog = byId("ride-finder", HTMLDialogElement);
   const query = byId("ride-query", HTMLInputElement);
@@ -219,6 +239,23 @@ export function mountRideFinder(
             selectPreset(options, duration, item.id, minutes.value);
           }),
         );
+      }
+      if (query.value.trim()) {
+        for (const session of SESSIONS) {
+          if (
+            !matches([session.name, session.tags, session.level, session.set].join(" ")) ||
+            !filters.includes(sessionGoals[session.id])
+          )
+            continue;
+          results.append(
+            sessionCard(session, (id) => {
+              if (options.disabled) return;
+              dialog.close();
+              selectSession(id);
+            }),
+          );
+          message = "Sessions keep their duration. Select to preview.";
+        }
       }
     }
     const count = results.childElementCount;

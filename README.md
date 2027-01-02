@@ -24,7 +24,11 @@ For a physical trainer, use HTTPS or localhost and a device that advertises Blue
 
 Under **Choose a ride**, filter the eight presets by goal and compare the effort profiles. Pick a ride and set the duration to preview the workout. **Search** also matches names and shapes like “ramp”. **Saved** lists favorites from Workout studio and keeps each workout’s own duration.
 
-Expand **Example week** below setup. Choose a workout or rest for each day. **Suggest rides for my days** keeps your durations, Spice levels and rest days. **Save week** keeps the template in this browser. On a scheduled day, choose **Today** beside **Search** to preview your saved ride. Like each day’s **Preview** button, this uses Auto power and keeps your ride control. Spice applies in ERG. Check the profile before pressing **Start ride**.
+Open **Sessions** beside Search for eight fixed workouts. Choose a card to preview the full set and the effort cue. In ERG, change the example 100 W reference or explicitly use your saved FTP. The preview reflects trainer limits. On a 200 W reference, **2 on / 2 off** alternates 220 W with 100 W five times. **Social ride** is a solo spin at a conversational pace. [See all eight sessions, sample weeks and research notes](./TRAINING.md).
+
+Choose **Sessions → Plan a week** or expand the week under setup. **First rides** has two easy rides, **Club week** builds around tempo and endurance, **Race prep** spaces two demanding sessions apart and **Recovery week** cuts back to two light spins. Edit the draft to fit your schedule. **Suggest rides for my days** changes flexible rides, keeping durations, Spice, rest days and fixed sessions. **Save week** keeps one local template. On a scheduled day, select **Today** to preview. Review targets and ride control before you start.
+
+**FTP test** is an optional self-paced 75-minute session for experienced riders. It requires resistance control and real power data for an estimate. Demo is practice only. [Read the protocol](https://opentrainer.me/guide.html#sessions) before choosing it. Review a valid estimate in the recap or Analysis. Your saved FTP changes only when you press **Save FTP**.
 
 [Download an example training week](https://opentrainer.me/endurance-week.example.json). Import opens a draft for review. Export your week separately from ride backups. Nothing syncs to an account.
 

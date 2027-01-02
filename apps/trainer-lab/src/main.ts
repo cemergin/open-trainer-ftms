@@ -37,6 +37,8 @@ import {
 } from "./services";
 import { renderInstruments } from "./ui/instruments";
 import { profileBar } from "./ui/workout-profile";
+import { isSessionId } from "./sessions";
+import { mountSessions } from "./ui/sessions";
 import { mountWeek } from "./ui/week";
 import { mountInlineFinder, mountRideFinder } from "./ui/ride-finder";
 import { mountWorkoutPicker, selectPreset } from "./ui/workout-picker";
@@ -141,9 +143,14 @@ const updateFinder = mountInlineFinder(
   training.chooseWorkout,
   render,
 );
-mountRideFinder(ui.options, ui.duration, presetWorkout, training.chooseWorkout);
+const sessions = mountSessions(training.chooseWorkout, render);
+mountRideFinder(ui.options, ui.duration, presetWorkout, training.chooseWorkout, sessions.select);
 mountWeek((day) => {
   if (ui.options.disabled) return;
+  if (isSessionId(day.preset)) {
+    sessions.select(day.preset);
+    return;
+  }
   ui.watts.value = "";
   spice.plan(day.preset, day.variant);
   selectPreset(ui.options, ui.duration, day.preset, String(day.minutes));
@@ -196,11 +203,16 @@ function showRecoveredWorkout(): void {
   const workout = ride?.workout;
   if (!workout) return;
   spice.restore(workout);
-  ui.watts.value = workout.referenceWatts === undefined ? "" : String(workout.referenceWatts);
+  ui.watts.value = "";
   const sources = ride?.record().sourceChanges?.at(-1)?.sources;
   if (sources)
     for (const metric of ["power", "cadence", "heartRate"] as const)
       training.sensors.selectSource(metric, sources[metric].source);
+  if (workout.sessionId) {
+    training.chooseWorkout(workout);
+    return;
+  }
+  if (workout.referenceWatts !== undefined) ui.watts.value = String(workout.referenceWatts);
   const selected = WORKOUT_OPTIONS.find((option) =>
     workout.spice
       ? option.id === workout.spice.mode
@@ -287,7 +299,10 @@ function actionHint(status: RideStatus, active: boolean, connected: boolean): st
     return savedToDevice ? "Your ride is saved below." : "Download your ride below to keep it.";
   }
   if (ride?.busy) return "Waiting for the trainer…";
-  if (status === "paused") return "Paused · resume when ready";
+  if (status === "paused")
+    return ride?.workout?.sessionId === "ftp-test"
+      ? "Test interrupted · resume for practice only."
+      : "Paused · resume when ready";
   if (active) {
     if (!savedToDevice) return "Autosave failed · export when finished";
     return document.fullscreenElement ? "Autosave on" : "Esc to pause · autosave on";
@@ -462,8 +477,37 @@ function renderSetup(status: RideStatus, controlMode: RideControlMode, workout: 
       ? `Auto · ${automaticTarget()} W base. ${workout.seconds === null ? "Set your own power." : "Set your own or preview an FTP suggestion below."}`
       : "Your base at 100% intensity. Clear for Auto. Targets stop at 600 W.",
   );
-  byId("clear-custom").hidden = byId("custom-workout").hidden = !training.customWorkout;
+  byId("clear-custom").hidden = !training.customWorkout;
+  byId("custom-workout").hidden = !training.customWorkout || Boolean(workout.sessionId);
+  sessions.update(
+    workout,
+    status === "ready",
+    controlMode === "erg",
+    previewPowerRange(),
+    riderSettings.ftp,
+  );
 }
+function missingTestPower(workout: Workout): boolean {
+  if (
+    workout.sessionId !== "ftp-test" ||
+    ride?.status !== "ready" ||
+    trainer?.connection.current !== "ready"
+  )
+    return false;
+  const data = training.sensors.state.current;
+  switch (data.sources.power) {
+    case "none":
+      return true;
+    case "external":
+      return !data.sensors.power?.telemetry.fresh || data.sensors.power.telemetry.value === null;
+    case "trainer":
+      return (
+        trainer.capabilities.current?.supportsPowerMeasurement === false &&
+        ride.telemetry?.instantaneousPowerWatts === undefined
+      );
+  }
+}
+
 function renderActions(
   status: RideStatus,
   active: boolean,
@@ -473,13 +517,18 @@ function renderActions(
   workout: Workout,
 ): void {
   ui.start.hidden = (active && status !== "paused") || ended;
+  const invalidSession = !sessions.valid();
+  const invalidWatts = !ui.watts.checkValidity();
+  const needsPower = missingTestPower(workout);
   ui.start.disabled =
     !connected ||
     hasUnresolvedRecovery() ||
     !supportsMode(trainer?.capabilities.current, controlMode) ||
     training.sensors.hasMixedSources(ride?.simulator ?? false) ||
     Boolean(ride?.busy) ||
-    !ui.watts.checkValidity();
+    invalidSession ||
+    needsPower ||
+    invalidWatts;
   const hiddenSelection =
     status === "ready" &&
     !training.customWorkout &&
@@ -488,7 +537,7 @@ function renderActions(
     "start",
     status === "paused"
       ? "Resume ride →"
-      : hiddenSelection
+      : hiddenSelection || workout.sessionId
         ? `Start ${workout.name.replace(/ mix \d+$/, "")} →`
         : "Start ride →",
   );
@@ -500,12 +549,15 @@ function renderActions(
   ui.stop.disabled = status === "stopping";
   ui.stop.textContent = status === "stopping" ? "Stopping…" : "■ End ride";
 
-  const invalidWatts = !ui.watts.checkValidity();
   text(
     "action-hint",
-    invalidWatts
-      ? "Choose 25–600 W in 5 W steps, or clear for Auto."
-      : actionHint(status, active, connected),
+    needsPower
+      ? "FTP test needs power. Check Power source in Sensors."
+      : invalidSession
+        ? "Enter a session reference from 25 to 600 W."
+        : invalidWatts
+          ? "Choose 25–600 W in 5 W steps, or clear for Auto."
+          : actionHint(status, active, connected),
   );
 }
 function renderLiveMetrics(
@@ -563,7 +615,9 @@ function renderNotice(connected: boolean, controlMode: RideControlMode): void {
         ? "ERG needs a supported target between 0 and 50 W for resume and easing. Choose another ride control."
         : "",
       connected && !supportsMode(trainer?.capabilities.current, controlMode)
-        ? "Trainer connected. Choose a supported mode under Ride control."
+        ? training.customWorkout?.sessionId === "ftp-test"
+          ? "This trainer needs resistance control for the FTP test. Choose another session."
+          : "Trainer connected. Choose a supported mode under Ride control."
         : "",
       training.sensors.hasMixedSources(ride?.simulator ?? false)
         ? "Selected sensors and trainer must both use demo data or both use real Bluetooth data. Change the sensor source before riding."
@@ -779,6 +833,7 @@ function rideAgain(record: RideRecord): void {
     render();
     return;
   }
+  training.clearCustom();
   byId("ride-mode", HTMLSelectElement).value = record.controlMode ?? "erg";
   if (record.routeId) byId("route-select", HTMLSelectElement).value = findRoute(record.routeId).id;
   const plan = record.plan;
@@ -890,6 +945,7 @@ ui.start.addEventListener("click", () => {
   if (
     !currentRide ||
     hasUnresolvedRecovery() ||
+    !sessions.valid() ||
     !ui.watts.reportValidity() ||
     training.sensors.hasMixedSources(currentRide.simulator)
   )
@@ -916,6 +972,7 @@ ui.start.addEventListener("click", () => {
       await checkRideArchive();
       if (
         rideIsReady(currentRide) &&
+        !missingTestPower(workout) &&
         !hasUnresolvedRecovery() &&
         !training.sensors.hasMixedSources(currentRide.simulator)
       )

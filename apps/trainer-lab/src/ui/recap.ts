@@ -1,3 +1,4 @@
+import { showTestResult } from "./test-result";
 import { analyzeRide } from "../analysis";
 import type { RideRecord } from "../ride";
 import { rideOutcome } from "../ride-plan";
@@ -128,6 +129,7 @@ export function mountRecap(): (record: RideRecord | undefined) => void {
   return (record) => {
     if (record === last) return;
     last = record;
+    showTestResult("ftp-result", record);
     container.replaceChildren();
     text("score-coverage", "");
     if (!record) return;

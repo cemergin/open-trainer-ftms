@@ -62,6 +62,7 @@ export interface RideRecord {
   samples: RideSample[];
   plan?: Workout;
   effortRating?: number;
+  testInterrupted?: boolean;
   controlMode?: RideControlMode;
   routeId?: string;
   workoutElapsed?: number;
@@ -104,6 +105,7 @@ export class Ride {
   #resumedAt = 0;
   #suspensionDetected = false;
   #restoredPaused = false;
+  #testInterrupted = false;
   #epoch = 0;
   #pending: Promise<void> | undefined;
   readonly #subscriptions: Unsubscribe[];
@@ -234,12 +236,26 @@ export class Ride {
     const packet = this.trainer.telemetry.current;
     const now = this.now();
     if (!packet || now - this.#lastTelemetry > 5000) return null;
-    return this.resolveTelemetry(this.#signal.readings(now, packet));
+    const reading = this.resolveTelemetry(this.#signal.readings(now, packet));
+    if (
+      this.workout?.sessionId === "ftp-test" &&
+      reading.powerAt !== undefined &&
+      (!Number.isFinite(reading.powerAt) ||
+        now < reading.powerAt ||
+        now - reading.powerAt > SIGNAL_WINDOW_MS)
+    ) {
+      const fresh = { ...reading };
+      delete fresh.instantaneousPowerWatts;
+      return fresh;
+    }
+    return reading;
   }
 
   restore(workout: Workout, record: RideRecord, adjustment = 0): void {
     if (this.status !== "ready" || this.busy)
       throw new Error("Only a new ride can restore a checkpoint.");
+    if (workout.sessionId === "ftp-test" && record.controlMode !== "resistance")
+      throw new Error("The FTP test needs resistance control.");
     const measuredSeconds = checkpointMeasuredSeconds(workout, record, this.simulator, adjustment);
     if (
       record.controlMode === "resistance" &&
@@ -278,6 +294,7 @@ export class Ride {
     this.target = this.controlMode === "erg" ? target : 0;
     this.controlTarget = this.#desiredTarget();
     this.#restoredPaused = true;
+    this.#testInterrupted = workout.sessionId === "ftp-test";
     this.status = "paused";
     this.error = "Ride recovered and paused. Resume when you are ready to pedal.";
   }
@@ -285,6 +302,10 @@ export class Ride {
   async start(workout: Workout, options: RideOptions = {}): Promise<void> {
     if (this.status !== "ready" || this.busy) return;
     const controlMode = options.controlMode ?? "erg";
+    if (workout.sessionId === "ftp-test" && controlMode !== "resistance") {
+      this.error = "The self-paced FTP test needs resistance control.";
+      return;
+    }
     if (!supportsMode(this.trainer.capabilities.current, controlMode)) {
       this.error = `This trainer does not support ${controlMode === "erg" ? "ERG" : controlMode} control. Choose an available ride mode.`;
       return;
@@ -317,6 +338,7 @@ export class Ride {
       return;
     }
     this.#restoredPaused = false;
+    this.#testInterrupted = this.workout?.sessionId === "ftp-test";
     this.status = "starting";
     await this.#operate(async (epoch) => {
       if (this.trainer.control.current !== "owned") await this.trainer.acquireControl();
@@ -434,7 +456,7 @@ export class Ride {
   }
 
   async skipInterval(): Promise<void> {
-    if (!this.workout) return;
+    if (!this.workout || this.workout.sessionId === "ftp-test") return;
     if (this.workout.seconds === null || !["riding", "paused"].includes(this.status) || this.busy)
       return;
     this.workoutElapsed += currentStep(this.workout, this.workoutElapsed).remaining;
@@ -451,7 +473,7 @@ export class Ride {
   }
 
   #extend(seconds: number, addBlock: boolean): void {
-    if (!this.workout) return;
+    if (!this.workout || this.workout.sessionId === "ftp-test") return;
     if (
       this.workout.seconds === null ||
       !["riding", "paused"].includes(this.status) ||
@@ -480,6 +502,8 @@ export class Ride {
       return;
     }
     this.workout = { ...this.workout, seconds: this.workout.seconds + seconds, steps };
+    // A replay of extended intervals must keep the edited timings.
+    delete this.workout.sessionId;
   }
 
   async #autoPause(reason: string): Promise<void> {
@@ -535,6 +559,7 @@ export class Ride {
       startedAt: this.startedAt,
       name: this.workout?.name ?? "Ride",
       simulator: this.simulator,
+      ...(this.#testInterrupted ? { testInterrupted: true } : {}),
       seconds: this.elapsed,
       workoutElapsed: this.workoutElapsed,
       controlMode: this.controlMode,

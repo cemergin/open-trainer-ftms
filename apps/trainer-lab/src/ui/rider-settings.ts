@@ -12,6 +12,7 @@ type Rider = Pick<
   telemetry: { heartRateBpm?: number } | null;
 };
 interface RiderSettings {
+  readonly ftp: number | undefined;
   update(ride: Rider | undefined, connected: boolean): void;
   confirmIncrease(ride: Rider): boolean;
   preview(workout: Workout | undefined, mode: WorkoutMode, range?: ValueRange): void;
@@ -86,6 +87,9 @@ export function mountRiderSettings(base: HTMLInputElement, refresh: () => void):
     pulse.reportValidity();
   };
   return {
+    get ftp() {
+      return stored;
+    },
     preview(workout, mode, range) {
       const key = JSON.stringify([workout, mode, range, stored, base.disabled, ftp.value]);
       if (lastPreview === key) return;

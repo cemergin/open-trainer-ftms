@@ -171,7 +171,7 @@ export function mountImmersive() {
     const energy = calorieEstimate(ride.workKj, ride.measuredSeconds, ride.elapsed);
     text("focus-energy", energy ? (ride.simulator ? "Demo · " : "Estimated · ") + energy : "");
     const extend = button("focus-extend");
-    extend.hidden = open;
+    extend.hidden = open || button("extend-ride").hidden;
     extend.disabled = button("extend-ride").disabled;
     const count = Math.ceil(remaining);
     const countdown = byId("focus-countdown");

@@ -3,9 +3,11 @@ import { intervals, powerSummary, efficiencyChange, type IntervalResult } from "
 import { savedFtp, fullRide } from "../services";
 import type { RideRecord } from "../ride";
 import { formatTime } from "../workout";
+import { showTestResult } from "./test-result";
 import { byId } from "./dom";
 const NS = "http://www.w3.org/2000/svg";
 export function showAnalysis(record: RideRecord, records: RideRecord[]): void {
+  showTestResult("analysis-ftp-result", record);
   const panel = byId("analysis-panel", HTMLDetailsElement);
   const select = byId("compare-ride", HTMLSelectElement);
   select.replaceChildren(new Option("No comparison", ""));

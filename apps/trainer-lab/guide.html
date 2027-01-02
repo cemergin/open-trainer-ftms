@@ -50,9 +50,10 @@
       </p>
       <nav aria-label="On this page">
         <a href="#setup">Setup</a><a href="#planning">Plan your week</a
-        ><a href="#controls">Ride controls</a><a href="#arcade">Arcade</a
-        ><a href="#recovery">Recovery</a><a href="#history">Past rides</a
-        ><a href="#lab">Trainer Lab</a><a href="#checks">Checks</a><a href="#share">Share</a>
+        ><a href="#sessions">Sessions and FTP</a><a href="#controls">Ride controls</a
+        ><a href="#arcade">Arcade</a><a href="#recovery">Recovery</a
+        ><a href="#history">Past rides</a><a href="#lab">Trainer Lab</a><a href="#checks">Checks</a
+        ><a href="#share">Share</a>
       </nav>
       <section id="setup">
         <h2>01 / Set up a ride</h2>
@@ -125,21 +126,22 @@
           </figcaption>
         </figure>
         <p>
-          Expand <strong>Example week</strong>. Pick your riding days, durations and Spice levels.
-          <strong>Suggest rides for my days</strong> keeps these choices and rest days as it matches
-          workouts to your goal.
+          Choose <strong>Sessions → Plan a week</strong>. Try First rides, Club week, Race prep or
+          Recovery week. Pick an example to replace the draft. Edit days to fit your schedule. Rest
+          days count too.
         </p>
         <figure>
           <a href="./guide/week.png"
             ><img
               loading="lazy"
               src="./guide/week.png"
-              width="1280"
-              height="634"
-              alt="Weekly template with rides on Tuesday, Thursday and Saturday, and four rest days."
+              width="1306"
+              height="949"
+              alt="Club week with tempo on Tuesday, recovery on Wednesday, social on Friday and endurance on Sunday."
           /></a>
           <figcaption>
-            Preview loads Auto power and keeps the current ride control. Spice applies in ERG.
+            Suggestions adjust flexible rides and keep rest days, durations, Spice and fixed
+            sessions.
           </figcaption>
         </figure>
         <p>
@@ -149,8 +151,57 @@
           week. Imports stay as drafts until you save.
         </p>
       </section>
+      <section id="sessions">
+        <h2>03 / Choose a session by feel</h2>
+        <p>
+          Choose <strong>Sessions</strong> beside Search. For an easy day, try a Recovery ride.
+          Social ride is a solo spin at a pace where you can talk easily. Club week pairs a tempo
+          day with easier spins and a longer ride. Race prep separates its hard efforts with easier
+          days.
+        </p>
+        <figure>
+          <a href="./guide/sessions.png"
+            ><img
+              loading="lazy"
+              src="./guide/sessions.png"
+              width="740"
+              height="620"
+              alt="Eight sessions with interval charts, minutes and effort percentages, from recovery to an FTP test."
+          /></a>
+          <figcaption>
+            2 on / 2 off means five rounds of two minutes hard and two easy. The warm-up and
+            cool-down bring the ride to 30 minutes.
+          </figcaption>
+        </figure>
+        <h3>Read the watts before starting</h3>
+        <p>
+          For ERG, the example reference is 100 W. Enter a suitable value or explicitly use your
+          saved functional threshold power (FTP). With 200 W as the reference, the hard two minutes
+          are 220 W and the easy two are 100 W. Expand Intervals to check each target, including
+          trainer limits. Resistance and Terrain use effort cues.
+        </p>
+        <h3>Optional FTP test · 75 minutes</h3>
+        <p>
+          Choose this only if you’re used to maximal efforts and feel rested. Select a single power
+          source. Resistance mode leaves pacing to you. Warm up for 20 minutes, do three one-minute
+          fast spins with a minute easy after each, settle for four, push hard for five and recover
+          for ten. From minute 45 to 65 hold your highest sustainable steady effort. Spin down for
+          ten minutes. Stop if you feel unwell.
+        </p>
+        <p>
+          The
+          <a href="https://www.trainingpeaks.com/blog/how-to-get-started-training-with-power/"
+            >20-minute method</a
+          >
+          estimates FTP from 95% of your trial average. The result is approximate. Practice in Demo,
+          or finish on a trainer with uninterrupted power during the trial. A pause, reload or power
+          source change invalidates the result. In the recap or Analysis, select
+          <strong>Review in Rider settings</strong>, then <strong>Save FTP</strong> only if you want
+          to keep it.
+        </p>
+      </section>
       <section id="controls">
-        <h2>03 / Choose how the bike responds</h2>
+        <h2>04 / Choose how the bike responds</h2>
         <dl>
           <dt>ERG</dt>
           <dd>
@@ -224,7 +275,7 @@
         </p>
       </section>
       <section id="arcade">
-        <h2>04 / Race with your legs</h2>
+        <h2>05 / Race with your legs</h2>
         <p>
           Arcade starts in immersive view. Follow the lime ring. Steering is automatic. Press
           <strong>P</strong> to pause or resume, <strong>− / +</strong> to adjust,
@@ -272,7 +323,7 @@
         </figure>
       </section>
       <section id="recovery">
-        <h2>05 / Pause or pick up where you left off</h2>
+        <h2>06 / Pause or pick up where you left off</h2>
         <p>
           <strong>Pause ride</strong> stops the clock. Escape pauses outside fullscreen, dialogs and
           text fields. Auto-pause needs 20 seconds of readings below 20 rpm. The timer appears for
@@ -323,7 +374,7 @@
         </p>
       </section>
       <section id="history">
-        <h2>06 / Keep your data</h2>
+        <h2>07 / Keep your data</h2>
         <p>
           Timed rides finish automatically. Choose <strong>End ride</strong> to finish early or end
           an open ride. Check for <strong>Saved on this device</strong>. If saving fails, download
@@ -370,7 +421,7 @@
         </p>
       </section>
       <section id="lab">
-        <h2>07 / Troubleshoot in Trainer Lab</h2>
+        <h2>08 / Troubleshoot in Trainer Lab</h2>
         <p>
           End your ride and disconnect first. In <a href="./lab.html">Trainer Lab</a>, select
           <strong>Use simulator → Run 80 W demo test</strong>. Under the chart try ±10 W, ±10 rpm or
@@ -404,7 +455,7 @@
         </p>
       </section>
       <section id="checks">
-        <h2>08 / Check trainer commands</h2>
+        <h2>09 / Check trainer commands</h2>
         <p>
           End any ride and disconnect. Open <a href="./lab.html#checks">Trainer Lab → Checks</a>. At
           the top of the Lab choose <strong>Use simulator</strong> for a rehearsal, then

@@ -1,3 +1,4 @@
+import { isSessionId } from "../sessions";
 import { openRideArchive, type RideArchive } from "./ride-archive";
 import { validEffort } from "../effort";
 import type { RideRecord, RideSample } from "../ride";
@@ -507,6 +508,7 @@ function decodeWorkout(value: unknown): Workout | null {
   if (!matchesWorkoutDuration(steps, value.seconds)) return null;
   const spice = value.spice === undefined ? undefined : decodeSpice(value.spice);
   if (
+    (value.sessionId !== undefined && !isSessionId(value.sessionId)) ||
     spice === null ||
     (spice && value.seconds === null) ||
     (value.referenceWatts !== undefined &&
@@ -517,6 +519,7 @@ function decodeWorkout(value: unknown): Workout | null {
     name: value.name,
     seconds: value.seconds,
     steps,
+    ...(value.sessionId === undefined ? {} : { sessionId: value.sessionId }),
     ...(spice ? { spice } : {}),
     ...(value.referenceWatts === undefined ? {} : { referenceWatts: value.referenceWatts }),
   };
@@ -556,6 +559,7 @@ function validRideControls(value: Record<string, unknown>): boolean {
       (finite(value.referenceWatts) &&
         value.referenceWatts >= 25 &&
         value.referenceWatts <= 600)) &&
+    (value.testInterrupted === undefined || typeof value.testInterrupted === "boolean") &&
     (value.effortRating === undefined ||
       (finite(value.effortRating) &&
         Number.isInteger(value.effortRating) &&

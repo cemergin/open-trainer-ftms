@@ -1,3 +1,4 @@
+import { createSession } from "../src/sessions";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   createMockTrainer,
@@ -1466,5 +1467,58 @@ describe("ERG transitions", () => {
     await ride.resume();
     for (let i = 0; i < 4; i++) await tick(1, { instantaneousCadenceRpm: 75 });
     expect(power.mock.calls.flat()).toEqual([85, 115, 25, 55, 85, 115, 145]);
+  });
+});
+
+describe("Self-paced FTP protocol", () => {
+  it("refuses automatic control before sending any trainer command", async () => {
+    const { ride, transport } = await setup();
+    for (const controlMode of ["erg", "terrain"] as const) {
+      await ride.start(createSession("ftp-test"), { controlMode });
+      expect(ride.status).toBe("ready");
+      expect(ride.error).toContain("resistance");
+      expect(transport.commandHistory).toEqual([]);
+    }
+  });
+  it("locks timings, preserves resistance and records interruptions even after recovery", async () => {
+    const { ride, trainer, transport, tick } = await setup();
+    const test = createSession("ftp-test");
+    await ride.start(test, { controlMode: "resistance" });
+    await tick(1);
+    expect(ride.status).toBe("riding");
+    const commands = [...transport.commandHistory];
+    await ride.skipInterval();
+    ride.extendInterval();
+    ride.extendRide();
+    expect(ride.workoutElapsed).toBe(1);
+    expect(ride.workout).toBe(test);
+    expect(ride.record().testInterrupted).toBeUndefined();
+    expect(transport.commandHistory).toEqual(commands);
+    await ride.pause();
+    const saved = ride.record();
+    await ride.resume();
+    expect(ride.record().testInterrupted).toBe(true);
+    ride.dispose();
+    const restored = new Ride(trainer, true);
+    expect(() => restored.restore(test, { ...saved, controlMode: "erg" })).toThrow(/resistance/);
+    restored.restore(test, saved);
+    expect(restored.record().testInterrupted).toBe(true);
+    restored.dispose();
+  });
+  it("excludes stale, future or invalid external power in a test", async () => {
+    const { trainer, ride } = await setup();
+    ride.dispose();
+    let age = 0;
+    const current = new Ride(
+      trainer,
+      true,
+      () => 5000,
+      (packet) => ({ ...packet, powerAt: 5000 - age, instantaneousPowerWatts: 180 }),
+    );
+    await current.start(createSession("ftp-test"), { controlMode: "resistance" });
+    await vi.advanceTimersByTimeAsync(300);
+    expect(current.telemetry?.instantaneousPowerWatts).toBe(180);
+    for (age of [2501, -1, NaN]) expect(current.telemetry?.instantaneousPowerWatts).toBeUndefined();
+    current.dispose();
   });
 });

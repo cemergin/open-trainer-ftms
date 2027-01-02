@@ -28,7 +28,7 @@ interface TrainingTools {
   lap(): void;
   readonly customWorkout: Workout | undefined;
   readonly options: RideOptions;
-  chooseWorkout: (workout: Workout) => void;
+  chooseWorkout: (workout: Workout, scroll?: boolean) => void;
   clearCustom(): void;
   analyze: (record: RideRecord) => void;
   exportFit: (record: RideRecord) => void;
@@ -55,18 +55,28 @@ export function mountTrainingTools(callbacks: {
   const mode = byId("ride-mode", HTMLSelectElement);
   const route = byId("route-select", HTMLSelectElement);
   const ghost = byId("ghost-select", HTMLSelectElement);
-  function chooseWorkout(workout: Workout): void {
+  let previousMode: string | undefined;
+  function clearCustom(): void {
+    if (previousMode && mode.value === "resistance") mode.value = previousMode;
+    previousMode = undefined;
+    custom = undefined;
+    byId("custom-workout").textContent = "Choose a favorite or build your own.";
+  }
+  function chooseWorkout(workout: Workout, scroll = true): void {
+    if (workout.sessionId === "ftp-test") {
+      previousMode ??= mode.value;
+      mode.value = "resistance";
+    } else clearCustom();
     custom = workout;
     byId("custom-workout").textContent = `Selected: ${workout.name}`;
     callbacks.refresh();
-    window.scrollTo({ top: 0 });
+    if (scroll) window.scrollTo({ top: 0 });
   }
   const editor = mountWorkoutEditor(byId("workout-editor"), chooseWorkout);
   for (const item of ROUTES) route.add(new Option(`${item.name} · ${item.lengthKm} km`, item.id));
   for (const input of [mode, route, ghost]) input.addEventListener("change", callbacks.refresh);
   byId("clear-custom").addEventListener("click", () => {
-    custom = undefined;
-    byId("custom-workout").textContent = "Choose a favorite or build your own.";
+    clearCustom();
     callbacks.refresh();
   });
   byId("edit-current").addEventListener("click", () => {
@@ -224,10 +234,7 @@ export function mountTrainingTools(callbacks: {
     get customWorkout(): Workout | undefined {
       return custom;
     },
-    clearCustom(): void {
-      custom = undefined;
-      byId("custom-workout").textContent = "Choose a favorite or build your own.";
-    },
+    clearCustom,
     get options(): RideOptions {
       return { controlMode: mode.value as RideControlMode, routeId: route.value };
     },
@@ -258,10 +265,12 @@ export function mountTrainingTools(callbacks: {
       currentRide = ride;
       records = history;
       const busy = ride !== undefined && ride.status !== "ready";
-      mode.disabled = route.disabled = busy;
+      const test = (ride?.workout ?? custom)?.sessionId === "ftp-test";
+      mode.disabled = busy || test;
+      route.disabled = busy;
       editor.setBusy(busy);
       byId("clear-custom", HTMLButtonElement).disabled = busy;
-      byId("edit-current", HTMLButtonElement).disabled = busy;
+      byId("edit-current", HTMLButtonElement).disabled = busy || test;
       if (ride?.workout) {
         mode.value = ride.controlMode;
         if (ride.routeId) route.value = ride.routeId;
@@ -318,14 +327,16 @@ export function mountTrainingTools(callbacks: {
 }
 
 function updateCues(ride: Ride | undefined): void {
+  const fixedTest = ride?.workout?.sessionId === "ftp-test";
   const available =
+    !fixedTest &&
     ["riding", "paused"].includes(ride?.status ?? "") &&
     !ride?.busy &&
     ride?.workout?.seconds !== null;
   for (const id of ["skip-interval", "extend-interval", "extend-ride"]) {
     const button = byId(id, HTMLButtonElement);
     button.disabled = !available;
-    button.hidden = ride?.workout?.seconds === null;
+    button.hidden = fixedTest || ride?.workout?.seconds === null;
   }
   const stage = ride?.workout ? currentStep(ride.workout, ride.workoutElapsed) : undefined;
   byId("cadence-cue").textContent = stage?.step.cadenceRpm

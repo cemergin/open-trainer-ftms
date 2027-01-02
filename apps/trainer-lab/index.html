@@ -446,6 +446,9 @@
               <h2>Choose a ride</h2>
               <div class="setup-actions">
                 <button type="button" id="week-preview" class="text-button" hidden>Today</button>
+                <button type="button" id="sessions" class="text-button" aria-haspopup="dialog">
+                  Sessions
+                </button>
                 <button type="button" id="find-ride" class="text-button" aria-haspopup="dialog">
                   <svg
                     viewBox="0 0 20 20"
@@ -463,6 +466,40 @@
                 <button id="edit-current" class="text-button" disabled>Edit workout</button>
               </div>
             </div>
+            <section id="session-preview" aria-labelledby="session-title" hidden>
+              <div>
+                <p id="session-level" class="eyebrow"></p>
+                <h3 id="session-title" tabindex="-1"></h3>
+                <p id="session-cue"></p>
+              </div>
+              <div id="session-scale">
+                <div class="tool-actions">
+                  <label
+                    >Reference (W)
+                    <input
+                      type="number"
+                      min="25"
+                      max="600"
+                      required
+                      id="session-power"
+                      value="100"
+                      aria-describedby="session-hint"
+                    />
+                  </label>
+                  <button type="button" id="session-ftp" class="button subtle"></button>
+                </div>
+                <p id="session-hint" class="setup-note" role="status"></p>
+              </div>
+              <p id="test-guide" class="setup-note" hidden>
+                Resistance only. Ride the full protocol without pausing. The estimate uses 95% of
+                your 20-minute average. You’ll need continuous real power data. Demo is for
+                practice.
+              </p>
+              <details id="session-breakdown">
+                <summary id="session-set"></summary>
+                <ol id="session-steps"></ol>
+              </details>
+            </section>
             <div id="setup-finder">
               <div class="finder-goals" id="setup-goals" role="group" aria-label="Ride goal"></div>
               <fieldset id="workout-options" class="ride-cards">
@@ -639,9 +676,9 @@
                 <button class="button primary" id="week-save">Save week</button>
               </div>
               <p>
-                Choose a ride for each available day. Suggestions keep your durations, Spice and
-                rest days. Preview loads Auto power and keeps your ride control. Spice applies in
-                ERG.
+                Start with an example or choose each day. Suggestions change flexible rides only,
+                keeping durations, Spice and rest days. Sessions keep their own intervals and
+                timing. Review power before starting. The FTP test uses resistance.
               </p>
               <div id="week-days"></div>
               <p id="week-review"></p>
@@ -731,6 +768,7 @@
                   </select></label
                 >
               </div>
+              <p id="analysis-ftp-result" hidden></p>
               <div id="analysis-chart"></div>
               <div id="analysis-metrics" class="analysis-metrics"></div>
               <div id="analysis-zones"></div>
@@ -768,6 +806,7 @@
             <h2 id="summary-title" tabindex="-1">A ride worth showing up for.</h2>
             <strong id="finish-cheer" hidden></strong>
             <p id="summary-detail"></p>
+            <p id="ftp-result" hidden></p>
             <div id="ride-recap"></div>
             <p id="score-coverage"></p>
             <p id="race-result"></p>
@@ -853,6 +892,17 @@
         ><a href="./guide.html#share" target="_blank" rel="noopener">Share Open Trainer ↗</a>
       </footer>
     </div>
+    <dialog id="session-library" aria-labelledby="session-heading">
+      <form method="dialog" class="dialog-heading">
+        <h2 id="session-heading">Training sessions</h2>
+        <button type="submit" class="icon-button" aria-label="Close sessions">×</button>
+      </form>
+      <div class="finder-fields">
+        <p class="muted">Pick a session to preview. Percentages use your reference power.</p>
+        <button class="button subtle" id="plan-week" type="button">Plan a week →</button>
+      </div>
+      <div class="ride-cards" id="session-list"></div>
+    </dialog>
     <dialog id="ride-finder" aria-labelledby="finder-title">
       <form method="dialog" class="dialog-heading">
         <h2 id="finder-title">Find a ride</h2>

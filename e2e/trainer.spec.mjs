@@ -232,7 +232,7 @@ test("the rider guide works under the Pages path and every screenshot loads", as
   await page.goto("guide.html");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Your first ride.");
   const images = page.getByRole("img");
-  await expect(images).toHaveCount(13);
+  await expect(images).toHaveCount(14);
   for (const image of await images.all()) {
     await image.scrollIntoViewIfNeeded();
     await expect(image).toHaveAttribute("alt", /.+/);

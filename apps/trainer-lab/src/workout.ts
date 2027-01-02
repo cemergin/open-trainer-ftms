@@ -1,3 +1,4 @@
+import type { SessionId } from "./sessions";
 import type { ValueRange } from "./services";
 
 export const WORKOUT_OPTIONS = [
@@ -69,6 +70,7 @@ export interface WorkoutStep {
   effort: "easy" | "steady" | "hard";
 }
 export interface Workout {
+  sessionId?: SessionId;
   name: string;
   steps: WorkoutStep[];
   seconds: number | null;
