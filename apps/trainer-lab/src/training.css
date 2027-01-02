@@ -293,11 +293,6 @@
 }
 
 @media (min-width: 900px) {
-  body.riding .terrain-progress,
-  body.riding .coaching-strip,
-  body.riding #wake-status {
-    grid-column: 1 / -1;
-  }
   body.riding .terrain-progress {
     margin-block: var(--space-3);
   }
@@ -370,7 +365,7 @@
 .week-row {
   display: grid;
   align-items: center;
-  grid-template-columns: 4ch minmax(12ch, 2fr) repeat(2, minmax(10ch, 1fr)) auto;
+  grid-template-columns: 4ch minmax(12ch, 2fr) repeat(2, minmax(10ch, 1fr));
   gap: var(--space-2);
 }
 .week-row.rest select:first-of-type {
@@ -395,7 +390,8 @@
   .week-row {
     grid-template-columns: 4ch 1fr 1fr;
   }
-  .week-row :nth-child(4) {
+  .week-row :nth-child(4),
+  .week-row .week-fixed {
     grid-column: 2;
   }
 }

@@ -5,6 +5,7 @@
 }
 body.riding.arcade.immersive {
   --edge: clamp(10px, 2vw, 32px);
+  --instrument-width: 1220px;
   /* Keep live alerts accessible without moving the road under the rider. */
   :is(#message, #pulse-alert) {
     position: absolute;
@@ -20,15 +21,57 @@ body.riding.arcade.immersive {
     width: 100%;
     max-width: none;
   }
+  :is(.training-tools, .ride-bottom, #history) {
+    width: min(var(--instrument-width), 100% - 2 * var(--edge));
+    margin-inline: auto;
+  }
   .ride-panel {
     display: flex;
     flex-direction: column;
-    padding: 0;
+    padding: 0 0 var(--space-6);
     border: 0;
     border-radius: 0;
   }
   .ride-panel > :not(.circuit) {
+    align-self: stretch;
     margin-inline: var(--edge);
+  }
+  .panel-top {
+    margin-block-start: var(--space-6);
+  }
+  /* Keep the road full bleed and the instruments on one centered, bounded grid. */
+  @media (min-width: 921px) {
+    .ride-panel {
+      display: grid;
+      grid-template-columns:
+        1fr repeat(2, minmax(0, calc((var(--instrument-width) - var(--space-6)) / 2)))
+        1fr;
+      column-gap: var(--space-6);
+      grid-template-areas:
+        "circuit circuit circuit circuit"
+        ". status status ."
+        ". title title ."
+        ". power gauge ."
+        ". metrics actions ."
+        ". next next ."
+        ". terrain terrain ."
+        ". heading graph ."
+        ". profile graph ."
+        ". axis graph ."
+        ". coach coach ."
+        ". wake wake .";
+    }
+    .ride-panel > :not(.circuit) {
+      margin-inline: 0;
+      min-width: 0;
+    }
+    .ride-panel .ride-feedback,
+    .ride-panel .ride-actions {
+      align-self: center;
+    }
+    &.open-ride .live-chart-panel {
+      grid-column: 2 / -2;
+    }
   }
   #circuit {
     order: -1;

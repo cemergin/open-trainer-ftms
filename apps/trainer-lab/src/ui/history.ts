@@ -110,6 +110,7 @@ export function renderRideHistory(
     stats.textContent = [
       record.controlMode?.toUpperCase(),
       record.routeId,
+      record.ftpAtStart ? `FTP at start ${record.ftpAtStart} W` : null,
       record.effortRating ? `Effort ${record.effortRating}/10` : null,
       record.intensity !== undefined && record.controlMode === "erg"
         ? `${record.intensity}% intensity`

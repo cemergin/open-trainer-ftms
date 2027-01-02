@@ -49,7 +49,8 @@ export function mountSessions(
     library.close();
     details.open = id === "ftp-test";
     last = "";
-    choose(createSession(id));
+    // A saved FTP may lower the example, never silently raise it.
+    choose(createSession(id, Math.min(100, saved ?? 100)));
     byId("session-title").focus({ preventScroll: true });
   }
   open.onclick = () => {
@@ -88,7 +89,7 @@ export function mountSessions(
   ): void {
     const watts = workout.referenceWatts ?? 100;
     if (!editing) reference.value = String(watts);
-    apply.hidden = !ftp;
+    apply.hidden = !ftp || ftp === watts;
     if (ftp) apply.textContent = `Use ${ftp} W FTP`;
     const peak = Math.max(...workout.steps.map((s) => trainerWatts(s.watts, range)));
     const clipped = session.blocks.some(([, pct]) => Math.round((watts * pct) / 100) > peak);
@@ -116,6 +117,7 @@ export function mountSessions(
     const id = ready ? workout.sessionId : undefined;
     preview.hidden = !id;
     current = id;
+    saved = ftp;
     if (!id) {
       last = "";
       return;
@@ -123,7 +125,6 @@ export function mountSessions(
     const key = JSON.stringify([workout, erg, range, ftp]);
     if (key === last && !editing) return;
     last = key;
-    saved = ftp;
     const session = sessionById(id);
     const test = id === "ftp-test";
     scale.hidden = test || !erg;

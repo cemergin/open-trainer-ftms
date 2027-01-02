@@ -24,6 +24,18 @@ describe("live ride chart", () => {
     expect(chart.latestHeartRate).toBeNull();
   });
 
+  it("omits zero pulse, keeps recent history on a dropout and restores fresh readings", () => {
+    const zero = sample(1, 100, 0);
+    const pulse = sample(2, 100, 139);
+    const lost = sample(3, 100, 0);
+    expect(liveChartData([zero], 1, "erg")).toMatchObject({ latestHeartRate: null, heartRate: "" });
+    const history = liveChartData([zero, pulse, lost], 3, "erg");
+    expect(history.latestHeartRate).toBeNull();
+    expect(history.heartRate).toBe(liveChartData([pulse], 2, "erg").heartRate);
+    expect(liveChartData([pulse, lost], 123, "erg").heartRate).toBe("");
+    expect(liveChartData([pulse, lost, sample(4, 110, 145)], 4, "erg").latestHeartRate).toBe(145);
+  });
+
   it("plots watts and BPM against separate scales without clipping peaks", () => {
     const chart = liveChartData([sample(1, 720, 211), sample(2, 600, 190)], 2, "erg");
     expect(chart.powerMax).toBe(750);

@@ -174,8 +174,8 @@
                   <div data-reading="cadence">
                     Cadence · rpm<strong id="focus-cadence">—</strong>
                   </div>
-                  <div data-reading="heart-rate">
-                    Heart · bpm<strong id="focus-heart">—</strong>
+                  <div id="focus-pulse" data-reading="heart-rate" hidden>
+                    Heart · bpm<strong id="focus-heart"></strong>
                   </div>
                 </div>
                 <div id="focus-notice" hidden></div>
@@ -353,21 +353,21 @@
                 <span class="live-chart-power"
                   >Power · 3s <strong id="live-chart-power-value">— W</strong></span
                 >
-                <span class="live-chart-heart"
-                  >Heart rate <strong id="live-chart-heart-value">— bpm</strong></span
-                >
+                <span id="live-chart-heart-key" class="live-chart-heart" hidden
+                  >Heart rate <strong id="live-chart-heart-value"></strong
+                ></span>
                 <span id="live-chart-target-key">ERG target</span>
               </div>
               <div class="live-chart-scales" aria-hidden="true">
                 <span id="live-chart-power-scale" class="live-chart-power">200 W</span>
-                <span id="live-chart-heart-scale" class="live-chart-heart">200 bpm</span>
+                <span id="live-chart-heart-scale" class="live-chart-heart" hidden>200 bpm</span>
               </div>
               <svg
                 id="live-chart"
                 viewBox="0 0 600 140"
                 preserveAspectRatio="none"
                 role="img"
-                aria-label="Recorded power and heart rate over active ride time"
+                aria-label="Recorded power over active ride time"
               >
                 <path class="live-chart-grid" d="M0,4H600 M0,48H600 M0,92H600 M0,136H600" />
                 <path id="live-chart-target" />
@@ -375,16 +375,13 @@
                 <path id="live-chart-heartRate" class="live-chart-line" />
               </svg>
               <div class="live-chart-scales" aria-hidden="true">
-                <span>0 W</span><span>0 bpm</span>
+                <span>0 W</span><span id="live-chart-heart-zero" hidden>0 bpm</span>
               </div>
               <div class="live-chart-time">
                 <span id="live-chart-start">00:00</span><span id="live-chart-end">02:00</span>
               </div>
               <figcaption>
                 <span id="live-chart-note">Start a ride to see your effort take shape.</span>
-                <span id="live-chart-heart-help"
-                  >Heart rate unavailable · choose a heart-rate source in Sensors.</span
-                >
               </figcaption>
             </figure>
             <div class="workout-outline">
@@ -445,7 +442,9 @@
             <div class="setup-heading">
               <h2>Choose a ride</h2>
               <div class="setup-actions">
-                <button type="button" id="week-preview" class="text-button" hidden>Today</button>
+                <button type="button" id="week-preview" class="text-button" hidden>
+                  Today’s ride
+                </button>
                 <button type="button" id="sessions" class="text-button" aria-haspopup="dialog">
                   Sessions
                 </button>
@@ -491,9 +490,9 @@
                 <p id="session-hint" class="setup-note" role="status"></p>
               </div>
               <p id="test-guide" class="setup-note" hidden>
-                Resistance only. Ride the full protocol without pausing. The estimate uses 95% of
-                your 20-minute average. You’ll need continuous real power data. Demo is for
-                practice.
+                Resistance only. Ride continuously from the 5-minute effort at 30:00 through the
+                trial finish at 65:00. Your estimate uses 95% of the 20-minute average. Cool down
+                for 10 minutes. Demo is for practice.
               </p>
               <details id="session-breakdown">
                 <summary id="session-set"></summary>
@@ -663,30 +662,50 @@
           <details id="week-panel" class="panel tool-panel">
             <summary>
               <span id="week-label">Example week</span> ·
-              <span id="week-total">Plan your rides</span> ·
+              <span id="week-total">Plan your rides</span>
               <span id="week-today"></span>
             </summary>
             <div class="tool-content">
-              <div class="tool-actions">
-                <label
-                  >Goal
-                  <select id="week-goal"></select
-                ></label>
-                <button class="button subtle" id="week-draft">Suggest rides for my days</button>
-                <button class="button primary" id="week-save">Save week</button>
+              <div id="week-agenda" hidden>
+                <div class="week-spotlight">
+                  <div aria-live="polite" aria-atomic="true">
+                    <span class="eyebrow" id="week-when"></span>
+                    <h3 id="week-title" tabindex="-1"></h3>
+                    <p id="week-cue"></p>
+                  </div>
+                  <button id="week-setup" class="button primary">Set up ride →</button>
+                </div>
+                <div id="week-strip" role="group" aria-label="Choose a day"></div>
               </div>
-              <p>
-                Start with an example or choose each day. Suggestions change flexible rides only,
-                keeping durations, Spice and rest days. Sessions keep their own intervals and
-                timing. Review power before starting. The FTP test uses resistance.
-              </p>
-              <div id="week-days"></div>
-              <p id="week-review"></p>
+              <div id="week-editor">
+                <p id="week-help"></p>
+                <div class="tool-actions">
+                  <label
+                    >Goal
+                    <select id="week-goal"></select
+                  ></label>
+                  <button class="button subtle" id="week-draft">Suggest rides for my days</button>
+                </div>
+                <p>
+                  Suggestions keep fixed sessions, durations, Spice and rest days. With a hard
+                  session planned, flexible rides stay steady or easy.
+                </p>
+                <div id="week-days"></div>
+                <div class="tool-actions">
+                  <button class="button primary" id="week-save">Save week</button>
+                  <button class="button subtle" id="week-cancel">Discard changes</button>
+                </div>
+              </div>
               <div class="tool-actions">
-                <button id="week-export" class="button subtle">Export week</button>
-                <button id="week-import" class="button subtle">Import week</button>
+                <button id="week-edit" class="button subtle" hidden>Edit week</button>
+                <button id="week-export" class="text-button">Export week</button>
+                <button id="week-import" class="text-button">Import week</button>
                 <input id="week-file" type="file" accept=".json,application/json" hidden />
-                <a class="text-button" href="./endurance-week.example.json" download
+                <a
+                  id="week-example"
+                  class="text-button"
+                  href="./endurance-week.example.json"
+                  download
                   >Example week</a
                 >
               </div>

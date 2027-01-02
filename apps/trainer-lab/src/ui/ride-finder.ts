@@ -3,7 +3,7 @@ import { loadWorkoutProfiles } from "../services";
 import { WORKOUT_OPTIONS, formatTime, type Workout, type WorkoutMode } from "../workout";
 import { workoutFromProfile } from "../workout-profile";
 import { selectPreset } from "./workout-picker";
-import { profileBar } from "./workout-profile";
+import { miniProfile } from "./workout-profile";
 import { byId, text } from "./dom";
 
 const shapes: Record<WorkoutMode, string> = {
@@ -87,14 +87,7 @@ function cardContent(ride: Workout, detail: string, name = ride.name): HTMLEleme
   title.textContent = name;
   const duration = document.createElement("small");
   duration.textContent = ride.seconds === null ? "OPEN" : formatTime(ride.seconds);
-  const profile = document.createElement("span");
-  profile.className = "workout-profile";
-  profile.setAttribute("aria-hidden", "true");
-  const max = Math.max(100, ...ride.steps.flatMap((s) => [s.watts, s.endWatts ?? s.watts]));
-  for (const step of ride.steps)
-    profile.append(
-      profileBar(step, step.watts, step.endWatts ?? step.watts, max, ride.sessionId !== "ftp-test"),
-    );
+  const profile = miniProfile(ride);
   const copy = document.createElement("span");
   copy.className = "ride-detail";
   copy.textContent = detail;

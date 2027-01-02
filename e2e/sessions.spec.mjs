@@ -117,3 +117,34 @@ test("training sessions are accessible on a short screen", async ({ page }) => {
     ).toEqual([]);
   }
 });
+
+test("a lower saved FTP bounds new sessions and historical zones survive profile edits", async ({
+  page,
+}) => {
+  await page.goto("./");
+  const ftp = page.locator("#rider-ftp");
+  await page.locator("#rider-settings summary").click();
+  await ftp.fill("85");
+  await page.locator("#save-ftp").click();
+  await page.locator("#connect-simulator").click();
+  await page.locator("#sessions").click();
+  await page.locator("#session-list [data-session=two-two]").click();
+  await expect(page.locator("#session-power")).toHaveValue("85");
+  await expect(page.locator("#peak-value")).toHaveText("94 W");
+  await page.locator("#start").click();
+  await expect(page.locator("#elapsed")).toHaveText(/00:0[1-9]/);
+  await page.keyboard.press("p");
+  await page.locator("#stop").click();
+  await expect(page.locator("#new-ride")).toBeEnabled();
+  await page.locator("#new-ride").click();
+  await ftp.fill("170");
+  await page.locator("#save-ftp").click();
+  await page.reload();
+  await expect(ftp).toHaveValue("170");
+  await page.locator("#history-title").click();
+  await page.locator(".history-row summary").click();
+  await expect(page.locator(".history-detail")).toContainText("FTP at start 85 W");
+  await page.locator(".history-row").getByRole("button", { name: "Analyze" }).click();
+  await expect(page.locator("#analysis-ftp")).toHaveValue("85");
+  await expect(page.locator("#analysis-note")).toContainText("Zones based on 85 W FTP");
+});

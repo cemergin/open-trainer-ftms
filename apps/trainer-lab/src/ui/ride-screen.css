@@ -1167,60 +1167,62 @@ body.riding.arcade #race-event {
   body.riding:not(.arcade) .live-chart-panel {
     margin-block: var(--space-1);
   }
-  body.riding.arcade.wide-track .ride-panel {
-    grid-template-columns: minmax(320px, 1fr) minmax(260px, 1fr) minmax(278px, 1fr);
-    gap: var(--space-2) var(--space-4);
-    grid-template-areas: "status title title" "circuit circuit circuit" "power metrics actions" "gauge gauge next" "terrain terrain terrain" "heading graph graph" "profile graph graph" "axis graph graph" "coach coach coach" "wake wake wake";
-  }
-  body.riding.arcade.wide-track .circuit {
-    width: 100%;
-  }
-  body.riding.arcade.wide-track #street {
-    width: 100%;
-    height: clamp(300px, 51vh, 580px);
-    object-fit: contain;
-    background: var(--color-track);
-  }
-  body.riding.arcade.wide-track .power-metric strong {
-    font-size: var(--text-stat-large);
-  }
-  body.riding.arcade.wide-track .target-metric strong {
-    font-size: var(--text-display);
-  }
-  body.riding.arcade.wide-track .square-button {
-    height: 44px;
-    width: 52px;
-  }
-  body.riding.arcade.wide-track .ride-actions {
-    align-items: center;
-    justify-content: center;
-    flex-wrap: wrap;
-    margin: 0;
-  }
-  body.riding.arcade.wide-track #action-hint {
-    margin: 0;
-  }
-  body.riding.arcade.wide-track .secondary-metrics strong {
-    font-size: var(--text-heading);
-  }
-  body.riding.arcade.wide-track .ride-heading {
-    margin: 0;
-  }
-  body.riding.arcade.wide-track .ride-heading h2 {
-    font-size: var(--text-subtitle);
-  }
-  body.riding.arcade.wide-track .panel-top {
-    margin: 0;
-  }
-  body.riding.arcade.wide-track .main-metrics {
-    padding: 0;
-  }
-  body.riding.arcade.wide-track .up-next {
-    flex-wrap: wrap;
-  }
-  body.riding.arcade.wide-track .up-next > div {
-    flex-wrap: wrap;
-    gap: var(--space-1) var(--space-3);
+  body.riding.arcade.wide-track:where(:not(.immersive)) {
+    .ride-panel {
+      grid-template-columns: minmax(320px, 1fr) minmax(260px, 1fr) minmax(278px, 1fr);
+      gap: var(--space-2) var(--space-4);
+      grid-template-areas: "status title title" "circuit circuit circuit" "power metrics actions" "gauge gauge next" "terrain terrain terrain" "heading graph graph" "profile graph graph" "axis graph graph" "coach coach coach" "wake wake wake";
+    }
+    .circuit {
+      width: 100%;
+    }
+    #street {
+      width: 100%;
+      height: clamp(300px, 51vh, 580px);
+      object-fit: contain;
+      background: var(--color-track);
+    }
+    .power-metric strong {
+      font-size: var(--text-stat-large);
+    }
+    .target-metric strong {
+      font-size: var(--text-display);
+    }
+    .square-button {
+      height: 44px;
+      width: 52px;
+    }
+    .ride-actions {
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin: 0;
+    }
+    #action-hint {
+      margin: 0;
+    }
+    .secondary-metrics strong {
+      font-size: var(--text-heading);
+    }
+    .ride-heading {
+      margin: 0;
+    }
+    .ride-heading h2 {
+      font-size: var(--text-subtitle);
+    }
+    .panel-top {
+      margin: 0;
+    }
+    .main-metrics {
+      padding: 0;
+    }
+    .up-next {
+      flex-wrap: wrap;
+    }
+    .up-next > div {
+      flex-wrap: wrap;
+      gap: var(--space-1) var(--space-3);
+    }
   }
 }
 @media (max-width: 920px) {

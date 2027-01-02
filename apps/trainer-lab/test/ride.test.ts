@@ -1480,31 +1480,41 @@ describe("Self-paced FTP protocol", () => {
       expect(transport.commandHistory).toEqual([]);
     }
   });
-  it("locks timings, preserves resistance and records interruptions even after recovery", async () => {
-    const { ride, trainer, transport, tick } = await setup();
-    const test = createSession("ftp-test");
-    await ride.start(test, { controlMode: "resistance" });
-    await tick(1);
-    expect(ride.status).toBe("riding");
-    const commands = [...transport.commandHistory];
-    await ride.skipInterval();
-    ride.extendInterval();
-    ride.extendRide();
-    expect(ride.workoutElapsed).toBe(1);
-    expect(ride.workout).toBe(test);
-    expect(ride.record().testInterrupted).toBeUndefined();
-    expect(transport.commandHistory).toEqual(commands);
-    await ride.pause();
-    const saved = ride.record();
-    await ride.resume();
-    expect(ride.record().testInterrupted).toBe(true);
-    ride.dispose();
-    const restored = new Ride(trainer, true);
-    expect(() => restored.restore(test, { ...saved, controlMode: "erg" })).toThrow(/resistance/);
-    restored.restore(test, saved);
-    expect(restored.record().testInterrupted).toBe(true);
-    restored.dispose();
-  });
+  it.each([
+    [1, false],
+    [1800, true],
+    [2699, true],
+    [3000, true],
+    [3900, false],
+  ] as const)(
+    "identifies a test pause at %s seconds on resume and recovery",
+    async (seconds, invalid) => {
+      const { ride, trainer, transport, tick } = await setup();
+      const test = createSession("ftp-test");
+      await ride.start(test, { controlMode: "resistance" });
+      await tick(1);
+      expect(ride.status).toBe("riding");
+      const commands = [...transport.commandHistory];
+      await ride.skipInterval();
+      ride.extendInterval();
+      ride.extendRide();
+      expect(ride.workoutElapsed).toBe(1);
+      expect(ride.workout).toBe(test);
+      expect(ride.record().testInterrupted).toBeUndefined();
+      expect(transport.commandHistory).toEqual(commands);
+      ride.elapsed = ride.workoutElapsed = seconds;
+      await ride.pause();
+      const saved = ride.record();
+      await ride.resume();
+      expect(Boolean(ride.record().testInterrupted)).toBe(invalid);
+      ride.dispose();
+      const restored = new Ride(trainer, true);
+      expect(() => restored.restore(test, { ...saved, controlMode: "erg" })).toThrow(/resistance/);
+      restored.restore(test, saved);
+      expect(Boolean(restored.record().testInterrupted)).toBe(invalid);
+      restored.dispose();
+    },
+  );
   it("excludes stale, future or invalid external power in a test", async () => {
     const { trainer, ride } = await setup();
     ride.dispose();
@@ -1521,4 +1531,19 @@ describe("Self-paced FTP protocol", () => {
     for (age of [2501, -1, NaN]) expect(current.telemetry?.instantaneousPowerWatts).toBeUndefined();
     current.dispose();
   });
+});
+
+it("keeps the test plan on a lost connection and retains the initial FTP through restoration", async () => {
+  const { ride, tick, trainer } = await setup();
+  const test = createSession("ftp-test");
+  await ride.start(test, { controlMode: "resistance", ftpAtStart: 175 });
+  await tick(1);
+  await trainer.disconnect();
+  const lost = ride.record();
+  expect(ride.status).toBe("interrupted");
+  expect(lost.plan).toEqual(test);
+  expect(lost.ftpAtStart).toBe(175);
+  const fresh = await setup();
+  fresh.ride.restore(test, lost);
+  expect(fresh.ride.record().ftpAtStart).toBe(175);
 });

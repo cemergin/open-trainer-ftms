@@ -119,22 +119,18 @@ export function exampleWeek({ name, goal, review, rides }: WeekExample): Trainin
   return { ...newWeek(goal, slots), name, review };
 }
 
-function nextToEffort(day: Weekday, available: readonly (Weekday | PlannedRide)[]): boolean {
-  return available.some((slot) => {
-    if (typeof slot === "string" || !isSessionId(slot.preset)) return false;
-    const gap = Math.abs(days.indexOf(slot.day) - days.indexOf(day));
-    // Weeks repeat, so Sunday and Monday also count as adjacent.
-    return (
-      (gap === 1 || gap === days.length - 1) &&
-      !["recovery-ride", "social", "base"].includes(slot.preset)
-    );
-  });
+function demandingSession(slot: Weekday | PlannedRide): boolean {
+  return (
+    typeof slot !== "string" &&
+    isSessionId(slot.preset) &&
+    !["recovery-ride", "social", "base"].includes(slot.preset)
+  );
 }
 
 /** Preserve fixed sessions. Rework only flexible rides, keeping their duration and Spice. */
 export function newWeek(goal: Goal, available: readonly (Weekday | PlannedRide)[]): TrainingWeek {
   const { name, review, preset } = weeklyGoals[goal];
-  let needsEffort = goal === "climbing" || goal === "bursts";
+  let needsEffort = (goal === "climbing" || goal === "bursts") && !available.some(demandingSession);
   return {
     type: "open-trainer-week",
     version: 1,
@@ -147,9 +143,8 @@ export function newWeek(goal: Goal, available: readonly (Weekday | PlannedRide)[
       if (!slot) return { day, type: "rest" };
       const choice = typeof slot === "string" ? undefined : slot;
       if (choice && isSessionId(choice.preset)) return { ...choice };
-      const effort = needsEffort && !nextToEffort(day, available);
-      const workout = effort || goal === "easy" ? preset : "endurance";
-      if (effort) needsEffort = false;
+      const workout = needsEffort || goal === "easy" ? preset : "endurance";
+      needsEffort = false;
       return {
         day,
         type: "ride",

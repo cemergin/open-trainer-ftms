@@ -2,7 +2,6 @@ import { downloadText, loadWeek, readWeek, saveWeek } from "../services";
 import { isSessionId, SESSIONS, sessionById } from "../sessions";
 import { WORKOUT_OPTIONS } from "../workout";
 import {
-  days,
   durations,
   exampleWeek,
   newWeek,
@@ -15,10 +14,10 @@ import {
   type TrainingWeek,
 } from "../training-week";
 import { byId, text } from "./dom";
+import { localDay, rideLabel, showAgenda } from "./week-agenda";
 import "./week-examples.css";
 
 const flexible = WORKOUT_OPTIONS.filter((item) => item.id !== "free");
-const workouts = [...flexible, ...SESSIONS];
 
 function weekTotal(plan: TrainingWeek): string {
   const rides = plan.days.filter((day) => day.type === "ride");
@@ -88,11 +87,7 @@ function workoutGroup(
   return group;
 }
 
-function dayRow(
-  day: Day,
-  update: (next: Day) => void,
-  preview: (ride: PlannedRide) => void,
-): HTMLElement {
+function dayRow(day: Day, update: (next: Day) => void): HTMLElement {
   const row = document.createElement("div");
   row.className = "week-row";
   const label = document.createElement("strong");
@@ -113,11 +108,6 @@ function dayRow(
     variants.map((v) => [v, v.charAt(0).toUpperCase() + v.slice(1)]),
     rest ? "classic" : day.variant,
   );
-  const button = document.createElement("button");
-  button.type = "button";
-  button.className = "button subtle";
-  button.textContent = "Preview";
-  button.setAttribute("aria-label", "Preview " + day.day);
   function read(): Day {
     if (isSessionId(preset.value)) return sessionDay(day.day, preset.value);
     const picked = flexible.find((item) => item.id === preset.value);
@@ -134,7 +124,6 @@ function dayRow(
   function showControls(): void {
     const resting = preset.value === "rest";
     const session = isSessionId(preset.value) ? sessionById(preset.value) : null;
-    button.hidden = resting;
     time.hidden = spice.hidden = resting || !!session;
     fixed.hidden = !session;
     if (session) fixed.textContent = `${session.minutes} min · ${session.set}`;
@@ -146,11 +135,7 @@ function dayRow(
     update(read());
     row.querySelector("small")?.remove();
   };
-  button.onclick = () => {
-    const choice = read();
-    if (choice.type === "ride") preview(choice);
-  };
-  row.append(label, preset, time, spice, fixed, button);
+  row.append(label, preset, time, spice, fixed);
   if (!rest && day.purpose) {
     const note = document.createElement("small");
     note.textContent = day.purpose;
@@ -159,79 +144,113 @@ function dayRow(
   return row;
 }
 
-export function mountWeek(preview: (ride: PlannedRide) => void): void {
+function initialWeek(): TrainingWeek {
+  return newWeek("aerobic-endurance", ["tue", "thu", "sat"]);
+}
+
+export function mountWeek(setup: (ride: PlannedRide) => void): void {
   const goal = byId("week-goal", HTMLSelectElement);
   for (const [key, option] of Object.entries(weeklyGoals)) goal.add(new Option(option.name, key));
   const file = byId("week-file", HTMLInputElement);
   const status = (message: string): void => text("week-status", message);
-  let plan: TrainingWeek;
-  let state: "example" | "draft" | "saved" = "example";
-  const todayButton = byId("week-preview", HTMLButtonElement);
+  const shortcut = byId("week-preview", HTMLButtonElement);
+  let saved: TrainingWeek | undefined;
   try {
-    const stored = loadWeek();
-    if (stored) state = "saved";
-    plan = stored ?? newWeek("aerobic-endurance", ["tue", "thu", "sat"]);
+    saved = loadWeek() ?? undefined;
   } catch {
-    plan = newWeek("easy", []);
     status("Saved week unavailable. Import a backup or create a new week.");
   }
-  const today = (): string => days[(new Date().getDay() + 6) % 7] ?? "";
+  let plan = saved ?? initialWeek();
+  let state: "example" | "draft" | "saved" = saved ? "saved" : "example";
+  let today = localDay();
   function summarize(): void {
-    const saved = state === "saved";
     text(
       "week-label",
-      { example: "Example week", draft: "Draft week", saved: "Training week" }[state],
+      state === "saved" ? plan.name : state === "draft" ? "Draft week" : "Example week",
     );
     text("week-total", weekTotal(plan));
-    text("week-review", plan.name + " · " + plan.review);
-    const day = today();
-    const session = plan.days.find(
-      (ride): ride is PlannedRide => ride.type === "ride" && ride.day === day,
-    );
-    const name = workouts.find((item) => item.id === session?.preset)?.name;
     text(
       "week-today",
-      saved
-        ? session
-          ? `Today · ${name} · ${session.minutes} min`
-          : "Today · Rest"
-        : "Preview only",
+      state === "saved"
+        ? "Today · " + rideLabel(plan.days[today])
+        : state === "draft"
+          ? plan.name
+          : "Plan your week",
     );
-    todayButton.hidden = !saved || !session;
-    todayButton.title = session ? `Preview today’s ${name} · ${session.minutes} min` : "";
-    todayButton.onclick = () => {
-      if (saved && session?.day === today()) preview(session);
-      else summarize();
-    };
+    const ride = saved?.days[today];
+    shortcut.hidden = ride?.type !== "ride";
+    text("week-preview", state === "saved" ? "Today’s ride" : "Saved ride today");
+    shortcut.title = ride ? "Set up today’s saved ride · " + rideLabel(ride) : "";
+    byId("week-cancel").hidden = state === "example";
   }
   function render(): void {
+    summarize();
+    const editing = state !== "saved";
+    byId("week-editor").hidden = !editing;
+    byId("week-example").hidden = !editing;
+    byId("week-edit").hidden = editing;
+    byId("week-agenda").hidden = editing;
+    if (!editing) {
+      showAgenda(plan, today, setupDay);
+      return;
+    }
+    text(
+      "week-help",
+      saved
+        ? "Choose a template or edit the days below. Your saved week stays in place until you save."
+        : "Choose a template or edit the days below. Numbers show minutes. A dash means rest.",
+    );
+    text("week-cancel", saved ? "Discard changes" : "Reset draft");
     goal.value = plan.goal;
     byId("week-days").replaceChildren(
       ...plan.days.map((day, i) =>
-        dayRow(
-          day,
-          (next) => {
-            plan.days[i] = next;
-            state = "draft";
-            summarize();
-            status("Draft changed. Save week to keep it on this device.");
-          },
-          preview,
-        ),
+        dayRow(day, (next) => {
+          plan.days[i] = next;
+          state = "draft";
+          summarize();
+          status("Draft changed. Save week to keep it on this device.");
+        }),
       ),
     );
-    summarize();
   }
-  const help = document.createElement("p");
-  help.textContent =
-    "Choose a week to replace the draft. Each day shows minutes or a dash for rest.";
-  const examples = exampleCards((week) => {
+  function edit(week: TrainingWeek, message: string): void {
     plan = week;
     state = "draft";
     render();
-    status(`${plan.name} loaded as a draft. Edit your days, then save the week.`);
-  });
-  byId("week-panel").querySelector(".tool-content")?.prepend(help, examples, byId("week-status"));
+    status(message);
+  }
+  function refreshDay(): void {
+    if (today === localDay()) return;
+    today = localDay();
+    if (state === "saved") render();
+    else summarize();
+  }
+  function setupDay(ride: PlannedRide): void {
+    if (today === localDay()) setup(ride);
+    else refreshDay();
+  }
+  shortcut.onclick = () => {
+    const ride = saved?.days[today];
+    if (ride?.type === "ride") setupDay(ride);
+  };
+  byId("week-help").after(
+    exampleCards((week) =>
+      edit(week, week.name + " loaded as a draft. Edit your days, then save the week."),
+    ),
+  );
+  byId("week-edit").onclick = () => {
+    if (!saved) return;
+    edit(structuredClone(saved), "");
+    goal.focus({ preventScroll: true });
+    byId("week-panel").scrollIntoView({ block: "start" });
+  };
+  byId("week-cancel").onclick = () => {
+    plan = saved ?? initialWeek();
+    state = saved ? "saved" : "example";
+    render();
+    status("Draft discarded.");
+    byId(saved ? "week-title" : "week-goal").focus();
+  };
   goal.onchange = () => {
     state = "draft";
     const next = goal.value as TrainingWeek["goal"];
@@ -257,18 +276,22 @@ export function mountWeek(preview: (ride: PlannedRide) => void): void {
     status(
       added
         ? "Draft ready. Check your days and save to keep this week."
-        : "No room for another effort. Leave a day between efforts to add one.",
+        : "Your week already has a demanding session. Flexible days stay steady.",
     );
   };
   byId("week-save").onclick = () => {
     try {
       saveWeek(plan);
-      state = "saved";
-      summarize();
-      status("Week saved on this device.");
     } catch {
       status("Could not save on this device. Export your week to keep it.");
+      return;
     }
+    saved = plan;
+    state = "saved";
+    render();
+    byId("week-title").focus({ preventScroll: true });
+    byId("week-panel").scrollIntoView({ block: "nearest" });
+    status("Week saved on this device.");
   };
   byId("week-export").onclick = () =>
     downloadText(JSON.stringify(plan, null, 2), "open-trainer-week.json", "application/json");
@@ -278,16 +301,12 @@ export function mountWeek(preview: (ride: PlannedRide) => void): void {
     file.value = "";
     if (!upload) return;
     void readWeek(upload)
-      .then((week) => {
-        plan = week;
-        state = "draft";
-        render();
-        status("Imported as a draft. Review it before saving.");
-      })
+      .then((week) => edit(week, "Imported as a draft. Review it before saving."))
       .catch(() =>
         status("Could not import that week. Use a valid seven-day Open Trainer JSON under 32 KB."),
       );
   };
-  window.addEventListener("focus", summarize);
+  window.addEventListener("focus", refreshDay);
+  byId("week-panel").addEventListener("toggle", refreshDay);
   render();
 }

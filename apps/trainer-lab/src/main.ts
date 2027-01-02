@@ -151,7 +151,7 @@ mountWeek((day) => {
     sessions.select(day.preset);
     return;
   }
-  ui.watts.value = "";
+  // A flexible plan selects a workout, leaving any explicit base power in setup.
   spice.plan(day.preset, day.variant);
   selectPreset(ui.options, ui.duration, day.preset, String(day.minutes));
   window.scrollTo(0, 0);
@@ -300,7 +300,7 @@ function actionHint(status: RideStatus, active: boolean, connected: boolean): st
   }
   if (ride?.busy) return "Waiting for the trainer…";
   if (status === "paused")
-    return ride?.workout?.sessionId === "ftp-test"
+    return ride?.testPauseInvalidatesResult
       ? "Test interrupted · resume for practice only."
       : "Paused · resume when ready";
   if (active) {
@@ -976,7 +976,7 @@ ui.start.addEventListener("click", () => {
         !hasUnresolvedRecovery() &&
         !training.sensors.hasMixedSources(currentRide.simulator)
       )
-        await currentRide.start(workout, options);
+        await currentRide.start(workout, { ...options, ftpAtStart: riderSettings.ftp ?? null });
     }
   });
   if (beginning && !document.body.classList.contains("immersive")) window.scrollTo(0, 0);

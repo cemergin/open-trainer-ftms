@@ -358,10 +358,48 @@ test("Lab guided capability checks end idle and expose the command results", asy
   await expect(page.locator("#checks-copy")).toBeEnabled();
 });
 
+test("the immersive dashboard lines up below the road without a heart rate source", async ({
+  page,
+}) => {
+  await page.goto("./");
+  await page.locator("#connect-simulator").click();
+  await page.locator("#start").click();
+  await expect(page.locator("#focus-pause")).toBeVisible();
+  await expect(page.locator("#live-chart-power-value")).toHaveText(/^\d+ W$/);
+  for (const id of [
+    "focus-pulse",
+    "heart-rate",
+    "live-chart-heart-key",
+    "live-chart-heart-scale",
+    "live-chart-heart-zero",
+  ])
+    await expect(page.locator("#" + id)).toBeHidden();
+  await expect(page.locator("#live-chart")).not.toHaveAttribute("aria-label", /heart rate/i);
+  for (const width of [1728, 1024]) {
+    await page.setViewportSize({ width, height: 900 });
+    const bounds = (selector) => page.locator(selector).boundingBox();
+    const road = await bounds("#circuit");
+    const power = await bounds(".main-metrics");
+    const gauge = await bounds("#ride-feedback");
+    const times = await bounds(".secondary-metrics");
+    const actions = await bounds(".ride-actions");
+    expect(road.width).toBe(width);
+    expect(power.y).toBeGreaterThanOrEqual(road.y + road.height);
+    expect(power.width).toBeCloseTo(gauge.width, 0);
+    expect(gauge.x).toBeGreaterThan(power.x + power.width);
+    expect(Math.abs(gauge.y - power.y)).toBeLessThan(36);
+    expect(times.x).toBeCloseTo(power.x, 0);
+    expect(actions.x).toBeCloseTo(gauge.x, 0);
+    expect((await bounds(".coaching-strip")).x).toBeCloseTo(power.x, 0);
+  }
+  await page.locator("#stop").click();
+});
+
 test("wide track preserves controls and requires confirmation to cross 120%", async ({ page }) => {
   await page.goto("./");
   await page.locator("#connect-simulator").click();
   await page.locator("#start").click();
+  await expect(page.locator("#focus-pause")).toBeVisible();
   await page.keyboard.press("d");
   await page.locator("#wide-track").click();
   await expect(page.locator("#street")).toBeInViewport();
@@ -384,7 +422,10 @@ test("immersive ride shows paired pulse, tracks the interval and keeps controls 
   await page.locator("#pair-pulse").click();
   await expect(page.locator("#pair-pulse")).toContainText("Monitor selected");
   await page.locator("#start").click();
+  await expect(page.locator("#focus-heart")).toBeVisible();
   await expect(page.locator("#focus-heart")).toHaveText(/^\d+$/);
+  await expect(page.locator("#live-chart-heart-value")).toHaveText(/^\d+ bpm$/);
+  await expect(page.locator("#live-chart-heart-scale")).toBeVisible();
   await expect(page.locator("#focus-power")).toHaveText(/^\d+$/);
   await expect(page.locator("#focus-cadence")).toHaveText(/^\d+$/);
   await expect(page.locator("#focus-lap")).toContainText("LAP 1");
@@ -465,6 +506,7 @@ test("training week saves locally, validates imports and previews without taking
   });
   await page.reload();
   await open();
+  await panel.locator("#week-edit").click();
   await expect(panel.getByLabel("tue workout")).toHaveValue("city");
   const upload = page.locator("#week-file");
   await upload.setInputFiles({
@@ -474,7 +516,9 @@ test("training week saves locally, validates imports and previews without taking
   });
   await expect(page.locator("#week-status")).toContainText("Could not import");
   await expect(panel.getByLabel("tue workout")).toHaveValue("city");
-  await panel.getByRole("button", { name: "Preview tue" }).click();
+  await panel.locator("#week-cancel").click();
+  await panel.getByRole("button", { name: /TUE.*City surges/ }).click();
+  await panel.locator("#week-setup").click();
   await expect(page.locator("#step-name")).toContainText("City surges · Hot");
   await expect(page.locator("#duration")).toHaveValue("40");
   await expect(page.locator("#base-power")).toHaveValue("");
@@ -484,6 +528,7 @@ test("training week saves locally, validates imports and previews without taking
   await expect(panel.getByLabel("tue workout")).toHaveValue("endurance");
   await page.reload();
   await open();
+  await panel.locator("#week-edit").click();
   await expect(panel.getByLabel("tue workout")).toHaveValue("city");
 });
 

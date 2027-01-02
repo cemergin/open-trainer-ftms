@@ -7,7 +7,7 @@ import { currentStep, formatTime, type Workout } from "./workout";
 import { mountWorkoutEditor } from "./workout-editor";
 import { mountSensors } from "./ui/sensors";
 import { showAnalysis } from "./ui/ride-analysis";
-import { byId } from "./ui/dom";
+import { byId, text } from "./ui/dom";
 import {
   SensorManager,
   RideCoach,
@@ -342,9 +342,12 @@ function updateCues(ride: Ride | undefined): void {
   byId("cadence-cue").textContent = stage?.step.cadenceRpm
     ? `aim ${stage.step.cadenceRpm} rpm`
     : "rpm";
-  const heartRate = ride?.telemetry?.heartRateBpm;
-  byId("heart-rate").hidden = !ride?.active || heartRate === undefined;
-  byId("heart-rate").textContent = `♥ ${heartRate ?? "—"} bpm`;
+  const bpm = ride?.active ? ride.telemetry?.heartRateBpm : undefined;
+  const showPulse = bpm !== undefined && bpm > 0;
+  byId("heart-rate").hidden = !showPulse;
+  byId("focus-pulse").hidden = !showPulse;
+  text("heart-rate", showPulse ? `♥ ${bpm} bpm` : "");
+  text("focus-heart", showPulse ? String(bpm) : "");
 }
 function renderTerrain(route: ReturnType<typeof findRoute>, distance: number): void {
   byId("route-title").textContent = route.name;

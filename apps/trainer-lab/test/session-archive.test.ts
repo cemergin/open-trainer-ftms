@@ -64,14 +64,19 @@ it("lets the rider review an archived result before saving it to their profile",
   expect(byId(id).hidden).toBe(true);
 });
 it("rejects a tampered session identifier and interruption marker", async () => {
-  for (const altered of [{ testInterrupted: "false" }, { plan: { ...plan, sessionId: "typo" } }]) {
+  for (const altered of [
+    { testInterrupted: "false" },
+    { ftpAtStart: 601 },
+    { ftpAtStart: -1 },
+    { plan: { ...plan, sessionId: "typo" } },
+  ]) {
     await expect(
       importRideBackup(JSON.stringify({ version: 2, rides: [{ ...testRide, ...altered }] })),
     ).rejects.toThrow(/valid/);
   }
 });
 vi.mock("../src/ui/arcade", () => ({ mountArcade: () => () => undefined }));
-it("restores the actual session, controls and practice-only status after a reload", async () => {
+it("restores a paused FTP test warmup and its controls after a reload", async () => {
   vi.useFakeTimers();
   vi.stubGlobal("scrollTo", vi.fn());
   const record = {
@@ -97,7 +102,7 @@ it("restores the actual session, controls and practice-only status after a reloa
   byId("restore-ride").click();
   await vi.advanceTimersByTimeAsync(750);
   expect(byId("ride-state").textContent).toBe("PAUSED");
-  expect(byId("action-hint").textContent).toContain("practice only");
+  expect(byId("action-hint").textContent).toContain("resume when ready");
   expect(byId("ride-mode", HTMLSelectElement).value).toBe("resistance");
   byId("stop").click();
   await vi.advanceTimersByTimeAsync(500);
@@ -108,4 +113,15 @@ it("restores the actual session, controls and practice-only status after a reloa
   byId("clear-custom").click();
   expect(byId("ride-mode", HTMLSelectElement).value).toBe("erg");
   vi.clearAllTimers();
+});
+
+it("does not silently rebase a ride begun without FTP and lets a legacy ride use the current profile", async () => {
+  const { showAnalysis } = await import("../src/ui/ride-analysis");
+  byId("analysis-panel").scrollIntoView = vi.fn();
+  saveFtp(220);
+  const older = { ...testRide, samples: [], seconds: 0 };
+  showAnalysis({ ...older, ftpAtStart: null }, []);
+  expect(byId("analysis-ftp", HTMLInputElement).value).toBe("");
+  showAnalysis(older, []);
+  expect(byId("analysis-ftp", HTMLInputElement).value).toBe("220");
 });

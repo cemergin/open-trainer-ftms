@@ -67,7 +67,7 @@ describe("20-minute FTP estimate", () => {
     for (const changes of [
       { simulator: true },
       { testInterrupted: true },
-      { completed: false },
+      { completed: false, seconds: 3899, workoutElapsed: 3899 },
       { controlMode: "erg" },
       { seconds: 4499 },
       { workoutElapsed: 4501 },
@@ -94,12 +94,32 @@ describe("20-minute FTP estimate", () => {
     expect(ftpResult(withoutSource)).toHaveProperty("reason");
   });
 
-  it("suppresses estimates for missing seconds, broken signals and invalid coverage", () => {
+  it("keeps the timed effort through a short browser stall or interrupted cool-down", () => {
+    const samples = record.samples.filter((_, i) => i !== 3300 && i <= 3900);
+    expect(
+      ftpResult({
+        ...record,
+        seconds: 3900.14,
+        workoutElapsed: 3900.14,
+        measuredSeconds: 3900,
+        completed: false,
+        samples,
+      }),
+    ).toEqual({ estimate: 200, average: 210 });
+    const after = [
+      ...(record.sourceChanges ?? []),
+      { seconds: 3902, sources: { ...sources, power: meter } },
+    ];
+    expect(ftpResult({ ...record, sourceChanges: after })).toHaveProperty("estimate");
+    const earlyGap = record.samples.filter((_, i) => i !== 2701);
+    expect(ftpResult({ ...record, samples: earlyGap })).toHaveProperty("estimate");
+  });
+  it("separates timing gaps from broken power, incomplete coverage and missing endpoints", () => {
     const samples = record.samples;
-    for (const missing of [2701, 3300, 3900]) {
+    for (const missing of [[3300, 3301], [3900]]) {
       expect(
-        ftpResult({ ...record, samples: samples.filter((_, i) => i !== missing) }),
-      ).toHaveProperty("reason");
+        ftpResult({ ...record, samples: samples.filter((_, i) => !missing.includes(i)) }),
+      ).toEqual({ reason: expect.stringContaining("recording clock") });
     }
     for (const invalid of [
       { signalBreak: true },

@@ -1,5 +1,5 @@
 const key = "open-trainer:ftp:v1";
-function validFtp(watts: number): boolean {
+export function validFtp(watts: number): boolean {
   return Number.isInteger(watts) && watts >= 25 && watts <= 600;
 }
 export function savedFtp(): number | undefined {

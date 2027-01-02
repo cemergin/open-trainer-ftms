@@ -20,7 +20,8 @@ export function showAnalysis(record: RideRecord, records: RideRecord[]): void {
       ),
     );
   }
-  byId("analysis-ftp", HTMLInputElement).value = savedFtp()?.toString() ?? "";
+  const baseline = record.ftpAtStart === undefined ? savedFtp() : record.ftpAtStart;
+  byId("analysis-ftp", HTMLInputElement).value = baseline?.toString() ?? "";
   let compare: RideRecord | undefined;
   const render = (): void => renderAnalysis(record, compare);
   select.onchange = () => {

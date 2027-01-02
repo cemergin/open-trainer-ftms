@@ -6,6 +6,7 @@ export interface RideOptions {
   controlMode?: RideControlMode;
   routeId?: string;
   resistance?: number;
+  ftpAtStart?: number | null;
 }
 export function usablePowerRange(range?: ValueRange): boolean {
   if (!range) return true;

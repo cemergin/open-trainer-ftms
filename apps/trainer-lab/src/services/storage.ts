@@ -1,5 +1,6 @@
 import { isSessionId } from "../sessions";
 import { openRideArchive, type RideArchive } from "./ride-archive";
+import { validFtp } from "./rider-settings";
 import { validEffort } from "../effort";
 import type { RideRecord, RideSample } from "../ride";
 import { WORKOUT_OPTIONS, type SpiceLevel, type Workout, type WorkoutStep } from "../workout";
@@ -559,6 +560,9 @@ function validRideControls(value: Record<string, unknown>): boolean {
       (finite(value.referenceWatts) &&
         value.referenceWatts >= 25 &&
         value.referenceWatts <= 600)) &&
+    (value.ftpAtStart === undefined ||
+      value.ftpAtStart === null ||
+      (finite(value.ftpAtStart) && validFtp(value.ftpAtStart))) &&
     (value.testInterrupted === undefined || typeof value.testInterrupted === "boolean") &&
     (value.effortRating === undefined ||
       (finite(value.effortRating) &&

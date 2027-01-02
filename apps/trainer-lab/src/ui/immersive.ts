@@ -38,7 +38,6 @@ function renderReadouts(ride: Ride, paused: boolean, open: boolean, setting: str
   text("focus-band", paused && !open ? label("elapsed") + " elapsed" : label("feedback-label"));
   text("focus-power", label("power"));
   text("focus-cadence", label("cadence"));
-  text("focus-heart", String(ride.telemetry?.heartRateBpm ?? "—"));
   text(
     "focus-count",
     (ride.simulator ? "DEMO · " : "") +

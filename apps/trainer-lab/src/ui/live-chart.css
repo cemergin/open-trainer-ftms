@@ -110,7 +110,3 @@
   font-size: var(--text-caption);
   line-height: 1.6;
 }
-
-#live-chart-heart-help {
-  display: block;
-}

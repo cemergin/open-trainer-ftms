@@ -20,10 +20,11 @@ test("ride finder and week planner have accessible controls, focus and contrast"
 }) => {
   await page.goto("./");
   await page.locator("#week-panel summary").click();
-  for (const selector of ["#week-panel", "#ride-finder"]) {
-    if (selector === "#ride-finder") await page.locator("#find-ride").click();
+  for (const view of ["editor", "agenda", "finder"]) {
+    if (view === "agenda") await page.locator("#week-save").click();
+    if (view === "finder") await page.locator("#find-ride").click();
     const { violations } = await new AxeBuilder({ page })
-      .include(selector)
+      .include(view === "finder" ? "#ride-finder" : "#week-panel")
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
       .analyze();
     expect(

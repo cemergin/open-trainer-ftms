@@ -59,7 +59,11 @@ export function liveChartData(
   for (let i = first; i < samples.length; i++) {
     const sample = samples[i];
     if (sample && sample.seconds <= elapsed)
-      recent.push({ ...sample, watts: displayWatts(samples, i) });
+      recent.push({
+        ...sample,
+        watts: displayWatts(samples, i),
+        heartRate: sample.heartRate && sample.heartRate > 0 ? sample.heartRate : null,
+      });
   }
   const erg = mode === "erg";
   let powerMax = 0;
@@ -128,14 +132,21 @@ export function renderLiveChart(
   byId("live-chart-end").textContent = formatTime(Math.floor(chart.end));
   const power = chart.latestPower === null ? "— W" : `${Math.round(chart.latestPower)} W`;
   const heartRate =
-    chart.latestHeartRate === null ? "— bpm" : `${Math.round(chart.latestHeartRate)} bpm`;
+    chart.latestHeartRate === null ? "" : `${Math.round(chart.latestHeartRate)} bpm`;
   byId("live-chart-power-value").textContent = power;
   byId("live-chart-heart-value").textContent = heartRate;
   byId("live-chart-target-key").hidden = mode !== "erg";
-  byId("live-chart-heart-help").hidden = chart.latestHeartRate !== null;
+  // Keep the scale while a prior reading is visible, but never label stale BPM as live.
+  byId("live-chart-heart-key").hidden = !chart.heartRate;
+  byId("live-chart-heart-scale").hidden = !chart.heartRate;
+  byId("live-chart-heart-zero").hidden = !chart.heartRate;
+  const range = `${formatTime(Math.floor(chart.start))} to ${formatTime(Math.floor(chart.end))}`;
+  const pulse = chart.heartRate
+    ? ` Heart rate on the right scale${heartRate ? ", " + heartRate : ""}.`
+    : "";
   byId("live-chart", SVGElement).setAttribute(
     "aria-label",
-    `Three-second power and live heart rate from ${formatTime(Math.floor(chart.start))} to ${formatTime(Math.floor(chart.end))} of active ride time. Latest display: ${power}, ${heartRate}. Power uses the left scale; heart rate uses the right. Missing readings leave gaps.${mode === "erg" ? " Dashed line: ERG power target." : ""}`,
+    `Three-second power from ${range} of active ride time. Latest display ${power}.${pulse} Missing readings leave gaps.${mode === "erg" ? " Dashed line shows the ERG power target." : ""}`,
   );
   byId("live-chart-note").textContent = {
     ready: "Start a ride to see your effort take shape.",

@@ -53,7 +53,7 @@ test("compact setup keeps the trainer safety notice and Start ride in view", asy
   await expect(page.locator("#start")).toBeInViewport({ ratio: 1 });
 });
 
-async function startFreeRide(page, watts = "105") {
+async function startFreeRide(page, watts = "105", pulse = false) {
   await page.addInitScript(mockBike);
   await page.clock.install({ time: new Date("2026-01-01T00:00:00Z") });
   await page.clock.pauseAt(new Date("2026-01-01T00:00:30Z"));
@@ -61,10 +61,41 @@ async function startFreeRide(page, watts = "105") {
   await page.locator("#dashboard-view").click();
   await page.getByText("Free ride", { exact: true }).click();
   await page.locator("#base-power").fill(watts);
+  if (pulse) {
+    await page.getByText("Sensors · choose your data sources").click();
+    await page.getByLabel("Heart rate source").selectOption("trainer");
+  }
   await page.locator("#connect-real").click();
   await page.locator("#start").click();
   await expect(page.locator("#ride-state")).toContainText("RIDING");
 }
+
+test("dashboard pulse appears, expires and returns independently of power", async ({ page }) => {
+  await startFreeRide(page, "105", true);
+  const pulse = page.locator("#heart-rate");
+  const send = async (bpm) => {
+    await page.evaluate((value) => {
+      globalThis.emitBike(0x45, 0, 168, 0, 105, 0);
+      if (value !== null) globalThis.emitBike(1, 2, value);
+    }, bpm);
+    await page.clock.runFor(1000);
+  };
+  await send(0);
+  await expect(pulse).toBeHidden();
+  await expect(page.locator("#live-chart-heart-key")).toBeHidden();
+  await send(131);
+  await expect(pulse).toHaveText("♥ 131 bpm");
+  await expect(pulse).toBeVisible();
+  await expect(page.locator("#live-chart-heart-value")).toHaveText("131 bpm");
+  for (let i = 0; i < 3; i++) await send(null);
+  await expect(pulse).toBeHidden();
+  await expect(page.locator("#live-chart-heart-value")).toBeEmpty();
+  await expect(page.locator("#live-chart-heart-scale")).toBeVisible();
+  await expect(page.locator("#live-chart-power-value")).toHaveText("105 W");
+  await send(136);
+  await expect(pulse).toHaveText("♥ 136 bpm");
+  await expect(page.locator("#live-chart-heart-value")).toHaveText("136 bpm");
+});
 
 for (const first of ["cadence", "power"]) {
   test(`ERG builds and eases with ${first} arriving 20 ms first`, async ({ page }) => {

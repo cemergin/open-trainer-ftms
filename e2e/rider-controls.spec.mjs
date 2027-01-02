@@ -88,6 +88,7 @@ test("Today opens a saved workout without starting, and suggestions preserve dur
   await expect(panel.locator("summary")).toContainText("Example week");
   await expect(panel.locator("summary")).not.toContainText("Today");
   await panel.locator("summary").click();
+  await page.locator("#base-power").fill("140");
   await panel.getByLabel("tue duration").selectOption("40");
   await panel.getByLabel("tue spice").selectOption("hot");
   await page.locator("#week-goal").selectOption("climbing");
@@ -98,5 +99,6 @@ test("Today opens a saved workout without starting, and suggestions preserve dur
   await page.locator("#week-preview").click();
   await expect(page.locator("#duration")).toHaveValue("40");
   await expect(page.locator("#step-name")).toContainText("Rolling hills · Hot");
+  await expect(page.locator("#base-power")).toHaveValue("140");
   await expect(page.locator("#ride-state")).toHaveText("STANDBY");
 });

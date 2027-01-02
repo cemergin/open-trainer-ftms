@@ -14,6 +14,7 @@ import {
   type RideOptions,
 } from "./ride-control";
 import { EffortGrace, type ErgState, validEffort } from "./effort";
+import { inTestWindow } from "./ftp-test";
 import { extendWithSpin } from "./ride-plan";
 import { ErgTransition, type ErgReading } from "./erg-transition";
 import { findRoute } from "./routes";
@@ -63,6 +64,7 @@ export interface RideRecord {
   plan?: Workout;
   effortRating?: number;
   testInterrupted?: boolean;
+  ftpAtStart?: number | null;
   controlMode?: RideControlMode;
   routeId?: string;
   workoutElapsed?: number;
@@ -106,6 +108,7 @@ export class Ride {
   #suspensionDetected = false;
   #restoredPaused = false;
   #testInterrupted = false;
+  #ftpAtStart: number | null | undefined;
   #epoch = 0;
   #pending: Promise<void> | undefined;
   readonly #subscriptions: Unsubscribe[];
@@ -179,6 +182,12 @@ export class Ride {
   }
   get autoPauseSeconds(): number | null {
     return this.status === "riding" ? this.#pedalPause.countdown : null;
+  }
+  get testPauseInvalidatesResult(): boolean {
+    return (
+      this.workout?.sessionId === "ftp-test" &&
+      (this.#testInterrupted || inTestWindow(this.workoutElapsed))
+    );
   }
   get powerSignalBreak(): boolean {
     return this.#signalBreak;
@@ -294,7 +303,8 @@ export class Ride {
     this.target = this.controlMode === "erg" ? target : 0;
     this.controlTarget = this.#desiredTarget();
     this.#restoredPaused = true;
-    this.#testInterrupted = workout.sessionId === "ftp-test";
+    this.#ftpAtStart = record.ftpAtStart;
+    this.#testInterrupted = Boolean(record.testInterrupted) || this.testPauseInvalidatesResult;
     this.status = "paused";
     this.error = "Ride recovered and paused. Resume when you are ready to pedal.";
   }
@@ -310,6 +320,7 @@ export class Ride {
       this.error = `This trainer does not support ${controlMode === "erg" ? "ERG" : controlMode} control. Choose an available ride mode.`;
       return;
     }
+    this.#ftpAtStart = options.ftpAtStart ?? null;
     this.controlMode = controlMode;
     this.routeId = controlMode === "terrain" ? findRoute(options.routeId).id : undefined;
     if (controlMode === "resistance")
@@ -338,7 +349,7 @@ export class Ride {
       return;
     }
     this.#restoredPaused = false;
-    this.#testInterrupted = this.workout?.sessionId === "ftp-test";
+    this.#testInterrupted ||= this.testPauseInvalidatesResult;
     this.status = "starting";
     await this.#operate(async (epoch) => {
       if (this.trainer.control.current !== "owned") await this.trainer.acquireControl();
@@ -560,6 +571,7 @@ export class Ride {
       name: this.workout?.name ?? "Ride",
       simulator: this.simulator,
       ...(this.#testInterrupted ? { testInterrupted: true } : {}),
+      ...(this.#ftpAtStart !== undefined ? { ftpAtStart: this.#ftpAtStart } : {}),
       seconds: this.elapsed,
       workoutElapsed: this.workoutElapsed,
       controlMode: this.controlMode,
@@ -579,7 +591,11 @@ export class Ride {
         this.workout?.seconds !== null &&
         this.workoutElapsed >= (this.workout?.seconds ?? Infinity),
       samples: [...this.samples],
-      ...(this.status === "finished" && this.workout ? { plan: this.workout } : {}),
+      ...((this.status === "finished" ||
+        (this.status === "interrupted" && this.workout?.sessionId === "ftp-test")) &&
+      this.workout
+        ? { plan: this.workout }
+        : {}),
       ...(this.#sourceChanges.length ? { sourceChanges: [...this.#sourceChanges] } : {}),
     };
   }

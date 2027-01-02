@@ -15,13 +15,13 @@ These are editable indoor examples. They assume the listed sessions are your rid
 
 **Try Club week.** On Tuesday, aim for the same steady effort in both ten-minute blocks. Use Wednesday to spin lightly or rest. Keep Friday conversational. On Sunday, finish the last ten minutes of the main set as smoothly as you started. Use the effort rating in each recap to remember how it felt.
 
-A week is a repeating local template. Selecting an example replaces the draft. **Save week** replaces the saved template. **Today** appears on a saved riding day. **Export week** keeps a portable JSON copy without personal watt targets. Older, flexible weeks still work.
+A week is a repeating local template. Selecting an example replaces the draft. **Save week** replaces the saved template. On ride days, **Today’s ride** in the picker loads the saved workout. You can also open your week, select any ride day and choose **Set up ride**. Your calendar stays in place. Rest days show the next ride, including next week. Flexible rides keep the base power in setup. Check it before pressing **Start**. Use **Edit week** to change the schedule or **Discard changes** to return to the saved version. **Export week** keeps a portable JSON copy without personal watt targets. Older, flexible weeks still work.
 
-**Suggest rides for my days** changes only flexible rides. It preserves duration, Spice and rest days. For climbing or bursts, it looks for a day away from demanding fixed sessions, including across the Sunday/Monday boundary. You can still edit any day manually. The planner has no information about outdoor training, sleep or fatigue.
+**Suggest rides for my days** changes only flexible rides. It preserves duration, Spice and rest days. For climbing or bursts, it adds one effort only if there is no demanding fixed session on the calendar. You can still edit any day manually. The planner has no information about outdoor training, sleep or fatigue.
 
 ## Read the workout
 
-In ERG the reference sets the scale. If you know your functional threshold power (FTP), type it or choose **Use … W FTP**. Otherwise, adjust the example 100 W by feel before starting. A percentage describes a fraction of the reference. It represents a percentage of FTP only when you use your FTP. Check the interval list for the actual trainer targets, which follow its increments and stop at 600 W. Use the ride’s intensity controls to ease off. Resistance and Terrain show effort cues instead.
+In ERG the reference sets the scale. If you know your functional threshold power (FTP), type it or choose **Use … W FTP**. The initial example is 100 W or your saved FTP if lower. Adjust it by feel before starting. New rides retain the FTP set at their start for historical analysis. Older rides without that information fall back to the current profile. A percentage describes a fraction of the reference. It represents a percentage of FTP only when you use your FTP. Check the interval list for the actual trainer targets, which follow its increments and stop at 600 W. Use the ride’s intensity controls to ease off. Resistance and Terrain show effort cues instead.
 
 | Session          | Duration | Main set                                                                               | How it should feel                |
 | ---------------- | -------: | -------------------------------------------------------------------------------------- | --------------------------------- |
@@ -43,9 +43,9 @@ Only choose this test if rested and accustomed to maximal efforts. Stop if you f
 1. Warm up for 20 minutes. Do three one-minute fast spins, each followed by a minute easy, then settle for four minutes.
 2. Ride a hard five-minute maximum effort. Spin easily for ten minutes.
 3. From 45:00 to 65:00, ride as evenly and hard as you can sustain for the full 20 minutes. Change gears or adjust resistance yourself. The app keeps ERG off.
-4. Cool down for the last ten minutes. The finish screen and **Past rides → Analyze** show the estimate or a reason it was withheld. You can pause or end at any time. A resumed test is practice only.
+4. Cool down for the last ten minutes. The finish screen and **Past rides → Analyze** show the estimate or a reason it was withheld. You can pause or end at any time. Pausing or recovering the ride between 30:00 and 65:00 makes the result practice only. Pauses in the initial warm-up or final cool-down are fine.
 
-A result requires the complete protocol, a stable source and continuous recorded power during the timed effort. Zero watts count. Missing data, changed steps and simulator rides cannot supply an estimate. A 200 W average gives an estimated 190 W FTP. **Review in Rider settings** fills the field. **Save FTP** is a separate choice.
+A result requires an unchanged protocol through 65:00, one real power source through the trial and complete trial coverage. Short recording delays up to 2.5 seconds are time-weighted. Zero watts count. A power break or missing finish sample invalidates the estimate. Ending during the cool-down preserves the trial. A 200 W average gives an estimated 190 W FTP. **Review in Rider settings** fills the field. **Save FTP** is a separate choice.
 
 ## Why the weeks look like this
 

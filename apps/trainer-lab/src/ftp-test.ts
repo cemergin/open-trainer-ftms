@@ -1,4 +1,5 @@
 import type { RideRecord, RideSample } from "./ride";
+import { SIGNAL_WINDOW_MS } from "./ride-signal";
 import { createSession } from "./sessions";
 import type { Workout } from "./workout";
 
@@ -7,6 +8,13 @@ const trialName = "20 min time trial";
 const trial = protocol.steps.findIndex((step) => step.name === trialName);
 const start = protocol.steps.slice(0, trial).reduce((sum, step) => sum + step.seconds, 0);
 const duration = 20 * 60;
+const end = start + duration;
+const hardStart = protocol.steps.slice(0, trial - 2).reduce((sum, step) => sum + step.seconds, 0);
+
+// The hard five-minute effort and its recovery establish the trial conditions.
+export function inTestWindow(seconds: number): boolean {
+  return seconds >= hardStart && seconds < end;
+}
 
 function standardProtocol(plan: Workout): boolean {
   return (
@@ -31,22 +39,23 @@ function stablePowerSource(record: RideRecord): boolean {
   const first = changes[0];
   if (!first || first.seconds > start || first.sources.power.source === "none") return false;
   return changes.every(
-    ({ sources: { power } }) =>
-      power.simulator === false &&
-      power.source === first.sources.power.source &&
-      power.sensorName === first.sources.power.sensorName,
+    ({ seconds, sources: { power } }) =>
+      seconds > end ||
+      (power.simulator === false &&
+        power.source === first.sources.power.source &&
+        power.sensorName === first.sources.power.sensorName),
   );
 }
 
-function trialAverage(samples: RideSample[]): number | undefined {
+function trialAverage(samples: RideSample[]): number | "timing" | undefined {
   // Ride records the first tick of each second, labelled with the step that
   // just ended. E.g. 2700.2 is recovery and 3900.2 is the last trial sample.
-  let next = start + 1;
+  let previousSecond = start;
   let previousMs = start * 1000;
   let work = 0;
   for (const sample of samples) {
     const second = Math.floor(sample.seconds);
-    if (sample.seconds <= start || second > start + duration) continue;
+    if (sample.seconds <= start || second > end) continue;
     const watts = sample.watts;
     if (
       sample.signalBreak ||
@@ -58,19 +67,22 @@ function trialAverage(samples: RideSample[]): number | undefined {
       return;
     if (second === start) continue;
     if (
-      second !== next ||
+      second <= previousSecond ||
       sample.intervalIndex !== trial ||
       sample.intervalName !== trialName ||
       sample.target !== 0
     )
       return;
-    // Weight by actual time between ticks, anchoring both edges to the clock.
-    const endMs = Math.round(Math.min(sample.seconds, start + duration) * 1000);
+    // A late browser tick can miss a bucket even with fresh power. Never
+    // bridge a power break or a gap beyond the sensor freshness window.
+    const timeMs = Math.round(sample.seconds * 1000);
+    if (timeMs - previousMs > SIGNAL_WINDOW_MS) return "timing";
+    const endMs = Math.min(timeMs, end * 1000);
     work += watts * (endMs - previousMs);
     previousMs = endMs;
-    next++;
+    previousSecond = second;
   }
-  if (next === start + duration + 1) return work / (duration * 1000);
+  return previousSecond === end ? work / (duration * 1000) : "timing";
 }
 
 export function ftpResult(
@@ -81,17 +93,23 @@ export function ftpResult(
   if (record.controlMode !== "resistance")
     return { reason: "Use resistance mode to pace the test yourself." };
   if (record.testInterrupted)
-    return { reason: "The test was paused or restored. Ride it in one session." };
+    return {
+      reason: "The test was paused or restored. Ride continuously from 30:00 through 65:00.",
+    };
   if (
-    !record.completed ||
-    record.seconds !== protocol.seconds ||
-    record.workoutElapsed !== protocol.seconds ||
+    record.seconds < end ||
+    record.seconds > (protocol.seconds ?? 0) ||
+    record.workoutElapsed !== record.seconds ||
     !standardProtocol(record.plan)
   )
-    return { reason: "Complete all 75 minutes without changing or skipping steps." };
+    return { reason: "Finish the timed effort at 65:00 without changing or skipping steps." };
   if (!stablePowerSource(record))
-    return { reason: "Use one connected power source throughout the test." };
+    return { reason: "Keep one power source connected through the trial finish." };
   const average = trialAverage(record.samples);
+  if (average === "timing")
+    return {
+      reason: "The recording clock missed part of the 20-minute effort. Keep the ride tab in view.",
+    };
   if (
     average === undefined ||
     record.measuredSeconds === undefined ||
