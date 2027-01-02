@@ -59,7 +59,7 @@ Choose **15, 20, 30, 40, 45, or 60 minutes**, or take an open-ended **Free ride*
 | Recovery spin  | A gentler session                                     |
 | Tempo cruise   | Sustained tempo with changes in effort                |
 | Rolling hills  | Alternating climbs and recoveries                     |
-| Mountain climb | A longer building effort                              |
+| Mountain climb | One-minute steps leading to a sustained summit        |
 | City surges    | Short accelerations and longer recoveries             |
 | Free ride      | Ride until you choose to finish                       |
 
@@ -75,11 +75,15 @@ Set reference watts once, then adjust the workout using **50–150% intensity**,
 
 ### Season to taste
 
-Select **Classic** for the original timed ERG preset, or pick a pepper level in **Spice** to remix it.
+Timed presets hold a fixed power target for each step. With a 100 W reference at 100% intensity, **Mountain climb** holds 80, 90 and 100 W for a minute each on the way up. ERG still eases into large increases. Studio workouts and imported profiles can use continuous ramps.
+
+Select **Classic** for the standard profile or choose a pepper in **Spice**.
 
 - **Mild** smooths the changes.
-- **Spicy** adds a balanced mix of hills, ramps, peaks, and recoveries.
-- **Hot** adds sharper changes and deeper valleys within the same peak limit.
+- **Spicy** mixes in one-minute sprints with at least a minute at lower power after each.
+- **Hot** adds sharper changes and more sprints where time permits. The preset peak stays the same.
+
+For example, a 30-minute City surges ride has two minute-long sprints on Spicy and four on Hot. The other pushes are 20–30 seconds. **Recovery spin** never adds sprints.
 
 **Shuffle** chooses another repeatable mix. Duration, warm-up, and cool-down stay intact, and recovery rides remain gentle. The profile stays fixed once the ride begins and is preserved in recovery checkpoints. Each preset remembers its mix while the page is open; use **Edit workout → Save favorite** to keep it. Spice applies to timed ERG presets; free rides, custom workouts, resistance, and terrain use their own controls.
 
@@ -102,8 +106,8 @@ Rolling hills and Mountain climb are power profiles. Choose **Terrain** under **
 - **In the pocket** uses the larger of 8 W or 5% either side of the target. At 105 W that’s 97–113 W. The white marker follows smoothed watts and stops at either end of the gauge. It stays visible while ERG adjusts and disappears if power data goes stale. Arcade scoring and ride analysis use the unsmoothed samples. Reduced-motion preferences disable animation.
 - **Your live rhythm** shows two minutes of power, heart rate and the ERG target. The watts display and chart use the median of the last three consecutive samples within three seconds. A single dip or spike has less effect. Trainer readings arriving separately stay available for up to 2.5 seconds each, then leave gaps. The chart freezes during pauses and returns with recovered rides. Trainer Lab shows the original packets. Select a heart-rate source under **Sensors** to see BPM.
 - **Up next:** the next interval's scaled power, duration, and cadence cue, with a final 10-second highlight and a finish-line card for the last block.
-- **Adjust on the go:** change intensity, **Skip interval**, add **+1 min this interval**, or choose **+5 min ride** in the controls or immersive menu. Each tap adds five minutes before a named cooldown. During cooldown it adds time after the ramp at or below finishing power. In Terrain and Resistance the ride mode still controls the load. Skipping shortens the projected finish time without adding activity time, distance or work. History labels a skipped finish **Finished with skips**. Free ride shows trainer distance in place of the interval clock. Intensity changes while paused apply on resume.
-- **Optional coaching:** enable **Audio cues** and **Speak intervals** independently. The last three seconds appear on the road. Speech and the target label use planned watts, including intensity changes. The trainer can still be building toward them. The immersive border is blue below target, green on target and red above, and stays neutral while settling.
+- **Adjust on the go:** change intensity, **Skip interval**, add **+1 min this interval**, or choose **+5 min ride** in the controls or immersive menu. Each tap adds five minutes before a named cooldown. During cooldown it adds time after the last step at or below finishing power. In Terrain and Resistance the ride mode still controls the load. Skipping shortens the projected finish time without adding activity time, distance or work. History labels a skipped finish **Finished with skips**. Free ride shows trainer distance in place of the interval clock. Intensity changes while paused apply on resume.
+- **Optional coaching:** enable **Audio cues** and **Speak intervals** independently. In Dashboard during a ride, select **Speak intervals** to hear the next step about eight seconds early, then “3, 2, 1” before the switch. In Arcade, press **D** for ride details to enable it. The countdown also appears on the road. Speech and the target label use planned watts, including intensity changes. The trainer can still be building toward them. The immersive border is blue below target, green on target and red above, and stays neutral while settling.
 - **Energy estimate** in Menu and the recap uses roughly one dietary kcal per kJ of measured cycling work. This is approximate and varies by rider. Missing power leaves a partial estimate. Demo values are simulated.
 - **Automatic pause** requires repeated readings below 20 rpm for 20 seconds. The timer appears for the final 10 seconds. A reading of at least 20 rpm or 20 W cancels it. Missing cadence alone cannot cause a stop. A separate pause protects against complete trainer silence or browser sleep. Resume manually when ready. Low-cadence ERG protection still applies.
 - **Keep the screen awake:** the app requests a screen wake lock during a session and displays its status. Keep the tab visible; browser support and permission still apply, and a closed computer cannot stay awake this way.
@@ -143,7 +147,8 @@ Rides and recovery data stay in this browser through the app's storage service. 
 - Inspect capabilities, supported ranges, decoded telemetry, recent charts, machine-status packets, and command timing.
 - Exercise individual trainer controls and download snapshots or session logs.
 - Record raw transport traces and replay complete recordings offline while disconnected.
-- Run the simulator's 80 W sequence and fault scenarios without hardware.
+- Choose **Use simulator → Run 80 W demo test**. Under **Live response**, try ±10 W or ±10 rpm, hold 105 W, sprint at 180 W, or recover at 60 W. **0 rpm** drops cadence while keeping power. **Coast** zeros both. **6 s dropout** briefly stops bike data and then restores it.
+- **Run 25 s workout** steps through 80, 90, 100, 180 and 60 W for five seconds each. **Follow targets** clears overrides. Pause, Stop and manual target changes clear them too. These buttons change only the Lab simulator’s readings. The chart, packet age and exported trace reflect them. They never send trainer commands or affect a ride in another tab.
 - Follow the 12-step physical device qualification flow, keep draft notes, and export a sanitized report.
 
 Simulator tests and trace replay do not qualify physical hardware. The first KICKR CORE session and release evidence are tracked in the [device integration guide](./DEVICE_INTEGRATION_GUIDE.md), [hardware validation policy](./HARDWARE_VALIDATION.md), and [production readiness checklist](./PRODUCTION_READINESS.md).

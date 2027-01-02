@@ -7,11 +7,11 @@ import { byId, text } from "./dom";
 
 const shapes: Record<WorkoutMode, string> = {
   endurance: "flat steady",
-  intervals: "peaks bursts intervals",
+  intervals: "peaks bursts intervals sprints",
   recovery: "flat gentle",
   tempo: "plateau sustained",
   hills: "rolling peaks",
-  mountain: "ramp peak",
+  mountain: "steps staircase ramp peak",
   city: "sprints bursts",
   free: "open unlimited",
 };

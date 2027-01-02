@@ -27,7 +27,7 @@ In ERG, a gearing change can affect reported speed at the same power. The race n
 
 Using average power as the next reference penalized riders for completing easy intervals. Auto now considers the recorded reference and any final intensity reduction on a completed trainer ride with the same preset. Demo rides cannot influence it. Power zones require the rider’s own FTP.
 
-The more demanding timed presets now ramp up for five minutes and taper for five minutes at the durations offered in the app. Short sessions have fewer pushes. The [American Heart Association’s warm-up and cool-down guidance](https://www.heart.org/en/healthy-living/exercise-and-physical-activity/fitness-basics/warm-up-cool-down) informed these general presets. Riders can extend the ramps in Workout studio.
+The more demanding timed presets use five minutes of stepped warm-up and five minutes of stepped cooldown at the durations offered in the app. Short sessions have fewer pushes. The [American Heart Association’s warm-up and cool-down guidance](https://www.heart.org/en/healthy-living/exercise-and-physical-activity/fitness-basics/warm-up-cool-down) informed these general presets. Riders can extend the ramps in Workout studio.
 
 ### Verification
 

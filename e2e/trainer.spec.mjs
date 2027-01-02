@@ -68,6 +68,45 @@ test("Free ride works across Arcade and Dashboard with a full power trace", asyn
   await expect(page.locator("#summary-detail")).toContainText("Open-ended");
 });
 
+test("Lab simulates workout changes without writing targets and resets on Stop", async ({
+  page,
+}) => {
+  await page.goto("lab.html");
+  const panel = page.locator("#scenarios");
+  const action = (name) => panel.getByRole("button", { name, exact: true });
+  await expect(panel).toBeHidden();
+  await page.locator("#connect-simulator").click();
+  await expect(action("105 W")).toBeDisabled();
+  await page.locator("#test-sequence").click();
+  const lastCommand = await page.locator("#latest-command").textContent();
+  await action("105 W").click();
+  await expect(page.locator("#power")).toHaveText("105");
+  await action("+10 W").click();
+  await action("+10 W").click();
+  await action("−10 W").click();
+  await expect(page.locator("#power")).toHaveText("115");
+  await action("0 rpm").click();
+  await expect(page.locator("#cadence")).toHaveText("0");
+  await expect(page.locator("#power")).toHaveText("115");
+  await action("Coast").click();
+  await expect(page.locator("#power")).toHaveText("0");
+  await action("Run 25 s workout").click();
+  await expect(page.locator("#power")).toHaveText("80");
+  await action("Sprint 180 W").click();
+  await expect(page.locator("#power")).toHaveText("180");
+  await expect(page.locator("#latest-command")).toHaveText(lastCommand);
+  await action("6 s dropout").click();
+  await expect(page.locator("#scenario-status")).toContainText("muted");
+  await page.locator("#stop").click();
+  await expect(action("+10 W")).toBeDisabled();
+  await page.locator("#test-sequence").click();
+  await expect(page.locator("#scenario-status")).toContainText("Following");
+  await expect(page.locator("#power")).toHaveText("80");
+  await page.locator("#stop").click();
+  await page.locator("#disconnect").click();
+  await expect(panel).toBeHidden();
+});
+
 test("Lab handles a rejected power write before starting, retries and stops", async ({ page }) => {
   await page.goto("lab.html");
   await page.locator("#fault-mode").selectOption("reject-power");
@@ -380,7 +419,10 @@ test("ride finder previews a goal without starting a ride or leaking a cancelled
   await expect(page.locator("#finder-status")).toContainText("No matches");
   await finder.getByRole("searchbox").fill("sprints");
   await finder.getByLabel("Preset duration").selectOption("20");
-  const count = await finder.locator(".profile-block").count();
+  const count = await finder
+    .getByRole("button", { name: /City surges/ })
+    .locator(".profile-block")
+    .count();
   await finder.getByText("City surges", { exact: true }).click();
   await expect(page.locator("#duration")).toHaveValue("20");
   await expect(page.locator("#workout-profile .profile-block")).toHaveCount(count);

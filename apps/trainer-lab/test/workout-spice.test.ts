@@ -1,5 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createWorkout, currentStep, type SpiceLevel, type WorkoutMode } from "../src/workout";
+import {
+  createWorkout,
+  currentStep,
+  type SpiceLevel,
+  type Workout,
+  type WorkoutMode,
+} from "../src/workout";
 import { profileFromWorkout, workoutFromProfile } from "../src/workout-profile";
 import { SPICE_LEVEL_LABELS, spiceWorkout } from "../src/workout-spice";
 import { mountWorkoutSpice } from "../src/ui/workout-spice";
@@ -16,26 +22,51 @@ const durations = [10, 15, 20, 30, 40, 45, 60, 120];
 const variations = [1, 2, 3, 17, 42, 100, 999, 5000, 9999];
 const levels: SpiceLevel[] = ["mild", "spicy", "hot"];
 
+function mainSet(workout: Workout): Workout["steps"] {
+  return workout.steps.filter((step) => !["Warm up", "Cool down"].includes(step.name));
+}
+
 describe("preset workout variations", () => {
-  it.each([10, 12, 15, 20, 30])("ramps short and long efforts over %i minutes", (minutes) => {
-    const bookend = Math.min(300, (minutes * 60 - 300) / 2);
-    for (const mode of ["city", "intervals", "hills", "tempo", "mountain"] as const) {
-      const base = createWorkout(mode, minutes, 100);
-      const mixes = levels.map((level) => spiceWorkout(base, mode, 42, level));
-      for (const workout of [base, ...mixes]) {
-        expect(workout.steps[0]).toMatchObject({ seconds: bookend, watts: 50, endWatts: 80 });
-        expect(currentStep(workout, bookend / 2).step.watts).toBe(65);
-        expect(workout.steps.at(-1)).toMatchObject({ seconds: bookend, watts: 60, endWatts: 40 });
-        expect(currentStep(workout, minutes * 60 - bookend / 2).step.watts).toBe(50);
-        expect(workout.steps.reduce((sum, s) => sum + s.seconds, 0)).toBeCloseTo(minutes * 60);
-        if (mode === "city" || mode === "intervals") {
-          const first = currentStep(workout, bookend).step;
-          expect(first.watts).toBe(80);
-          expect(first.endWatts).toBeGreaterThan(first.watts);
-          expect(workout.steps.at(-2)?.endWatts).toBe(60);
+  it.each([10, 12, 15, 20, 30])(
+    "holds level steps through warm-up and cooldown over %i minutes",
+    (minutes) => {
+      const bookend = Math.min(300, (minutes * 60 - 300) / 2);
+      for (const mode of ["city", "intervals", "hills", "tempo", "mountain"] as const) {
+        const base = createWorkout(mode, minutes, 100);
+        const mixes = levels.map((level) => spiceWorkout(base, mode, 42, level));
+        for (const workout of [base, ...mixes]) {
+          expect(workout.steps.slice(0, 4)).toEqual(base.steps.slice(0, 4));
+          expect(workout.steps.slice(-3)).toEqual(base.steps.slice(-3));
+          expect(workout.steps.slice(0, 4).map((s) => s.watts)).toEqual([50, 60, 70, 80]);
+          expect(workout.steps.slice(-3).map((s) => s.watts)).toEqual([60, 50, 40]);
+          expect(currentStep(workout, bookend - 0.01).step.watts).toBe(80);
+          expect(currentStep(workout, bookend).index).toBe(4);
+          expect(currentStep(workout, minutes * 60 - bookend).step.name).toBe("Cool down");
+          expect(workout.steps.every((s) => s.endWatts === undefined)).toBe(true);
+          expect(workout.steps.reduce((sum, s) => sum + s.seconds, 0)).toBe(minutes * 60);
         }
       }
+    },
+  );
+
+  it("holds the mountain targets for a full minute and changes exactly at the boundary", () => {
+    const climb = createWorkout("mountain", 20, 100);
+    for (const [start, watts] of [
+      [240, 80],
+      [300, 90],
+      [360, 100],
+    ] as const) {
+      expect(currentStep(climb, start).remaining).toBe(60);
+      for (const offset of [0, 30, 59.999])
+        expect(currentStep(climb, start + offset).step.watts).toBe(watts);
     }
+  });
+
+  it("moves the first minute sprint between consecutive City mixes", () => {
+    const base = createWorkout("city", 20, 100);
+    const firstSprint = (mix: number): number =>
+      spiceWorkout(base, "city", mix, "spicy").steps.findIndex((s) => s.name.startsWith("Sprint"));
+    expect(firstSprint(1)).not.toBe(firstSprint(2));
   });
 
   it("keeps six, ten and fifteen city sprints at thirty minutes", () => {
@@ -55,7 +86,7 @@ describe("preset workout variations", () => {
       expect(workoutFromProfile(profileFromWorkout(workout)).seconds).toBe(minutes * 60);
       expect(workout.steps[0]).toEqual(base.steps[0]);
       expect(workout.steps.at(-1)).toEqual(base.steps.at(-1));
-      const main = workout.steps.slice(1, -1);
+      const main = mainSet(workout);
       expect(main.length % 2).toBe(0);
       for (let i = 0; i < main.length; i += 2) {
         const straight = main[i];
@@ -63,7 +94,8 @@ describe("preset workout variations", () => {
         if (!straight || !bend) throw new Error("Expected a straight followed by a bend.");
         expect(straight.effort).toBe("hard");
         expect(straight.seconds).toBeGreaterThanOrEqual(20);
-        expect(straight.seconds).toBeLessThanOrEqual(30);
+        if (straight.name.startsWith("Sprint")) expect(straight.seconds).toBe(60);
+        else expect(straight.seconds).toBeLessThanOrEqual(30);
         expect(straight.watts).toBeLessThanOrEqual(125);
         expect(bend.effort).toBe("easy");
         expect(bend.seconds).toBeGreaterThan(straight.seconds);
@@ -108,15 +140,14 @@ describe("preset workout variations", () => {
               `${base.name} · ${SPICE_LEVEL_LABELS[level]} mix ${variation}`,
             );
             expect(workout.spice).toEqual({ mode, variation, level });
-            const main = workout.steps.slice(1, -1);
-            expect(main.length).toBeLessThanOrEqual(12);
+            const main = mainSet(workout);
+            expect(main.length).toBeLessThanOrEqual(3 * Math.max(4, Math.ceil(minutes / 5)));
             for (const step of main) {
               expect(Number.isInteger(step.seconds)).toBe(true);
               expect(step.seconds).toBeGreaterThanOrEqual(20 - 1e-6);
-              for (const target of [step.watts, step.endWatts ?? step.watts]) {
-                expect(target).toBeGreaterThanOrEqual(0);
-                expect(target).toBeLessThanOrEqual(peak);
-              }
+              expect(step.endWatts).toBeUndefined();
+              expect(step.watts).toBeGreaterThan(0);
+              expect(step.watts).toBeLessThanOrEqual(peak);
             }
             const roundtrip = workoutFromProfile(profileFromWorkout(workout));
             expect(roundtrip.steps).toEqual(workout.steps);
@@ -142,38 +173,51 @@ describe("preset workout variations", () => {
     },
   );
 
-  it.each(levels)(
-    "keeps %s recovery gentle and endurance close to its original target",
-    (level) => {
-      for (const mode of ["recovery", "endurance"] as const) {
-        const base = createWorkout(mode, 15, 100);
-        const target = base.steps[1]?.watts ?? 0;
-        for (const variation of variations) {
-          const main = spiceWorkout(base, mode, variation, level).steps.slice(1, -1);
-          for (const step of main) {
-            expect(step.effort).toBe(mode === "recovery" ? "easy" : "steady");
-            for (const watts of [step.watts, step.endWatts ?? step.watts]) {
-              expect(watts).toBeGreaterThanOrEqual(target * (mode === "recovery" ? 0.88 : 0.83));
-              expect(watts).toBeLessThanOrEqual(mode === "recovery" ? target - 1 : target);
-            }
-            if (mode === "recovery")
-              expect(Math.abs(step.watts - (step.endWatts ?? step.watts))).toBeLessThanOrEqual(
-                target * 0.1,
-              );
-          }
-        }
+  it.each(levels)("keeps %s recovery easy and steady rides within the reference", (level) => {
+    for (const variation of variations) {
+      const recovery = mainSet(
+        spiceWorkout(createWorkout("recovery", 15, 100), "recovery", variation, level),
+      );
+      for (const step of recovery) {
+        expect(step.effort).toBe("easy");
+        expect(step.watts).toBeGreaterThanOrEqual(62);
+        expect(step.watts).toBeLessThan(70);
       }
+      const endurance = mainSet(
+        spiceWorkout(createWorkout("endurance", 15, 100), "endurance", variation, level),
+      );
+      expect(endurance.every((step) => step.watts <= 100 && step.watts >= 60)).toBe(true);
+      if (level === "mild") expect(endurance.every((step) => step.effort === "steady")).toBe(true);
+    }
+  });
+
+  it.each([...modes, "city"] as const)(
+    "schedules complete minute sprints with recovery in %s",
+    (mode) => {
+      for (const level of levels)
+        for (const minutes of durations)
+          for (const seed of [1, 2, 42, 9999]) {
+            const base = createWorkout(mode, minutes, 100);
+            const main = mainSet(spiceWorkout(base, mode, seed, level));
+            const sprints = main.filter((step) => step.name.startsWith("Sprint · "));
+            if (level === "mild" || mode === "recovery") expect(sprints).toHaveLength(0);
+            else expect(sprints.length).toBeGreaterThan(0);
+            for (const sprint of sprints) {
+              const i = main.indexOf(sprint);
+              expect(sprint).toMatchObject({ seconds: 60, effort: "hard" });
+              expect(sprint.watts).toBeGreaterThan(main[i - 1]?.watts ?? 80);
+              expect(main[i + 1]?.seconds).toBeGreaterThanOrEqual(60);
+              expect(main[i + 1]?.watts).toBeLessThan(sprint.watts);
+            }
+          }
     },
   );
 
   it.each(levels)("retains five alternating %s efforts and recoveries", (level) => {
     for (const variation of variations) {
-      const main = spiceWorkout(
-        createWorkout("intervals", 10, 100),
-        "intervals",
-        variation,
-        level,
-      ).steps.slice(1, -1);
+      const main = mainSet(
+        spiceWorkout(createWorkout("intervals", 10, 100), "intervals", variation, level),
+      );
       expect(main.map((step) => step.effort)).toEqual(
         Array.from({ length: 5 }, () => ["hard", "easy"]).flat(),
       );
@@ -192,24 +236,18 @@ describe("preset workout variations", () => {
 
   it.each(levels)("makes three rolling %s hills and a single mountain summit", (level) => {
     for (const variation of variations) {
-      const hills = spiceWorkout(
-        createWorkout("hills", 30, 100),
-        "hills",
-        variation,
-        level,
-      ).steps.slice(1, -1);
-      expect(hills.filter((step) => step.name.startsWith("Peak"))).toHaveLength(3);
+      const hills = mainSet(
+        spiceWorkout(createWorkout("hills", 30, 100), "hills", variation, level),
+      );
+      expect(hills.filter((step) => step.name.includes("Peak"))).toHaveLength(3);
       expect(hills.filter((step) => step.name.startsWith("Valley"))).toHaveLength(3);
-      const mountain = spiceWorkout(
-        createWorkout("mountain", 30, 100),
-        "mountain",
-        variation,
-        level,
-      ).steps.slice(1, -1);
+      const mountain = mainSet(
+        spiceWorkout(createWorkout("mountain", 30, 100), "mountain", variation, level),
+      );
+      expect(mountain[3]?.name).toContain("The summit");
       for (const [index, step] of mountain.entries()) {
-        expect(step.endWatts).toBeDefined();
-        expect(Math.sign((step.endWatts ?? 0) - step.watts)).toBe(index < 4 ? 1 : -1);
-        if (index > 0) expect(step.watts).toBe(mountain[index - 1]?.endWatts);
+        const previous = mountain[index - 1];
+        if (previous) expect(Math.sign(step.watts - previous.watts)).toBe(index <= 3 ? 1 : -1);
       }
     }
   });
@@ -222,7 +260,7 @@ describe("preset workout variations", () => {
         let power = 0;
         let duration = 0;
         for (const variation of variations) {
-          const main = spiceWorkout(base, mode, variation, level).steps.slice(1, -1);
+          const main = mainSet(spiceWorkout(base, mode, variation, level));
           const watts = main.flatMap((step) => [step.watts, step.endWatts ?? step.watts]);
           const seconds = main.map((step) => step.seconds);
           power += Math.max(...watts) - Math.min(...watts);
@@ -240,85 +278,16 @@ describe("preset workout variations", () => {
     },
   );
 
-  it("matches the expected Spicy seed output when the level is omitted", () => {
-    const originals = {
-      recovery: [
-        [100, 64, 63],
-        [91, 63, 64],
-        [94, 64, 63],
-        [114, 63, 64],
-        [113, 64, 69],
-        [103, 69, 66],
-        [101, 66, 68],
-        [84, 68, 64],
-      ],
-      endurance: [
-        [100, 90, 87],
-        [91, 87, 89],
-        [94, 89, 86],
-        [114, 86, 88],
-        [113, 88, 100],
-        [103, 100, 93],
-        [101, 93, 98],
-        [84, 98, 87],
-      ],
-      intervals: [
-        [63, 80, 118],
-        [49, 57, 58],
-        [70, 111, 118],
-        [61, 62, 61],
-        [63, 113, 124],
-        [72, 56, 56],
-        [62, 116, 124],
-        [55, 56, 59],
-        [52, 116, 124],
-        [53, 61, 60],
-      ],
-      hills: [
-        [43, 60, 84],
-        [46, 84, 119],
-        [40, 119, 60],
-        [47, 60, 60],
-        [54, 59, 93],
-        [48, 93, 125],
-        [50, 125, 59],
-        [54, 59, 59],
-        [55, 63, 84],
-        [55, 84, 112],
-        [54, 112, 63],
-        [54, 63, 60],
-      ],
-      mountain: [
-        [99, 76, 84],
-        [94, 84, 98],
-        [81, 98, 107],
-        [86, 107, 117],
-        [70, 117, 106],
-        [63, 106, 93],
-        [51, 93, 76],
-        [56, 76, 60],
-      ],
-      tempo: [
-        [68, 88, 87],
-        [53, 93, 92],
-        [77, 98, 96],
-        [66, 107, 108],
-        [69, 108, 110],
-        [79, 103, 101],
-        [68, 102, 103],
-        [59, 95, 95],
-        [61, 95, 97],
-      ],
-    };
-    for (const mode of modes) {
-      const base = createWorkout(mode, 20, 100);
-      const workout = spiceWorkout(base, mode, 42);
-      expect(workout).toEqual(spiceWorkout(base, mode, 42, "spicy"));
-      expect(
-        workout.steps
-          .slice(1, -1)
-          .map(({ seconds, watts, endWatts }) => [seconds, watts, endWatts]),
-      ).toEqual(originals[mode]);
+  it("defaults to Spicy and gives Hot more one-minute efforts when space allows", () => {
+    for (const mode of ["city", "endurance", "tempo", "hills", "intervals"] as const) {
+      const base = createWorkout(mode, 30, 100);
+      expect(spiceWorkout(base, mode, 42)).toEqual(spiceWorkout(base, mode, 42, "spicy"));
+      const counts = levels.map(
+        (level) =>
+          spiceWorkout(base, mode, 42, level).steps.filter((s) => s.name.startsWith("Sprint"))
+            .length,
+      );
+      expect(counts).toEqual([0, 2, mode === "hills" ? 3 : 4]);
     }
   });
 
@@ -434,6 +403,28 @@ describe("Spice level controls", () => {
     controls.update(saved, "hills", "erg", false, false);
     expect(element(level ?? "spicy").checked).toBe(true);
   });
+
+  it.each([
+    ["city", 30, "spicy", "2 × 1 min sprints · 8 short pushes"],
+    ["city", 15, "spicy", "1 × 1 min sprint · 1 short push"],
+    ["city", 15, "mild", "1 short push · "],
+    ["city", 30, "mild", "6 short pushes · "],
+    ["hills", 30, "hot", "3 × 1 min sprints · recover after each"],
+    ["recovery", 30, "hot", "Easy steps throughout · no sprints"],
+  ] as const)(
+    "explains %s over %i minutes on %s before the ride",
+    (mode, minutes, level, expected) => {
+      const { controls, element } = mountSpiceControls();
+      controls.update(
+        spiceWorkout(createWorkout(mode, minutes, 100), mode, 2, level),
+        mode,
+        "erg",
+        false,
+        false,
+      );
+      expect(element("help").textContent).toContain(expected);
+    },
+  );
 
   it("locks all spice choices and only shuffles active mixes", () => {
     const { controls, element } = mountSpiceControls();

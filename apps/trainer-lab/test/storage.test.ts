@@ -252,7 +252,7 @@ describe("ride recovery checkpoints", () => {
     expect(loadCheckpoint()).toBeNull();
   });
 
-  it("keeps the exact Spice mix and ramps in recovery and backups", () => {
+  it("keeps the exact stepped Spice mix in recovery and backups", () => {
     const workout = spiceWorkout(createWorkout("hills", 20, 120), "hills", 42);
     const spiced = { ...checkpoint, workout, record: { ...record, name: workout.name } };
     expect(saveCheckpoint(spiced)).toBe(true);

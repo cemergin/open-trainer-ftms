@@ -40,7 +40,7 @@ export const WORKOUT_OPTIONS = [
     id: "mountain",
     name: "Mountain climb",
     focus: "Climbing endurance",
-    description: "An ERG power profile that builds to a summit, then eases.",
+    description: "Climb in one-minute steps, hold the summit, then ease down.",
     suggestedWatts: 90,
   },
   {
@@ -98,8 +98,8 @@ const PROFILES: Record<Exclude<WorkoutMode, "free" | "city">, readonly ProfileSt
     ["Roll home", 0.65, "easy"],
   ],
   mountain: [
-    ["Foothills", 0.8, "steady"],
-    ["Climbing", 0.95, "steady"],
+    ["Foothills", 0.9, "steady"],
+    ["Climbing", 1, "steady"],
     ["High slopes", 1.1, "hard"],
     ["The summit", 1.2, "hard"],
     ["Over the top", 1.05, "hard"],
@@ -144,52 +144,72 @@ export function createWorkout(mode: WorkoutMode, minutes: number, watts: number)
   // Reserve five minutes for the main set, even at the ten-minute minimum.
   const bookend = Math.min(300, intense ? Math.floor((seconds - 300) / 2) : seconds / 6);
   const middle = seconds - bookend * 2;
-  const warmup = step("Warm up", bookend, intense ? 0.5 : 0.6, "easy");
-  const cooldown = step("Cool down", bookend, intense ? 0.6 : 0.5, "easy");
-  if (intense) {
-    warmup.endWatts = trainerWatts(watts * 0.8);
-    cooldown.endWatts = trainerWatts(watts * 0.4);
-  }
+  // At the durations offered in setup, each unit is one minute. Shorter
+  // plans keep the same proportions and still leave five minutes to ride.
+  const unit = Math.floor(bookend / 5);
+  const warmup = intense
+    ? [
+        step("Warm up", bookend - 3 * unit, 0.5, "easy"),
+        step("Warm up", unit, 0.6, "easy"),
+        step("Warm up", unit, 0.7, "easy"),
+        step("Warm up", unit, 0.8, "easy"),
+      ]
+    : [step("Warm up", bookend, 0.6, "easy")];
+  const cooldown = intense
+    ? [
+        step("Cool down", 2 * unit, 0.6, "easy"),
+        step("Cool down", unit, 0.5, "easy"),
+        step("Cool down", bookend - 3 * unit, 0.4, "easy"),
+      ]
+    : [step("Cool down", bookend, 0.5, "easy")];
   const steps: WorkoutStep[] = [];
   if (mode === "city") {
     steps.push(...citySprints(middle, trainerWatts(watts * 1.25)));
   } else {
     const profile = PROFILES[mode];
-    let start = 0;
+    let remaining = middle;
     for (const [index, [name, factor, effort]] of profile.entries()) {
-      const end =
-        index === profile.length - 1 ? middle : Math.round((middle * (index + 1)) / profile.length);
-      steps.push(step(name, end - start, factor, effort));
-      start = end;
+      const duration =
+        index === profile.length - 1
+          ? remaining
+          : mode === "mountain" && index < 2
+            ? 60
+            : Math.round(remaining / (profile.length - index));
+      steps.push(step(name, duration, factor, effort));
+      remaining -= duration;
     }
   }
   const option = WORKOUT_OPTIONS.find((option) => option.id === mode);
   if (!option) throw new Error("Choose an available workout.");
   return {
     name: option.name,
-    steps: joinWorkoutSteps(warmup, steps, cooldown),
+    steps: [...warmup, ...steps, ...cooldown],
     seconds,
     referenceWatts: watts,
   };
 }
 
-/** Ease into a first push and land the last recovery on the cooldown target. */
-export function joinWorkoutSteps(
-  warmup: WorkoutStep,
-  middle: WorkoutStep[],
-  cooldown: WorkoutStep,
-): WorkoutStep[] {
-  const steps = [...middle];
-  const first = steps[0];
-  const last = steps.at(-1);
-  if (first?.effort === "hard" && warmup.endWatts !== undefined)
-    steps[0] = { ...first, watts: warmup.endWatts, endWatts: first.endWatts ?? first.watts };
-  if (last?.effort === "easy" && cooldown.endWatts !== undefined)
-    steps[steps.length - 1] = { ...last, endWatts: cooldown.watts };
-  return [{ ...warmup }, ...steps, { ...cooldown }];
+/** Pick separate efforts across the ride, leaving 60 s for each sprint and 60 s to recover. */
+export function sprintSlots(
+  count: number,
+  seconds: number,
+  level: SpiceLevel,
+  random: (low: number, high: number) => number,
+  capacity: number,
+): Set<number> {
+  const slots = new Set<number>();
+  if (level === "mild") return slots;
+  const desired = Math.max(1, Math.floor(seconds / (level === "hot" ? 300 : 600)));
+  const total = Math.min(count, desired, capacity);
+  for (let i = 0; i < total; i++) {
+    const start = Math.floor((i * count) / total);
+    const end = Math.floor(((i + 1) * count) / total);
+    slots.add(Math.floor(random(start, end)));
+  }
+  return slots;
 }
 
-/** Longer sessions add more streets instead of stretching each sprint. */
+/** Keep shorter straights between minute sprints, always followed by an easier bend. */
 export function citySprints(
   seconds: number,
   peak: number,
@@ -202,22 +222,32 @@ export function citySprints(
     hot: { spacing: 80, push: 1, spin: 0.45, maxSeconds: 24 },
   }[level];
   const count = Math.floor(seconds / spacing);
+  // Leave every pair at least 61 seconds so even a 30 s straight has a longer bend.
+  const long = random
+    ? sprintSlots(count, seconds, level, random, Math.floor((seconds - count * 61) / 60))
+    : new Set<number>();
+  const shared = seconds - long.size * 60;
   const steps: WorkoutStep[] = [];
   let start = 0;
   for (let i = 1; i <= count; i++) {
-    const end = i === count ? seconds : Math.round((seconds * i) / count);
-    const sprint = random ? Math.round(random(20, maxSeconds)) : 20 + ((i - 1) % 3) * 5;
+    const end = i === count ? shared : Math.round((shared * i) / count);
+    const minute = long.has(i - 1);
+    const sprint = minute
+      ? 60
+      : random
+        ? Math.round(random(20, maxSeconds))
+        : 20 + ((i - 1) % 3) * 5;
     const number = `${i} of ${count}`;
     steps.push(
       {
-        name: `Straight ${number}`,
+        name: minute ? `Sprint · Straight ${number}` : `Straight ${number}`,
         seconds: sprint,
         watts: Math.round(peak * (random ? random(push - 0.04, push) : 1 - (i % 3) * 0.04)),
         effort: "hard",
       },
       {
         name: `Bend ${number}`,
-        seconds: end - start - sprint,
+        seconds: end - start - (minute ? 0 : sprint),
         watts: Math.round(peak * (random ? random(spin - 0.03, spin + 0.03) : spin)),
         effort: "easy",
       },

@@ -54,8 +54,9 @@ export function extendWithSpin(plan: Workout, index: number, seconds: number): W
   const steps = [...plan.steps];
   const last = steps.at(-1);
   if (!last) throw new Error("The workout has no steps.");
-  const coolingLater = index < steps.length - 1 && /^cool[ -]?down$/i.test(last.name);
-  const insertion = steps.length - Number(coolingLater);
+  let insertion = steps.length;
+  while (insertion > 0 && /^cool[ -]?down$/i.test(steps[insertion - 1]?.name ?? "")) insertion--;
+  if (index >= insertion) insertion = steps.length;
   const previous = steps[insertion - 1];
   if (!previous) throw new Error("Missing interval before extra spin.");
   const watts = Math.min(previous.endWatts ?? previous.watts, plan.referenceWatts ?? 75);

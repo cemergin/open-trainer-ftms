@@ -9,6 +9,7 @@ import { FTMS_UUIDS } from "@open-trainer/ftms/raw";
 import { createTrainer } from "@open-trainer/ftms/transport";
 import type { Trainer, TrainerTelemetry } from "@open-trainer/ftms";
 import { Ride, type RideRecord } from "../src/ride";
+import { spiceWorkout } from "../src/workout-spice";
 import {
   createWorkout,
   currentStep,
@@ -1167,6 +1168,37 @@ it.each(["resistance", "terrain"] as const)(
 );
 
 describe("ERG transitions", () => {
+  it("writes a single target per fixed step through the first seven minutes of Mountain climb", async () => {
+    const { ride, trainer, tick } = await setup();
+    const power = vi.spyOn(trainer, "setTargetPower");
+    await ride.start(createWorkout("mountain", 20, 100));
+    for (let seconds = 1; seconds < 420; seconds++) await tick(1, { instantaneousCadenceRpm: 84 });
+    expect(ride.elapsed).toBe(419);
+    expect(ride.target).toBe(100);
+    expect(power.mock.calls.flat()).toEqual([50, 60, 70, 80, 90, 100]);
+  });
+
+  it("holds a one-minute Spice sprint and sends recovery at the exact boundary", async () => {
+    const { ride, trainer, tick } = await setup();
+    const plan = spiceWorkout(createWorkout("intervals", 20, 100), "intervals", 42, "hot");
+    const index = plan.steps.findIndex((s) => s.name.startsWith("Sprint"));
+    const sprint = plan.steps[index];
+    const recovery = plan.steps[index + 1];
+    if (!sprint || !recovery) throw new Error("Missing sprint");
+    const power = vi.spyOn(trainer, "setTargetPower");
+    await ride.start(plan);
+    const start = plan.steps.slice(0, index).reduce((sum, s) => sum + s.seconds, 0);
+    const active = { instantaneousCadenceRpm: 84 };
+    for (let second = 0; second < start; second++) await tick(1, active);
+    expect(ride.plannedTarget).toBe(sprint.watts);
+    for (let second = 0; second < 5; second++) await tick(1, active);
+    expect(ride.target).toBe(sprint.watts);
+    power.mockClear();
+    for (let second = 5; second < 60; second++) await tick(1, active);
+    expect(power.mock.calls.flat()).toEqual([recovery.watts]);
+    expect(ride.plannedTarget).toBe(recovery.watts);
+  });
+
   it("ramps a skipped warm-up from confirmed power and never spends paused time", async () => {
     const { ride, trainer, tick } = await setup();
     const power = vi.spyOn(trainer, "setTargetPower");

@@ -1,10 +1,29 @@
 import type { Ride } from "../ride";
-import { currentStep } from "../workout";
+import { currentStep, type WorkoutStep } from "../workout";
+import { workoutTarget } from "../workout-intensity";
+
+function describeStep(ride: Ride, step: WorkoutStep, planned?: number): string {
+  const watts =
+    ride.controlMode === "erg"
+      ? (planned ??
+        workoutTarget(
+          step.watts,
+          ride.intensity,
+          ride.adjustment,
+          ride.trainer.capabilities.current?.powerRange,
+        ))
+      : undefined;
+  const power = watts === undefined ? "" : ` ${watts} watts.`;
+  const cadence = step.cadenceRpm ? ` Aim for ${step.cadenceRpm} RPM.` : "";
+  return `${step.name}.${power}${cadence}`;
+}
+
 export class RideCoach {
   #audio: AudioContext | undefined;
   #sound = false;
   #speech = false;
   #last = "";
+  #preview = "";
   #ride = "";
   #step = -1;
   #intensity = 100;
@@ -29,7 +48,10 @@ export class RideCoach {
       }
       this.#sound = sound;
       this.#speech = speech;
-      if (startSpeech) this.#step = -1;
+      if (startSpeech) {
+        this.#step = -1;
+        this.#preview = this.#last = "";
+      }
       this.#tone(660);
     } catch (error) {
       this.#sound = this.#speech = false;
@@ -56,40 +78,68 @@ export class RideCoach {
       this.stop();
       return;
     }
-    if (ride.busy) return;
-    const stage = currentStep(ride.workout, ride.workoutElapsed);
     if (this.#ride !== ride.startedAt) {
       this.#finished = false;
       this.#ride = ride.startedAt;
       this.#step = -1;
-      this.#last = "";
+      this.#preview = this.#last = "";
     }
-    // Planned power includes intensity and trainer limits. The acknowledged
-    // setpoint can lag it while ERG eases in or holds for missing cadence.
-    const changedStep = stage.index !== this.#step;
-    const changedIntensity = ride.controlMode === "erg" && ride.intensity !== this.#intensity;
+    const stage = currentStep(ride.workout, ride.workoutElapsed);
+    const timed = ride.workout.seconds !== null;
+    const remaining = timed ? Math.ceil(stage.remaining) : Infinity;
+    const changed = stage.index !== this.#step;
+    // A trainer write can delay a transition, but the countdown follows
+    // the same workout clock as the display, even during an ERG adjustment.
+    if (changed && ride.busy) return;
+    if (changed) this.#enter(ride, stage.index, stage.step);
+    else if (!ride.busy && this.#intensity !== ride.intensity) {
+      this.#intensity = ride.intensity;
+      if (ride.controlMode === "erg" && this.#speech && remaining > 8)
+        this.#speak(`New target. ${ride.plannedTarget} watts.`);
+    }
+    if (timed) this.#countdown(ride, stage.index, remaining, ride.workout.steps[stage.index + 1]);
+  }
+
+  #enter(ride: Ride, index: number, step: WorkoutStep): void {
+    this.#step = index;
     this.#intensity = ride.intensity;
-    if (changedStep || changedIntensity) {
-      this.#step = stage.index;
-      if (changedStep) this.#tone(880);
-      if (this.#speech && typeof speechSynthesis !== "undefined") {
-        speechSynthesis.cancel();
-        const target = ride.controlMode === "erg" ? ` ${ride.plannedTarget} watts.` : "";
-        const cadence =
-          changedStep && stage.step.cadenceRpm ? ` Aim for ${stage.step.cadenceRpm} RPM.` : "";
-        speechSynthesis.speak(
-          new SpeechSynthesisUtterance(
-            `${changedStep ? stage.step.name : "New target"}.${target}${cadence}`,
-          ),
-        );
-      }
+    this.#tone(880);
+    if (this.#speech) {
+      const description = describeStep(ride, step, ride.plannedTarget);
+      if (this.#preview === `${index}:${description}`) this.stop();
+      else this.#speak(description);
     }
-    const remaining = Math.ceil(stage.remaining);
-    const key = `${stage.index}:${remaining}`;
-    if (remaining > 0 && remaining <= 3 && key !== this.#last) {
+    this.#preview = this.#last = "";
+  }
+
+  #countdown(ride: Ride, index: number, remaining: number, next?: WorkoutStep): void {
+    if (remaining > 8) {
+      // Extending a step rearms it and cancels any outdated speech.
+      if (this.#speech && (this.#preview || this.#last)) this.stop();
+      this.#preview = this.#last = "";
+      return;
+    }
+    if (remaining > 3) {
+      if (!this.#speech) return;
+      const description = next ? describeStep(ride, next) : "Finish line.";
+      const preview = `${index + 1}:${description}`;
+      if (preview !== this.#preview && remaining >= 6) {
+        this.#preview = preview;
+        this.#speak(`Up next. ${description}`);
+      }
+      return;
+    }
+    const key = `${index}:${remaining}`;
+    if (remaining > 0 && key !== this.#last) {
       this.#last = key;
       this.#tone(440);
+      if (this.#speech) this.#speak(String(remaining));
     }
+  }
+
+  #speak(message: string): void {
+    speechSynthesis.cancel();
+    speechSynthesis.speak(new SpeechSynthesisUtterance(message));
   }
   stop(): void {
     const browser: Partial<Pick<Window, "speechSynthesis">> = globalThis;

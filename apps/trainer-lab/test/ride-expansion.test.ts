@@ -6,7 +6,7 @@ import { rideCsv } from "../src/services/storage";
 import type { SensorSourceSnapshot } from "../src/services/sensors";
 import { resistanceTarget, supportsMode, terrainTarget } from "../src/ride-control";
 import { compatibleGhosts, findRoute, ghostDistance, routeGrade } from "../src/routes";
-import { currentStep, type Workout } from "../src/workout";
+import { createWorkout, currentStep, type Workout } from "../src/workout";
 
 const workout: Workout = {
   name: "Ramp intervals",
@@ -235,6 +235,21 @@ describe("interval clocks and recovery", () => {
       { name: "Extra spin", watts: 75, effort: "steady", seconds: 300 },
     ]);
   });
+  it("keeps the entire stepped cooldown together when extending a preset", async () => {
+    const { ride } = await setup();
+    const workout = createWorkout("city", 20, 100);
+    await ride.start(workout);
+    ride.extendRide();
+    expect(ride.workout?.steps.at(-4)?.name).toBe("Extra spin");
+    expect(ride.workout?.steps.slice(-3)).toEqual(workout.steps.slice(-3));
+    await ride.pause();
+    for (let i = 0; i < workout.steps.length - 2; i++) await ride.skipInterval();
+    expect(ride.target).toBe(60);
+    ride.extendRide();
+    expect(ride.workout?.steps.at(-1)).toMatchObject({ name: "Extra spin", watts: 40 });
+    expect(ride.workout?.steps.slice(-4, -1)).toEqual(workout.steps.slice(-3));
+  });
+
   it("adds five-minute spins before cooldown without stretching a hard interval", async () => {
     const { ride, tick, recover } = await setup();
     const plan: Workout = {

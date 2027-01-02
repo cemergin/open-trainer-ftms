@@ -125,3 +125,51 @@ test("105 W stays steady through split messages and single zeros, then expires o
   await expect(page.locator("#ride-state")).toHaveText("PAUSED");
   await expect(page.locator("#message")).toContainText("No fresh trainer data");
 });
+
+test("Speak intervals previews the next effort before the countdown and target switch", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    globalThis.spoken = [];
+    Object.defineProperty(globalThis, "speechSynthesis", {
+      value: {
+        speak: (utterance) => globalThis.spoken.push(utterance.text),
+        cancel: () => {},
+      },
+    });
+  });
+  await page.clock.install({ time: new Date("2026-01-01T00:00:00Z") });
+  await page.clock.pauseAt(new Date("2026-01-01T00:00:30Z"));
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("./");
+  await page.locator("#dashboard-view").click();
+  await page.locator("#duration").selectOption("15");
+  await page.locator("#workout-options").getByText("Five efforts", { exact: true }).click();
+  await page.locator("#base-power").fill("100");
+  await page.locator("#connect-simulator").click();
+  await page.locator("#start").click();
+  await expect(page.locator("#ride-state")).toContainText("RIDING");
+  await page.locator("#spoken-cues").check();
+  for (let i = 0; i < 3; i++) {
+    await page.locator("#skip-interval").click();
+    await page.locator("#skip-interval").click();
+    await expect(page.locator("#step-count")).toContainText("INTERVAL " + (i + 2) + " /");
+  }
+  await expect(page.locator("#up-next-name")).toHaveText("Effort 1 of 5");
+  const spoken = () => page.evaluate(() => globalThis.spoken);
+  for (let i = 0; i < 13; i++) await page.clock.fastForward(4000);
+  await page.clock.runFor(250);
+  await expect(page.locator("#up-next-countdown")).toHaveText("In 00:08");
+  expect((await spoken()).at(-1)).toBe("Up next. Effort 1 of 5. 125 watts.");
+  await page.clock.fastForward(4000);
+  for (const count of ["3", "2", "1"]) {
+    await page.clock.runFor(1000);
+    await expect(page.locator("#step-name")).toHaveText("Warm up");
+    await expect(page.locator("#up-next-countdown")).toHaveText("In 00:0" + count);
+    expect((await spoken()).at(-1)).toBe(count);
+  }
+  await page.clock.runFor(1200);
+  await expect(page.locator("#step-name")).toHaveText("Effort 1 of 5");
+  expect((await spoken()).slice(-4)).toEqual(["Up next. Effort 1 of 5. 125 watts.", "3", "2", "1"]);
+  await page.locator("#stop").click();
+});

@@ -16,6 +16,24 @@ interface SpiceControls {
   ): void;
 }
 
+function spicePreview(workout: Workout, mode: WorkoutMode): string {
+  const pushes = workout.steps.filter((step) => step.effort === "hard");
+  const minutes = pushes.filter(
+    (step) => step.seconds === 60 && step.name.startsWith("Sprint · "),
+  ).length;
+  if (minutes > 0) {
+    const short = pushes.length - minutes;
+    const detail =
+      mode === "city" ? `${short} short ${short === 1 ? "push" : "pushes"}` : "recover after each";
+    return `${minutes} × 1 min ${minutes === 1 ? "sprint" : "sprints"} · ${detail}`;
+  }
+  if (mode === "city")
+    return `${pushes.length} short ${pushes.length === 1 ? "push" : "pushes"} · ${formatTime(pushes.reduce((sum, s) => sum + s.seconds, 0))} total effort`;
+  if (mode === "recovery") return "Easy steps throughout · no sprints";
+  if (workout.spice) return "Gentle changes · fixed watts per step";
+  return "Fixed targets · choose Spicy or Hot for 1 min sprints";
+}
+
 export function mountWorkoutSpice(
   currentMode: () => WorkoutMode,
   refresh: () => void,
@@ -69,14 +87,9 @@ export function mountWorkoutSpice(
       byId("spice-index").textContent = workout.spice
         ? `${SPICE_LEVEL_LABELS[workout.spice.level ?? "spicy"]} mix ${workout.spice.variation}`
         : "";
-      const pushes = workout.steps.filter((step) => step.effort === "hard");
-      byId("spice-help").textContent = !available
-        ? "Choose a timed ERG preset to use Spice."
-        : mode === "city"
-          ? `${pushes.length} ${pushes.length === 1 ? "sprint" : "sprints"} · ${formatTime(pushes.reduce((sum, s) => sum + s.seconds, 0))} total effort · easy bends between`
-          : workout.spice
-            ? `${workout.steps.length} intervals · ${effectiveLevel === "mild" ? "Smooth changes" : effectiveLevel === "hot" ? "Sharp peaks and valleys" : "Rolling efforts"}`
-            : "Change the hills and recoveries, keep the duration.";
+      byId("spice-help").textContent = available
+        ? spicePreview(workout, mode)
+        : "Choose a timed ERG preset to use Spice.";
     },
   };
 }

@@ -11,7 +11,7 @@ const oscillator = (): Record<string, unknown> => ({
 });
 const createOscillator = vi.fn(oscillator);
 const resume = vi.fn(async () => undefined);
-const speak = vi.fn();
+const speak = vi.fn<(message: { text: string }) => void>();
 const cancel = vi.fn();
 let state = "running";
 function ride(overrides: Record<string, unknown> = {}): Ride {
@@ -24,6 +24,8 @@ function ride(overrides: Record<string, unknown> = {}): Ride {
     target: 86,
     intensity: 100,
     plannedTarget: 131,
+    adjustment: 0,
+    trainer: { capabilities: { current: {} } },
     workout: {
       name: "Workout",
       seconds: 20,
@@ -114,12 +116,101 @@ describe("optional interval coaching", () => {
     const coach = new RideCoach();
     await coach.enable(false, true);
     coach.update(ride());
-    coach.update(ride({ workoutElapsed: 7 }));
+    for (const workoutElapsed of [2, 2.2, 6, 7, 7.2, 8, 9, 9.5])
+      coach.update(ride({ workoutElapsed }));
+    expect(speak.mock.calls.map((call) => call[0].text)).toEqual([
+      "Warm up. 131 watts. Aim for 80 RPM.",
+      "Up next. Effort. 200 watts.",
+      "3",
+      "2",
+      "1",
+    ]);
     coach.update(ride({ workoutElapsed: 10, target: 185, plannedTarget: 200 }));
-    expect(speak).toHaveBeenCalledTimes(2);
-    expect(speak.mock.calls[1]?.[0].text).toBe("Effort. 200 watts.");
+    expect(speak).toHaveBeenCalledTimes(5);
     expect(resume).not.toHaveBeenCalled();
     expect(createOscillator).not.toHaveBeenCalled();
+  });
+  it("speaks the numbered effort and adjusted target early, even during pending writes", async () => {
+    const coach = new RideCoach();
+    await coach.enable(false, true);
+    const workout = {
+      seconds: 120,
+      steps: [
+        { name: "Recovery 4 of 5", watts: 60, seconds: 60 },
+        { name: "Effort 5 of 5", watts: 125, seconds: 60, cadenceRpm: 90 },
+      ],
+    };
+    const tick = (workoutElapsed: number, busy = false): void =>
+      coach.update(
+        ride({
+          workout,
+          workoutElapsed,
+          intensity: 110,
+          adjustment: 5,
+          busy,
+          plannedTarget: workoutElapsed < 60 ? 72 : 143,
+        }),
+      );
+    tick(0);
+    tick(52, true);
+    tick(54);
+    tick(57, true);
+    tick(58);
+    tick(59);
+    tick(60);
+    expect(speak.mock.calls.map((call) => call[0].text)).toEqual([
+      "Recovery 4 of 5. 72 watts.",
+      "Up next. Effort 5 of 5. 143 watts. Aim for 90 RPM.",
+      "3",
+      "2",
+      "1",
+    ]);
+  });
+  it("rearms an extended interval and corrects a late change at the boundary", async () => {
+    const coach = new RideCoach();
+    await coach.enable(false, true);
+    coach.update(ride());
+    coach.update(ride({ workoutElapsed: 2 }));
+    coach.update(ride({ workoutElapsed: 7 }));
+    const workout = {
+      seconds: 80,
+      steps: [
+        { name: "Warm up", watts: 100, seconds: 70 },
+        { name: "Effort", watts: 200, seconds: 10 },
+      ],
+    };
+    coach.update(ride({ workout, workoutElapsed: 7 }));
+    coach.update(ride({ workout, workoutElapsed: 62 }));
+    coach.update(ride({ workout, workoutElapsed: 67, intensity: 90 }));
+    coach.update(ride({ workout, workoutElapsed: 70, intensity: 90, plannedTarget: 180 }));
+    expect(speak.mock.calls.slice(1).map((call) => call[0].text)).toEqual([
+      "Up next. Effort. 200 watts.",
+      "3",
+      "Up next. Effort. 200 watts.",
+      "3",
+      "Effort. 180 watts.",
+    ]);
+  });
+  it("omits watts in terrain previews and never counts down open rides", async () => {
+    const coach = new RideCoach();
+    await coach.enable(false, true);
+    for (const workoutElapsed of [0, 2, 10, 12])
+      coach.update(ride({ workoutElapsed, controlMode: "terrain" }));
+    expect(speak.mock.calls.map((call) => call[0].text)).toEqual([
+      "Warm up. Aim for 80 RPM.",
+      "Up next. Effort.",
+      "Up next. Finish line.",
+    ]);
+    speak.mockClear();
+    for (const workoutElapsed of [0, 2, 7, 8, 9])
+      coach.update(
+        ride({
+          workoutElapsed,
+          startedAt: "free",
+          workout: { seconds: null, steps: [{ name: "Free ride", seconds: 10, watts: 100 }] },
+        }),
+      );
+    expect(speak).toHaveBeenCalledOnce();
   });
   it("plays audio cues without requiring speech support", async () => {
     vi.stubGlobal("speechSynthesis", undefined);
@@ -138,7 +229,7 @@ describe("optional interval coaching", () => {
     createOscillator.mockClear();
     coach.update(ride({ workoutElapsed: 7 }));
     coach.update(ride({ workoutElapsed: 10 }));
-    expect(speak).toHaveBeenCalledTimes(2);
+    expect(speak).toHaveBeenCalledTimes(3);
     expect(createOscillator).not.toHaveBeenCalled();
   });
   it("announces the current interval when speech is enabled after audio cues", async () => {

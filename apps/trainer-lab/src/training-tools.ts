@@ -75,17 +75,23 @@ export function mountTrainingTools(callbacks: {
     });
   });
   const skip = byId("skip-interval", HTMLButtonElement);
-  let warmupConfirmation: { ride: Ride; until: number } | undefined;
+  let warmupConfirmation: { ride: Ride; index: number; until: number } | undefined;
   skip.addEventListener("click", () => {
     if (!currentRide?.workout) return;
     const stage = currentStep(currentRide.workout, currentRide.workoutElapsed);
     const warmup = /^warm[ -]?up$/i.test(stage.step.name);
     if (
       warmup &&
-      (warmupConfirmation?.ride !== currentRide || performance.now() >= warmupConfirmation.until)
+      (warmupConfirmation?.ride !== currentRide ||
+        warmupConfirmation.index !== stage.index ||
+        performance.now() >= warmupConfirmation.until)
     ) {
-      warmupConfirmation = { ride: currentRide, until: performance.now() + 5000 };
-      skip.textContent = "Confirm skip warm-up →";
+      warmupConfirmation = {
+        ride: currentRide,
+        index: stage.index,
+        until: performance.now() + 5000,
+      };
+      skip.textContent = "Confirm skip warm-up step →";
       return;
     }
     const expiredStep = warmupConfirmation && !warmup;
@@ -254,6 +260,8 @@ export function mountTrainingTools(callbacks: {
       if (
         warmupConfirmation &&
         (warmupConfirmation.ride !== ride ||
+          !ride.workout ||
+          warmupConfirmation.index !== currentStep(ride.workout, ride.workoutElapsed).index ||
           performance.now() >= warmupConfirmation.until ||
           !ride.active)
       ) {

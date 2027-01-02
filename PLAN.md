@@ -14,17 +14,25 @@ This release focuses on the path from choosing a ride to saving it. The changes 
 | P1       | Add a peripheral power cue and visual countdown.                                                         | Blue below, green in range, red above. Neutral when settling, paused, without power or outside ERG. Show 3, 2, 1 with the optional countdown tones. |
 | P1       | Label each workout's purpose. Show estimated kcal in Menu and the recap.                                 | Use measured work only. Flag partial coverage and demo data. No required profile.                                                                   |
 
+### Workout feedback and Lab scenarios
+
+- **Power and signal** — Keep the gauge marker visible at both extremes. Smooth isolated dips and accept separate cadence and power packets. Test steady 105 W, missing cadence, stale signals and a real stop separately.
+- **Stepped presets** — Check one-minute 80, 90 and 100 W plateaus on a 100 W Mountain climb. Spicy and Hot can replace efforts with minute sprints and lower-power recoveries. Preserve the selected duration, preset ceiling, saved workouts and studio ramps.
+- **Coaching** — With Speak intervals selected, preview the upcoming effort and planned target eight seconds early. Count down 3, 2, 1 on the workout clock and change the target only at the boundary.
+- **Trainer Lab** — Change simulated power and cadence, coast, mute bike data for six seconds or play a 25-second workout. Verify chart, raw trace, replay, reset and Stop. Keep these controls out of physical connections and offline replay.
+
 ### 2. Validation
 
 - **Desktop** — The test suite covers workout discovery, weekly planning and JSON validation, pause, extension, recovery, exports and control failures. Four pages share the same UI foundation. The public address is [opentrainer.me](https://opentrainer.me/) with HTTPS enforced.
 - **Rendering** — Short desktop Chromium traces compared fresh simulator sessions with restored checkpoints containing 3,600 synthetic samples. Median frame spacing was about 33 ms in both cities. The 95th percentile was about 33 ms in Tokyo and 50 ms in Nevşehir for both history sizes. Each run included a checkpoint write. These short traces do not establish sustained performance on a physical trainer.
+- **Long session pending** — Check frame pacing during saves, city changes and signal loss on a longer ride. Review gate feedback, sound levels and cue timing at riding distance.
 - **Physical ride pending** — Compare spoken, planned, acknowledged and measured power through an interval, pause, resume and intensity edits. Verify cadence holds, disconnects, stop and heart monitor pairing on the KICKR CORE.
 - **Rider feedback pending** — Compare five-point intensity adjustments with smaller steps. Test the optional lap and finish sounds in a real session.
 
 ### 3. Discovery and planning
 
-1. **Choose a ride** shows goal filters, saved workouts, duration and effort previews inline. **Search** also matches names and shapes. Later, test recent rides and an optional guided first ride.
-2. **Training week** is a Monday–Sunday template with editable rides, rest days, goal-based suggestions and a separate JSON export. Import creates a draft. Preview loads a preset without starting the trainer. Add completion and perceived effort review before suggesting progressions or longer plans.
+1. **Choose a ride** shows goal filters, saved workouts, duration and effort previews inline. **Search** also matches names and shapes. Next, test a one-click start for an already connected trainer, today’s workout and recent rides. Keep optional first-ride guidance separate.
+2. **Training week** is a Monday–Sunday template with editable rides, rest days, goal-based suggestions and a separate JSON export. Import creates a draft. Preview loads a preset without starting the trainer. Add completion and perceived effort review before suggesting four-week or seasonal progressions.
 3. **Personalization.** Evaluate baseline calibration from warm-ups and sustainable effort. Show proposed changes for rider approval, keep manual overrides and avoid automatic escalation on missing data. Keep profiles optional.
 4. **New worlds and sound.** Prototype a festival route with distinct stages and original music, then a French cycling tour with climbs, villages and a Paris finish. Separate music, ambience, coaching and effect levels. Keep scenery independent of resistance.
 5. **Devices.** Explore opt-in Oura sync and redundant workout detection, then physical intensity controls and compatible fans.
