@@ -31,15 +31,27 @@ function mockBike() {
   };
   device.gatt = {
     connected: true,
-    connect: async () => device.gatt,
+    connect: async () => {
+      device.gatt.connected = true;
+      return device.gatt;
+    },
     getPrimaryService: async () => service,
     disconnect: () => {
       device.gatt.connected = false;
     },
   };
   Object.defineProperty(globalThis.navigator, "bluetooth", {
-    value: { requestDevice: async () => device },
+    value: {
+      requestDevice: async () => {
+        globalThis.chooserCount = (globalThis.chooserCount ?? 0) + 1;
+        return device;
+      },
+    },
   });
+  globalThis.dropBike = () => {
+    device.gatt.disconnect();
+    device.dispatchEvent(new Event("gattserverdisconnected"));
+  };
   globalThis.emitBike = (...bytes) => notify(bike, data(...bytes));
 }
 
@@ -282,4 +294,34 @@ test("a trainer ride loads with no ERG writes and pins only after finishing, eve
   await page.getByLabel("wed workout").selectOption("base");
   await click("week-save");
   await expect(progress).toHaveText("0 of 4 rides complete");
+});
+
+test("trainer signal reports gaps and a disconnect recovers paused without reopening the chooser or writing ERG", async ({
+  page,
+}) => {
+  await startFreeRide(page);
+  const send = async () => page.evaluate(() => globalThis.emitBike(0x45, 0, 164, 0, 105, 0));
+  await send();
+  await page.clock.runFor(3000);
+  await expect(page.locator("#signal-open")).toContainText("delayed");
+  await send();
+  await page.clock.runFor(500);
+  await page.locator("#signal-open").click();
+  await expect(page.locator("#link-delays")).toHaveText("1");
+  await expect(page.locator("#link-power")).toContainText("0.5 s");
+  await page.getByRole("button", { name: "Close signal" }).click();
+  const targets = await page.evaluate(() => globalThis.targets);
+  const time = await page.locator("#elapsed").innerText();
+  await page.evaluate(() => globalThis.dropBike());
+  await page.clock.runFor(500);
+  await expect(page.locator("#restore-ride")).toHaveText("Reconnect & recover →");
+  await page.locator("#restore-ride").click();
+  await expect(page.locator("#ride-state")).toHaveText("PAUSED");
+  await expect(page.locator("#elapsed")).toHaveText(time);
+  expect(await page.evaluate(() => globalThis.chooserCount)).toBe(1);
+  expect(await page.evaluate(() => globalThis.targets)).toEqual(targets);
+  await send();
+  await page.locator("#start").click();
+  await expect(page.locator("#ride-state")).toContainText("RIDING");
+  expect(await page.evaluate(() => globalThis.targets.at(-1))).toBeLessThanOrEqual(50);
 });

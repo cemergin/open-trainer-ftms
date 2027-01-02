@@ -14,6 +14,7 @@ import {
 import type { Ride } from "../ride";
 import { currentStep, formatTime } from "../workout";
 import { createScene, type Frame } from "./circuit-art";
+import { mountPacer } from "./pacer";
 import { addCourses, cityForLap, createMap, namedCourse } from "./circuit-map";
 import { byId } from "./dom";
 
@@ -76,6 +77,7 @@ export function mountArcade(
   const draw = createScene(byId("street", HTMLCanvasElement));
   let finishPhoto: ReturnType<typeof createScene> | undefined;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  const pacer = mountPacer();
   const event = byId("race-event");
   const city = byId("city", HTMLSelectElement);
   const drawMap = createMap(byId("map", HTMLCanvasElement));
@@ -96,6 +98,8 @@ export function mountArcade(
   const distanceClock = new FrameClock();
   const timeClock = new FrameClock();
   const packClock = new FrameClock();
+  const ghostClock = new FrameClock();
+  let ghostMeters: number | null = null;
   let animation = 0;
   let painted = false;
   let hardSection = false;
@@ -151,6 +155,13 @@ export function mountArcade(
     display.rivalSeconds = running
       ? packClock.sample(race.rivalSeconds, interval, dt)
       : packClock.settle(race.rivalSeconds);
+    // Keep the ghost on the same interpolated clock as the rider and pack.
+    display.ghostMeters =
+      ghostMeters === null
+        ? null
+        : running
+          ? ghostClock.sample(ghostMeters, interval, dt)
+          : ghostClock.settle(ghostMeters);
     lastSample = elapsed;
     display.still = reduced.matches;
     // Ease lean between sensor samples without changing distance or score.
@@ -202,7 +213,10 @@ export function mountArcade(
     }
     if (ride?.status !== "riding" || elapsed >= until || event.textContent === "PAUSED")
       event.textContent = paused ? "PAUSED" : "";
-    if (view && ride?.active) drawMap(race.rivalSeconds, race.meters);
+    const replay = pacer(ride, race);
+    if (ghostMeters === null && replay !== null) ghostClock.settle(replay);
+    ghostMeters = replay;
+    if (view && ride?.active) drawMap(race.rivalSeconds, race.meters, ghostMeters);
     standings(ride, race);
     bonuses(ride, race);
     result(ride, race, elapsed);
@@ -253,6 +267,7 @@ export function mountArcade(
       distanceClock.settle(0);
       timeClock.settle(0);
       packClock.settle(0);
+      ghostMeters = null;
       lastSample = 0;
     }
     const statusChanged = lastStatus !== ride?.status;

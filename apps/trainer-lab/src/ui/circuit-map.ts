@@ -87,7 +87,9 @@ function coordinate(meters: number): [number, number] {
   return [a.x + f * (b.x - a.x), a.y + f * (b.y - a.y)];
 }
 
-export function createMap(canvas: HTMLCanvasElement): (elapsed: number, meters: number) => void {
+export function createMap(
+  canvas: HTMLCanvasElement,
+): (elapsed: number, meters: number, ghost?: number | null) => void {
   const context = canvas.getContext("2d");
   if (!context) return () => undefined;
   const ctx = context;
@@ -104,7 +106,7 @@ export function createMap(canvas: HTMLCanvasElement): (elapsed: number, meters: 
     ctx.strokeStyle = "#10112b";
     ctx.stroke();
   }
-  return (elapsed, meters) => {
+  return (elapsed, meters, ghost) => {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.strokeStyle = "#7878ad";
     ctx.lineWidth = 8;
@@ -119,6 +121,13 @@ export function createMap(canvas: HTMLCanvasElement): (elapsed: number, meters: 
     ctx.fillStyle = "white";
     ctx.fillRect(16, 80, 22, 4);
     rivals.forEach((_, i) => dot(rivalGap(i, elapsed, 0), 5, "#ff83ba"));
+    if (typeof ghost === "number") {
+      ctx.beginPath();
+      ctx.arc(...coordinate(ghost), 13, 0, Math.PI * 2);
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = "#99e5fa";
+      ctx.stroke();
+    }
     dot(meters, 9, "#c2fc72");
   };
 }

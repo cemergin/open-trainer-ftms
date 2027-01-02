@@ -150,6 +150,8 @@
               Connect trainer <span aria-hidden="true">↗</span></button
             ><button id="pair-pulse" class="button subtle" hidden>
               Pair &amp; use heart monitor</button
+            ><button id="signal-open" class="text-button" aria-haspopup="dialog" hidden>
+              Signal</button
             ><button id="disconnect" class="button subtle" hidden>Disconnect</button>
           </div>
         </section>
@@ -168,6 +170,7 @@
           <section class="panel ride-panel" aria-label="Ride dashboard">
             <div class="panel-top">
               <p class="eyebrow" id="ride-label">READY WHEN YOU ARE</p>
+              <select id="quick-layout" aria-label="Dashboard layout"></select>
               <span id="ride-state" class="state-pill">STANDBY</span>
             </div>
             <div class="ride-heading">
@@ -235,10 +238,10 @@
                   id="map"
                   width="240"
                   height="134"
-                  aria-label="Circuit map, you are the lime dot"
+                  aria-label="Circuit map, you are the lime dot. A blue ring marks your personal best when available."
                 ></canvas
                 ><strong id="city-name"></strong><span id="focus-lap"></span
-                ><span id="focus-race"></span>
+                ><span id="focus-race"></span><span id="pb-gap" hidden></span>
               </div>
               <div id="race-event" role="status"></div>
               <div class="lap-track"><div id="lap-progress"></div></div>
@@ -249,6 +252,14 @@
                 <strong id="rider-bib"></strong><span id="circuit-tip"></span>
                 <button id="focus-view" hidden>Immersive</button
                 ><button id="wide-track" type="button" aria-pressed="false">Wide view</button>
+                <button
+                  id="pb-toggle"
+                  type="button"
+                  aria-pressed="true"
+                  title="Race your best matching workout on this device"
+                >
+                  PB ghost on
+                </button>
                 <button id="edit-kit" type="button" aria-haspopup="dialog">Edit rider</button>
               </div>
             </div>
@@ -695,7 +706,7 @@
                 <path
                   d="M4 6h6m4 0h6M4 12h10m4 0h2M4 18h2m4 0h10M14 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0M18 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0M10 18a2 2 0 1 1-4 0 2 2 0 1 1 4 0"
                 /></svg
-              ><span>Rider settings</span><small>FTP & heart rate</small>
+              ><span>Rider settings</span><small>FTP, heart rate &amp; dashboard</small>
             </summary>
             <div class="tool-content settings-grid">
               <div>
@@ -743,6 +754,15 @@
                   Optional visual cue at or above your chosen value. Requires fresh heart rate data.
                   This tab only. This cannot detect health problems or stop your trainer.
                 </p>
+              </div>
+              <div class="layout-settings">
+                <label
+                  >Dashboard layout
+                  <select id="display-layout"></select
+                ></label>
+                <label><input type="checkbox" id="display-chart" />Live chart</label>
+                <label><input type="checkbox" id="display-profile" />Workout profile</label>
+                <span id="layout-note" role="status"></span>
               </div>
             </div>
           </details>
@@ -817,6 +837,7 @@
             <div id="ride-recap"></div>
             <p id="score-coverage"></p>
             <p id="race-result"></p>
+            <p id="race-medals"></p>
           </div>
           <div id="finish-photo" hidden aria-hidden="true">
             <canvas id="finish-city"></canvas>
@@ -858,6 +879,9 @@
             <p class="history-note">
               Up to 100 rides stay in this browser. Export a backup before clearing browser data.
             </p>
+            <button class="button subtle" id="progress-history" aria-haspopup="dialog">
+              Progress &amp; records
+            </button>
             <button id="export-data" class="button subtle">Export ride backup ↓</button>
           </div>
           <details class="help">
@@ -964,6 +988,12 @@
             <span id="week-total"></span> <span id="week-today"></span>
           </div>
           <nav class="week-nav" aria-label="Change week">
+            <button class="text-button" id="progress-week" aria-haspopup="dialog">
+              Progress &amp; records
+            </button>
+            <button class="button subtle" id="open-program" aria-haspopup="dialog">
+              4-week program
+            </button>
             <button id="week-prev" class="icon-button" aria-label="Previous week">←</button>
             <button id="week-current" class="button subtle">This week</button>
             <button id="week-next" class="icon-button" aria-label="Next week">→</button>
@@ -976,6 +1006,10 @@
               <strong id="week-progress"></strong>
               <p id="week-cue"></p>
             </div>
+          </div>
+          <div class="week-bar suggestion" id="adapt-week" hidden>
+            <p id="adapt-copy"></p>
+            <button class="button subtle" id="adapt-apply">Edit next week</button>
           </div>
           <div id="week-editor">
             <div class="week-choices">
@@ -1021,6 +1055,73 @@
         ><a href="./guide.html#share" target="_blank" rel="noopener">Share Open Trainer ↗</a>
       </footer>
     </div>
+    <dialog id="signal-dialog" class="training-dialog" aria-labelledby="signal-heading">
+      <form method="dialog" class="dialog-heading">
+        <h2 id="signal-heading">Trainer signal</h2>
+        <button type="submit" class="icon-button" aria-label="Close signal">×</button>
+      </form>
+      <p>Trainer packets only. An external sensor has its own connection in Sensors.</p>
+      <dl class="link-report">
+        <dt>Connection</dt>
+        <dd id="link-source"></dd>
+        <dt>Control</dt>
+        <dd id="link-control"></dd>
+        <dt>Bike packets</dt>
+        <dd id="link-packets"></dd>
+        <dt>Power</dt>
+        <dd id="link-power"></dd>
+        <dt>Cadence</dt>
+        <dd id="link-cadence"></dd>
+        <dt>Gaps over 2.5 s</dt>
+        <dd id="link-delays"></dd>
+        <dt>Last command</dt>
+        <dd id="link-command"></dd>
+      </dl>
+      <p class="muted">
+        A gap counts when data returns. If readings stall, close competing apps. Reconnecting
+        restores a saved workout paused. Always check resistance before resuming.
+      </p>
+      <button class="button subtle" id="link-download">Download signal report</button>
+      <button id="link-stop" class="button stop-button" hidden>End ride</button>
+    </dialog>
+    <dialog id="progress" class="training-dialog" aria-labelledby="progress-title">
+      <form method="dialog" class="dialog-heading">
+        <h2 id="progress-title">Progress &amp; records</h2>
+        <button type="submit" class="icon-button" aria-label="Close progress">×</button>
+      </form>
+      <p id="progress-totals"></p>
+      <div class="week-bar">
+        <h3>Last 8 weeks</h3>
+        <select id="progress-metric" aria-label="Weekly metric">
+          <option value="time">Minutes ridden</option>
+          <option value="power">Best 5 min power</option>
+        </select>
+      </div>
+      <div id="progress-bars"></div>
+      <h3>Personal bests</h3>
+      <div id="power-records"></div>
+      <h3>Arcade badges</h3>
+      <div id="badges"></div>
+      <p id="progress-status" role="status"></p>
+    </dialog>
+    <dialog id="program" class="training-dialog" aria-labelledby="program-heading">
+      <form method="dialog" class="dialog-heading">
+        <h2 id="program-heading">Build four weeks</h2>
+        <button type="submit" class="icon-button" aria-label="Close program">×</button>
+      </form>
+      <div class="program-choices">
+        <label>Goal<select id="program-goal"></select></label>
+        <label>First Monday<select id="program-start"></select></label>
+      </div>
+      <fieldset id="program-days"><legend>Ride days · choose 2–4</legend></fieldset>
+      <div id="program-weeks"></div>
+      <p class="muted">
+        The last week is lighter. Keep your usual power setting and review each ride before
+        starting. Saved weeks and drafts stay in place. These dates take priority over repeats.
+      </p>
+      <p id="program-notice" role="status"></p>
+      <button type="button" class="button primary" id="program-save">Schedule program</button>
+    </dialog>
     <dialog id="session-library" aria-labelledby="session-heading">
       <form method="dialog" class="dialog-heading">
         <h2 id="session-heading">Training sessions</h2>

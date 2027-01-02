@@ -1,4 +1,4 @@
-import { racePack } from "./race-pack";
+import { racePack, ghostKit } from "./race-pack";
 import { extraCrowds } from "./spectators";
 import { createNevsehir } from "./nevsehir/scene";
 import { boulevard } from "./cdmx-skyline";
@@ -39,6 +39,7 @@ export interface Frame {
   meters: number;
   elapsed: number;
   rivalSeconds?: number;
+  ghostMeters?: number | null;
   speedKph?: number;
   ambient?: number;
   city: Course;
@@ -233,9 +234,17 @@ export function createScene(
       kits = rivalKits(lastBib);
     }
     lapLine(frame, view);
-    for (const { ahead, i, lane } of racePack(frame.rivalSeconds ?? frame.elapsed, frame.meters)) {
-      const kit = kits[i];
+    for (const { ahead, i, lane } of racePack(
+      frame.rivalSeconds ?? frame.elapsed,
+      frame.meters,
+      frame.ghostMeters,
+    )) {
+      const kit = i === rivals.length ? ghostKit(frame.kit) : kits[i];
       if (!kit) continue;
+      if (i === rivals.length) {
+        ctx.save();
+        ctx.globalAlpha = 0.5;
+      }
       const angle = startAngle + i * 2.4 + (frame.still ? 0 : frame.elapsed * (7.6 + i * 0.24));
       racer(
         view,
@@ -246,6 +255,7 @@ export function createScene(
         Math.cos(angle),
         frame.still ? 0 : (rivals[i] ?? 0),
       );
+      if (i === rivals.length) ctx.restore();
     }
     const lane = racingLine(frame.meters);
     const [x, y] = view.project(0, lane);

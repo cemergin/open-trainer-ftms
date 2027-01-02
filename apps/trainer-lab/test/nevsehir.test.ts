@@ -187,6 +187,9 @@ it("renders the latest frame after decode and returns to pixel art without a sta
   draw({ ...scene, meters: 946, elapsed: 100, still: true });
   expect(commands.some(([src, , v]) => src === art.roadside && v === 501)).toBe(true);
   expect(ctx.putImageData).toHaveBeenCalledTimes(6);
+  draw({ ...scene, meters: 946, ghostMeters: 948 });
+  draw({ ...scene, meters: 947, ghostMeters: 949 });
+  expect(ctx.putImageData).toHaveBeenCalledTimes(7);
   const recolored = ctx.putImageData.mock.calls[0]?.[0] as ImageData;
   // Preserve the hands and blend out only the lower middle of the photo.
   expect(recolored.data[4 * 90 + 3]).toBe(255);

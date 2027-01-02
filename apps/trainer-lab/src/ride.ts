@@ -97,6 +97,8 @@ export class Ride {
   #measuredSeconds = 0;
   #lastTick = 0;
   #lastTelemetry = -Infinity;
+  #packets = 0;
+  #gaps = 0;
 
   readonly #erg = new ErgTransition();
   readonly #grace = new EffortGrace();
@@ -126,14 +128,17 @@ export class Ride {
     this.#subscriptions = [
       trainer.telemetry.subscribe((value) => {
         if (value) {
-          this.#lastTelemetry = this.now();
+          const at = this.now();
+          if (this.#packets && at - this.#lastTelemetry > SIGNAL_WINDOW_MS) this.#gaps++;
+          this.#packets++;
+          this.#lastTelemetry = at;
           this.#signal.receive(value, this.#lastTelemetry);
         } else this.#signal.reset();
       }),
       trainer.connection.subscribe((state) => {
         if (state !== "ready" && this.active)
           this.#interrupt(
-            "Trainer disconnected. Reconnect to begin a new ride. Resistance release could not be confirmed.",
+            "Trainer disconnected. Resistance release could not be confirmed. Check the trainer before reconnecting.",
           );
       }),
       trainer.control.subscribe((state) => {
@@ -240,6 +245,25 @@ export class Ride {
       source: JSON.stringify((cadence ? sources?.cadence : sources?.power) ?? "trainer"),
       rpm,
       watts: data.instantaneousPowerWatts,
+    };
+  }
+
+  get signal(): {
+    packets: number;
+    gaps: number;
+    age: number | null;
+    power: number | null;
+    cadence: number | null;
+  } {
+    const now = this.now();
+    const age = (time?: number): number | null =>
+      time === undefined || !Number.isFinite(time) ? null : Math.max(0, now - time);
+    return {
+      packets: this.#packets,
+      gaps: this.#gaps,
+      age: age(this.#lastTelemetry),
+      power: age(this.#signal.powerAt),
+      cadence: age(this.#signal.cadenceAt),
     };
   }
 

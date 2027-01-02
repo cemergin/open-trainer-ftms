@@ -115,6 +115,40 @@ it("restores a paused FTP test warmup and its controls after a reload", async ()
   vi.clearAllTimers();
 });
 
+it("archives a recovery without connecting, starting, or losing the saved workout", async () => {
+  vi.useFakeTimers();
+  vi.stubGlobal("scrollTo", vi.fn());
+  vi.resetModules();
+  const store = await import("../src/services");
+  const record = {
+    ...testRide,
+    completed: false,
+    seconds: 5,
+    workoutElapsed: 5,
+    measuredSeconds: 5,
+    workKj: 1,
+    samples: testRide.samples.slice(0, 5),
+  };
+  delete record.plan;
+  await store.saveCheckpoint({
+    version: 1,
+    savedAt: "2026-05-10T11:12:05Z",
+    workout: plan,
+    record,
+    adjustment: 0,
+  });
+  await import("../src/main");
+  const archive = byId("archive-recovery", HTMLButtonElement);
+  expect(archive.disabled).toBe(false);
+  archive.click();
+  await vi.advanceTimersByTimeAsync(500);
+  expect(store.loadCheckpoint()).toBeNull();
+  expect(store.loadRide()).toMatchObject({ plan, completed: false, seconds: 5 });
+  expect(byId("recovery").hidden).toBe(true);
+  expect(byId("start", HTMLButtonElement).disabled).toBe(true);
+  vi.clearAllTimers();
+});
+
 it("does not silently rebase a ride begun without FTP and lets a legacy ride use the current profile", async () => {
   const { showAnalysis } = await import("../src/ui/ride-analysis");
   byId("analysis-panel").scrollIntoView = vi.fn();

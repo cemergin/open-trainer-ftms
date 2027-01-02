@@ -1,3 +1,6 @@
+import { mountTrainerLink } from "./ui/trainer-link";
+import { mountDashboard } from "./ui/dashboard";
+import { mountProgress } from "./ui/progress";
 import { referenceFor, projectedDuration } from "./ride-plan";
 import { findRoute } from "./routes";
 import { mountRiderSettings } from "./ui/rider-settings";
@@ -101,6 +104,7 @@ let profileKey = "";
 let profileStage = "";
 const supportsBluetooth = bluetoothSupported();
 const spice = mountWorkoutSpice(mode, render);
+const updateLink = mountTrainerLink();
 const updateArcade = mountArcade(render, () => training.lap());
 const updateImmersive = mountImmersive();
 const updateRecap = mountRecap();
@@ -173,6 +177,8 @@ function setupAvailable(): boolean {
     ride?.status !== "interrupted"
   );
 }
+mountDashboard();
+mountProgress();
 const refreshWeek = mountWeek((day, monday) => {
   if (!setupAvailable()) return;
   closePlan();
@@ -284,17 +290,24 @@ async function restoreCurrent(current: Ride, expected: RideCheckpoint): Promise<
   showRecoveredWorkout();
 }
 
-async function connect(simulator: boolean, recover?: RideCheckpoint): Promise<void> {
+async function connect(
+  simulator: boolean,
+  recover?: RideCheckpoint,
+  retry?: Trainer,
+): Promise<void> {
   if (connecting || trainer?.connection.current === "ready") return;
+  if (saving) return;
   connecting = true;
   appError = "";
-  persistRide(true);
+  // The interrupted ride already saved its final position. Rewriting the
+  // checkpoint here would invalidate the revision passed to restoreCurrent.
+  if (!recover && ride?.status !== "interrupted") persistRide(true);
   savedAt = 0;
   savedStatus = "";
   ride?.dispose();
   try {
     // connect() stays in this click's activation so Chrome can open its Bluetooth chooser.
-    const next = createTrainerConnection(simulator);
+    const next = retry ?? createTrainerConnection(simulator);
     trainer = next;
     ride = newRide(next, simulator);
     const pending = next.connect();
@@ -331,7 +344,7 @@ function hasUnresolvedRecovery(): boolean {
 function actionHint(status: RideStatus, active: boolean, connected: boolean): string {
   if (hasUnresolvedRecovery())
     return "Recover your unfinished ride, or keep it as a past ride before starting another.";
-  if (status === "interrupted") return "Disconnect and reconnect before your next ride.";
+  if (status === "interrupted") return "Check the trainer, then reconnect to recover your ride.";
   if (status === "finished") {
     if (saving) return "Saving your ride…";
     if (!ride?.elapsed) return "Ready for another try.";
@@ -370,6 +383,7 @@ function render(): void {
 
   document.body.classList.toggle("open-ride", workout.seconds === null);
   renderConnection(connected, active);
+  updateLink(ride);
   renderHeading(status, active, ended, workout, stage);
   renderSetup(status, controlMode, workout);
   riderSettings.update(ride, connected);
@@ -394,10 +408,10 @@ function renderConnection(connected: boolean, active: boolean): void {
   byId("browser-help").hidden = supportsBluetooth || connected;
   ui.connect.hidden = connected;
   ui.demo.hidden = connected;
-  ui.connect.disabled = connecting || !supportsBluetooth;
-  ui.demo.disabled = connecting;
+  ui.connect.disabled = connecting || Boolean(saving) || !supportsBluetooth;
+  ui.demo.disabled = connecting || Boolean(saving);
   ui.guide.hidden = connected || hasUnresolvedRecovery() || training.options.controlMode !== "erg";
-  ui.guide.disabled = connecting || training.sensors.hasMixedSources(true);
+  ui.guide.disabled = connecting || Boolean(saving) || training.sensors.hasMixedSources(true);
   ui.disconnect.hidden = !connected;
   const pulse = training.sensors.state.current;
   const monitor = pulse.sensors["heart-rate"];
@@ -845,12 +859,24 @@ function renderSavedRides(active: boolean): void {
   card.hidden = !recovery || active;
   if (active) return;
   if (recovery) {
+    const linked = trainer?.connection.current === "ready";
+    const same = canRetry(recovery);
+    const { record, workout } = recovery;
+    const elapsed = formatTime(Math.floor(record.seconds));
+    const detail = same
+      ? "saved. Check resistance release. Reconnect to the same trainer or use Connect trainer to choose another. You’ll resume manually."
+      : "recorded. Reconnect, then resume when ready.";
     text(
       "recovery-detail",
-      `${recovery.record.simulator ? "Demo · " : ""}${recovery.workout.name} · ${formatTime(Math.floor(recovery.record.seconds))} recorded. Reconnect, then resume when ready.`,
+      `${record.simulator ? "Demo · " : ""}${workout.name} · ${elapsed} ${detail}`,
+    );
+    text(
+      "restore-ride",
+      linked ? "Restore paused ride →" : same ? "Reconnect & recover →" : "Connect to recover →",
     );
     byId("restore-ride", HTMLButtonElement).disabled =
-      connecting || (trainer?.connection.current === "ready" && ride?.status === "interrupted");
+      connecting || Boolean(saving) || (linked && ride?.status === "interrupted");
+    byId("archive-recovery", HTMLButtonElement).disabled = connecting || Boolean(saving);
   }
   const key = JSON.stringify(
     historyRecords.map((record) => [
@@ -1118,11 +1144,23 @@ byId("export-data").addEventListener(
       );
     }),
 );
+function canRetry(checkpoint: RideCheckpoint): boolean {
+  return (
+    !checkpoint.record.simulator &&
+    ride?.status === "interrupted" &&
+    ride.startedAt === checkpoint.record.startedAt &&
+    trainer?.connection.current === "disconnected"
+  );
+}
 byId("restore-ride").addEventListener("click", () => {
   const checkpoint = recovery;
-  if (!checkpoint) return;
+  if (!checkpoint || connecting || saving) return;
   if (trainer?.connection.current !== "ready") {
-    void connect(checkpoint.record.simulator, checkpoint);
+    void connect(
+      checkpoint.record.simulator,
+      checkpoint,
+      canRetry(checkpoint) ? trainer : undefined,
+    );
     return;
   }
   const currentRide = ride;
@@ -1138,7 +1176,7 @@ byId("archive-recovery").addEventListener(
   () =>
     void act(async () => {
       const checkpoint = recovery;
-      if (!checkpoint || ride?.active || connecting) return;
+      if (!checkpoint || ride?.active || connecting || saving) return;
       if (await saveRide({ ...checkpoint.record, plan: checkpoint.workout }, checkpoint.savedAt)) {
         archivedRideId = checkpoint.record.startedAt;
         recovery = loadCheckpoint();

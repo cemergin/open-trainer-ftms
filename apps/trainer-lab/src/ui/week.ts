@@ -1,3 +1,4 @@
+import { mountProgram } from "./program";
 import {
   downloadText,
   loadWeek,
@@ -170,6 +171,16 @@ export function mountWeek(
   let current = monday;
   let repeating = false;
   let rideToday: Day | undefined;
+  const suggest = mountProgram(
+    () => monday,
+    (date) => drafts.has(date) || (date === monday && state === "draft"),
+    (date, proposal) => {
+      navigate(date);
+      if (proposal)
+        edit(proposal, "Suggested draft. Save week to apply or discard to keep the original.");
+      byId("week-title").focus();
+    },
+  );
   function refreshShortcut(): void {
     try {
       rideToday = loadWeek(thisMonday())?.days[localDay()];
@@ -258,12 +269,13 @@ export function mountWeek(
   function render(): void {
     summarize();
     const editing = state !== "saved";
+    suggest(editing ? undefined : plan, monday);
     byId("week-editor").hidden = !editing;
     byId("week-example").hidden = !editing;
     byId("week-edit").hidden = editing;
     byId("week-agenda").hidden = editing;
     if (!editing) {
-      showAgenda(plan, monday, today, setupDay);
+      showAgenda(plan, monday, today, setupDay, () => suggest(plan, monday));
       return;
     }
     text(

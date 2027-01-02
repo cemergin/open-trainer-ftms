@@ -41,11 +41,12 @@ export function repeatWeek(plan: TrainingWeek | null, monday: string): void {
 }
 export function onWeekChange(refresh: () => void): void {
   window.addEventListener("storage", ({ key }) => {
-    if (!key || key === legacy || key === repeats || key.startsWith(dated)) refresh();
+    if (!key || key === programs || key === legacy || key === repeats || key.startsWith(dated))
+      refresh();
   });
 }
 export function loadWeek(monday = thisMonday()): TrainingWeek | null {
-  const raw = localStorage.getItem(dated + monday);
+  const raw = localStorage.getItem(dated + monday) ?? scheduled()[monday] ?? null;
   return raw === null ? repeatingWeek(monday) : parseWeek(raw);
 }
 export function saveWeek(plan: TrainingWeek, monday = thisMonday()): void {
@@ -54,4 +55,31 @@ export function saveWeek(plan: TrainingWeek, monday = thisMonday()): void {
 export async function readWeek(file: File): Promise<TrainingWeek> {
   if (file.size > maxBytes) throw new Error("Choose a week file under 32 KB.");
   return parseWeek(await file.text());
+}
+
+// Store a block in one write. Individual edits always take precedence.
+const programs = "open-trainer:programs:v1";
+function scheduled(): Record<string, string> {
+  const data: unknown = JSON.parse(localStorage.getItem(programs) ?? "{}");
+  if (
+    !data ||
+    Array.isArray(data) ||
+    typeof data !== "object" ||
+    Object.entries(data).some(
+      ([key, v]) => !/^\d{4}-\d{2}-\d{2}$/.test(key) || typeof v !== "string",
+    )
+  )
+    throw new Error("Invalid training calendar.");
+  return data as Record<string, string>;
+}
+export function hasDatedWeek(monday: string): boolean {
+  return localStorage.getItem(dated + monday) !== null || Object.hasOwn(scheduled(), monday);
+}
+export function saveProgram(entries: { monday: string; week: TrainingWeek }[]): void {
+  const calendar = scheduled();
+  for (const { monday, week } of entries) {
+    if (monday < thisMonday() || hasDatedWeek(monday)) throw new Error("Week already scheduled.");
+    calendar[monday] = JSON.stringify(week);
+  }
+  localStorage.setItem(programs, JSON.stringify(calendar));
 }

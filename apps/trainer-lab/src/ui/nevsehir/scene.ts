@@ -2,7 +2,7 @@ import { verge } from "./market";
 import { racingLine, rivals } from "../../arcade";
 import { rivalKits } from "../../rider-kit";
 import type { Frame } from "../circuit-art";
-import { racePack } from "../race-pack";
+import { racePack, ghostKit } from "../race-pack";
 import { startAngle } from "../rider-geometry";
 import { courseArt, type Art } from "./assets";
 import { cyclist, uniform } from "./rider";
@@ -20,6 +20,11 @@ function renderer(ctx: Ctx, art: Art): (frame: Frame) => void {
       pack = rivalKits(frame.kit.number);
       kits = [frame.kit, ...pack].map((kit) => uniform(art.jersey, kit));
     }
+    if (typeof frame.ghostMeters === "number" && pack.length === rivals.length) {
+      const kit = ghostKit(frame.kit);
+      pack.push(kit);
+      kits.push(uniform(art.jersey, kit));
+    }
     const t = frame.still ? 0 : (frame.ambient ?? frame.elapsed);
     const view = valleyView(frame.meters, frame.still);
     ctx.save();
@@ -28,10 +33,18 @@ function renderer(ctx: Ctx, art: Art): (frame: Frame) => void {
     pavement(ctx, view, art.road);
     verge(ctx, view, art, frame, t);
 
-    for (const { i, ahead, lane } of racePack(frame.rivalSeconds ?? frame.elapsed, frame.meters)) {
+    for (const { i, ahead, lane } of racePack(
+      frame.rivalSeconds ?? frame.elapsed,
+      frame.meters,
+      frame.ghostMeters,
+    )) {
       const kit = pack[i],
         sprite = kits[i + 1];
       if (!kit || !sprite) continue;
+      if (i === rivals.length) {
+        ctx.save();
+        ctx.globalAlpha = 0.5;
+      }
       const angle = startAngle + i * 2.4 + (frame.still ? 0 : frame.elapsed * (7.6 + i * 0.24));
       cyclist(
         ctx,
@@ -44,6 +57,7 @@ function renderer(ctx: Ctx, art: Art): (frame: Frame) => void {
         Math.cos(angle),
         frame.still ? 0 : (rivals[i] ?? 0),
       );
+      if (i === rivals.length) ctx.restore();
     }
     const player = kits[0];
     if (player)

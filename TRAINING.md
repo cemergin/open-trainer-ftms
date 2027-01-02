@@ -2,6 +2,20 @@
 
 On [Open Trainer](https://opentrainer.me/), open **Sessions** next to Search. Choose one effort for today or select **Plan a week**. Previewing a workout leaves the trainer idle.
 
+## Build four weeks
+
+Open [Weekly plan](https://opentrainer.me/#plan) and select **4-week program**. Choose Ride longer, Climb stronger, Practice bursts or Take it easy. Pick a Monday and two to four days. For example, Ride longer on Tuesday, Thursday and Saturday schedules 65, 75, 80 and 30 minutes. Tuesday is the focus, Thursday is an easy spin and Saturday grows from 30 to 45 minutes. The final week has two short recovery spins. Edit any saved week individually. Dated weeks take priority over weekly repeats.
+
+After a planned trainer workout, rate your effort in the recap and return to the current week. Only completed rides attached to a scheduled day inform suggestions. The planner offers a draft when it can make a change.
+
+- A skipped interval or effort of 8/10 or higher can prompt an easier week.
+- Missing rides, missing ratings or a 7/10 can prompt shorter steady rides if the next week adds time.
+- If every planned ride felt like 6/10 or easier, a steady ride may gain up to ten minutes. The planner leaves an existing increase or lighter week in place.
+
+Review **Edit next week** and choose **Save week** or discard the draft. Suggestions never raise your reference watts. The planner only knows your local trainer history. Account for outdoor sessions and other commitments yourself.
+
+Open **Progress & records** to switch the eight-week chart between minutes and best five-minute power. Personal records use continuous power readings from one source over 5 seconds, 1 minute, 5 minutes and 20 minutes. A pause or missing power breaks the effort. Records and Arcade badges are recalculated from the trainer rides still saved on this device. Demos are excluded.
+
 ## Pick a week you can repeat
 
 These are editable indoor examples. They assume the listed sessions are your riding for the week. Count hard outdoor rides and races too. If your club run becomes a race, swap the next demanding session for rest or a light spin.

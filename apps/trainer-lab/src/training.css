@@ -450,3 +450,29 @@
     flex: 1;
   }
 }
+
+#signal-open {
+  font-size: var(--text-small);
+  color: var(--color-cyan);
+  min-height: var(--control-compact);
+}
+#signal-open[data-delayed="true"] {
+  color: var(--color-warning);
+}
+.link-report {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background: var(--color-surface-inset);
+  border-radius: var(--radius-control);
+}
+.link-report dd {
+  margin: 0;
+  text-align: right;
+  color: var(--color-cyan);
+  font-family: var(--font-mono);
+}
+#signal-dialog p {
+  margin-block: var(--space-4);
+}

@@ -247,9 +247,12 @@ export { saveKit, loadKit, savePins, loadPins } from "./kit-storage";
 export { savedFtp, saveFtp } from "./rider-settings";
 export {
   loadWeek,
+  hasDatedWeek,
+  saveProgram,
   onWeekChange,
   saveWeek,
   readWeek,
   repeatingWeek,
   repeatWeek,
 } from "./training-week";
+export { displaySettings, saveDisplay, type Layout } from "./display";

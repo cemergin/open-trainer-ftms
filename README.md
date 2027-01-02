@@ -28,6 +28,10 @@ Open **Sessions** beside Search for eight fixed workouts. Choose a card to previ
 
 Open [Weekly plan](https://opentrainer.me/#plan) and choose a week. Start with **First rides**, **Club week**, **Race prep** or **Recovery week**. Edit the seven days and choose **Save week**. **Repeat weekly** fills unplanned weeks from the following Monday. Weeks you saved individually stay in place.
 
+For a longer block, choose **4-week program**, a goal, a starting Monday and two to four riding days. Review the four weeks before scheduling. Dated plans and open drafts stay in place. Rate completed trainer rides to get a suggested edit for next week. Only **Save week** applies that edit. [How progression works](TRAINING.md#build-four-weeks).
+
+**Progress & records** in Weekly plan or Past rides shows eight weeks of time or best five-minute power, personal bests from five seconds to twenty minutes, and Arcade badges. These come from trainer recordings saved in this browser. Deleting a recording or reaching the 100-ride limit can change them.
+
 **Load ride** on a scheduled day takes you straight to setup. **Load today** is a shortcut on the ride screen. Check your targets and press **Start**. Finish the workout on a trainer and choose **Back to plan** to see your progress. A Friday workout ridden on Thursday still counts for Friday. You can also pin a matching completed ride from the same week. Unpinning keeps the recording in Past rides.
 
 **FTP test** is an optional self-paced 75-minute session for experienced riders. It requires resistance control and real power data for an estimate. Demo is practice only. [Read the protocol](https://opentrainer.me/guide.html#sessions) before choosing it. Review a valid estimate in the recap or Analysis. Your saved FTP changes only when you press **Save FTP**.
@@ -42,6 +46,8 @@ Read **Step** for time left in this interval and **Ride** for time to the finish
 
 **Arcade** opens a pixel bike race. **Dashboard** shows the workout without the game. Switch views during a ride without pausing or changing the trainer target. Try **City surges** with Spice on for short pushes and recovery bends. A 30-minute City surges ride has 6 Mild, 10 Spicy or 15 Hot pushes.
 
+- **PB ghost** races your furthest completed run of the same timed workout, route and trainer mode. Follow the translucent blue rider and the blue ring on the map. Scenery can change. Skipping or extending a workout ends the comparison. FTP tests and open-ended rides are excluded. Demos race only demos. The ghost never changes the trainer load or your position among the five rivals.
+- In **Dashboard**, switch between Balanced, Big digits and Chart focus during a ride. In **Rider settings**, choose whether to show the chart and workout profile. This browser remembers your choices.
 - With power and no cadence reading, the rider animates at an illustrative pace. Recorded cadence stays blank. A measured zero stops the legs.
 - Watch for local jokes, subscription spoofs and a breakaway paywall as you ride. Arcade mixes these surprises into the regular scenery automatically. Sprint to race a pigeon, pedal to set the busker’s tempo or hold your target to make the office worker cheer. These animations leave trainer resistance and scoring alone. [Preview the encounters](https://opentrainer.me/visual-review.html#satire).
 - In Arcade, open **Edit rider** before starting. Choose your riding stance, art style, jersey, shorts, helmet, frame, skin tone and race number (01–99). **Save rider** keeps the kit in this browser, separate from ride backups. Pedal to follow the racing line. World tour changes scenery each virtual kilometre across 20 cities. The tour visits Miami, Tokyo, Istanbul, New York, Los Angeles, Amsterdam, Athens, Bangkok, Paris, London, Hong Kong, Shanghai, Moscow, Sydney, Rio de Janeiro, Singapore, San Francisco, Cairo, Ciudad de México and Nevşehir. Pick a single skyline to keep it through the ride. A lime ring marks your bike on the road. The map shows your lime dot and five rivals. The angled chase view keeps your race number visible as you pedal.
@@ -128,6 +134,8 @@ Rolling hills and Mountain climb are power profiles. Choose **Terrain** under **
 **Escape** pauses an active ride outside fullscreen and form fields. **End ride** sends Stop and saves the partial ride. Pauses do not count toward activity time. The app cannot command a disconnected trainer or guarantee physical resistance release without an acknowledged Stop.
 
 ## Sensors, saved rides, and recovery
+
+Select **Signal** next to your trainer for the age of power and cadence readings, packet gaps and the latest command response. Download a text report without device names or the ride trace. After a Bluetooth drop, check the trainer’s resistance first. **Reconnect & recover** retries the same device while the tab is open. After a reload, use **Connect to recover**. Confirm the target and pedal before selecting **Resume ride**.
 
 After a ride, your rider crosses the line in the last city. A brief burst of confetti celebrates the finish. Reduced motion keeps the scene still. Add an optional **1–10 effort rating** after the ride saves. Change it or clear it on the same screen.
 

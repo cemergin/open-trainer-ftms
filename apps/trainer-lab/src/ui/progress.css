@@ -1,0 +1,85 @@
+#progress-totals {
+  color: var(--color-accent);
+  font-size: var(--text-brand);
+  font-weight: var(--weight-bold);
+  margin: var(--space-3) 0 var(--space-5);
+}
+#progress-bars {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: var(--space-2);
+  padding-block: var(--space-2) var(--space-5);
+  margin-bottom: var(--space-5);
+  border-bottom: 1px solid var(--color-border);
+}
+#progress-bars div {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  height: 10rem;
+  gap: var(--space-1);
+  font-size: var(--text-small);
+}
+#progress-bars span {
+  width: 65%;
+  min-height: var(--space-half);
+  border-radius: var(--radius-small);
+  background: var(--color-lilac);
+  transform-origin: bottom;
+}
+#progress-bars div:last-child span {
+  background: var(--color-accent);
+}
+#progress-bars small,
+:is(#power-records, #badges) small {
+  font: var(--text-caption) var(--font-mono);
+  color: var(--color-text-muted);
+}
+:is(#power-records, #badges) {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--space-2);
+  margin-block: var(--space-3);
+}
+:is(#power-records, #badges) > div {
+  background: var(--color-surface-inset);
+  border-radius: var(--radius-control);
+  padding: var(--space-3);
+  overflow-wrap: anywhere;
+}
+:is(#power-records, #badges) strong {
+  display: block;
+  font-size: var(--text-title);
+  color: var(--color-cyan);
+  margin-block: var(--space-1);
+}
+:is(#power-records, #badges) span,
+#progress-status {
+  font-size: var(--text-compact);
+  color: var(--color-text-muted);
+}
+@media (prefers-reduced-motion: no-preference) {
+  #progress-bars span {
+    animation: week-rise var(--motion-standard) var(--ease-standard);
+  }
+}
+@media (max-width: 580px) {
+  :is(#power-records, #badges) {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  #progress-bars {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  #progress-bars div {
+    height: 7rem;
+  }
+}
+
+#badges strong {
+  font-size: var(--text-brand);
+  color: var(--color-text-muted);
+}
+#badges .earned strong {
+  color: var(--color-accent);
+}

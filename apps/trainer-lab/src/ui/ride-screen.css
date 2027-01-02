@@ -334,6 +334,24 @@ body.ended .summary {
   color: var(--color-accent);
   background: var(--color-surface-hover);
 }
+#pb-toggle {
+  font-size: var(--text-small);
+}
+#pb-toggle[aria-pressed="true"],
+#pb-gap,
+#race-medals {
+  color: var(--color-cyan);
+}
+#pb-gap:not([hidden]) {
+  display: block;
+  font: var(--weight-bold) var(--text-caption) var(--font-mono);
+}
+#race-medals:empty {
+  display: none;
+}
+body.riding #pb-toggle {
+  display: none;
+}
 #edit-kit {
   font-size: var(--text-small);
   margin-left: auto;

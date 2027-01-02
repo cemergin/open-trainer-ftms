@@ -64,6 +64,7 @@ export function showAgenda(
   monday: string,
   today: number,
   setup: (day: PlannedRide) => void,
+  onPin?: () => void,
 ): void {
   const records = listRides();
   let complete = 0;
@@ -102,7 +103,8 @@ export function showAgenda(
       button.disabled = false;
       if (!card.isConnected) return;
       if (success) {
-        showAgenda(plan, monday, today, setup);
+        showAgenda(plan, monday, today, setup, onPin);
+        onPin?.();
         byId("week-strip").children[i]?.querySelector<HTMLButtonElement>(".pin-ride")?.focus();
       }
       text(
