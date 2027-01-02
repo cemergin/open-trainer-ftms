@@ -26,9 +26,9 @@ describe("live ride chart", () => {
 
   it("plots watts and BPM against separate scales without clipping peaks", () => {
     const chart = liveChartData([sample(1, 720, 211), sample(2, 600, 190)], 2, "erg");
-    expect(chart.powerMax).toBe(800);
+    expect(chart.powerMax).toBe(750);
     expect(chart.heartRateMax).toBe(220);
-    expect(chart.power).toContain("M5.0,17.2L5.0,17.2 L10.0,37.0");
+    expect(chart.power).toContain("M5.0,9.3L5.0,9.3 L10.0,30.4");
     expect(chart.heartRate).toContain("M5.0,9.4");
     expect(chart.latestHeartRate).toBe(190);
   });
@@ -43,6 +43,37 @@ describe("live ride chart", () => {
     expect(chart.heartRate.match(/M/g)).toHaveLength(3);
     expect(chart.target.match(/M/g)).toHaveLength(2);
     expect(liveChartData([sample(1, 100, 120)], 10, "erg").latestHeartRate).toBeNull();
+  });
+
+  it("rejects isolated spikes and zeros around 105 W and follows sustained changes", () => {
+    const samples = [104, 105, 0, 106, 610, 105, 105, 0, 0].map((value, i) =>
+      sample(i + 1, value, 135 + i),
+    );
+    const raw = structuredClone(samples);
+    const shown = samples.map((s) => liveChartData(samples, s.seconds, "erg").latestPower);
+    expect(shown).toEqual([104, 105, 104, 105, 106, 106, 105, 105, 0]);
+    const chart = liveChartData(samples, 9, "erg");
+    expect(chart.powerMax).toBe(200);
+    expect(chart.latestHeartRate).toBe(143);
+    expect(chart.power).toContain("L45.0,136.0");
+    expect(samples).toEqual(raw);
+  });
+  it("resets after breaks, delayed readings, missing values and duplicate times", () => {
+    const latest = (...rows: RideSample[]): number | null =>
+      liveChartData(rows, 12, "erg").latestPower;
+    const start = [sample(8, 105), sample(9, 105)];
+    expect(latest(...start, sample(10, null))).toBeNull();
+    expect(latest(...start, sample(10, null), sample(11, 80))).toBe(80);
+    expect(latest(...start, sample(12, 80))).toBe(80);
+    expect(latest(...start, sample(9, 80))).toBe(80);
+    const resumed = { ...sample(10, 80), signalBreak: true };
+    expect(latest(...start, resumed)).toBe(80);
+    expect(latest(...start, resumed, sample(11, 82))).toBe(82);
+    expect(liveChartData([...start, resumed], 10, "erg").power.match(/M/g)).toHaveLength(2);
+  });
+  it("keeps a rolling point stable when its prior readings scroll off the left edge", () => {
+    const samples = [sample(1, 105), sample(2, 105), sample(3, 0)];
+    expect(liveChartData(samples, 123, "erg").power).toBe("M0.0,66.7L0.0,66.7");
   });
 
   it("scrolls by active seconds and excludes expired or future samples", () => {
@@ -63,7 +94,7 @@ describe("live ride chart", () => {
   it.each(["terrain", "resistance"] as const)("hides the ERG target for %s", (mode) => {
     const reading = { ...sample(1, 100, 120), target: 1000 };
     expect(liveChartData([reading], 1, mode)).toMatchObject({ target: "", powerMax: 200 });
-    expect(liveChartData([reading], 1, "erg").powerMax).toBe(1000);
+    expect(liveChartData([reading], 1, "erg").powerMax).toBe(1050);
   });
 
   it("restores the same chart from saved samples and holds while active time is paused", () => {

@@ -410,6 +410,7 @@ function validSample(value: unknown): value is RideSample {
     object(value) &&
     nonnegative(value.seconds) &&
     nonnegative(value.target) &&
+    (value.signalBreak === undefined || typeof value.signalBreak === "boolean") &&
     (value.intervalIndex === undefined ||
       (nonnegative(value.intervalIndex) &&
         Number.isInteger(value.intervalIndex) &&

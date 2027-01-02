@@ -1,5 +1,6 @@
 import type {
   MachineStatus,
+  RideTelemetry,
   Trainer,
   TrainerTelemetry,
   Unsubscribe,
@@ -24,8 +25,7 @@ import {
   workoutTarget,
 } from "./workout-intensity";
 import { validWorkoutCadence, validWorkoutPower, WORKOUT_LIMITS } from "./workout-profile";
-
-const AUTO_PAUSE_DELAY_MS = 20_000;
+import { PedalPause, RideSignal } from "./ride-signal";
 
 export type RideStatus =
   "ready" | "starting" | "riding" | "paused" | "stopping" | "finished" | "interrupted";
@@ -35,6 +35,7 @@ export interface RideSample {
   cadence: number | null;
   speed: number | null;
   target: number;
+  signalBreak?: boolean;
   intervalIndex?: number;
   intervalName?: string;
   heartRate?: number | null;
@@ -89,7 +90,9 @@ export class Ride {
   #packets = 0;
   readonly #erg = new ErgTransition();
   #lastSample = -1;
-  #lowCadenceSince: number | undefined;
+  #signalBreak = false;
+  readonly #pedalPause = new PedalPause();
+  readonly #signal = new RideSignal();
   #resumedAt = 0;
   #suspensionDetected = false;
   #restoredPaused = false;
@@ -101,7 +104,7 @@ export class Ride {
     readonly trainer: Trainer,
     readonly simulator: boolean,
     private readonly now = () => Date.now(),
-    private readonly resolveTelemetry: (value: TrainerTelemetry) => TrainerTelemetry = (value) =>
+    private readonly resolveTelemetry: (value: TrainerTelemetry) => RideTelemetry = (value) =>
       value,
     private readonly sourceSnapshot?: () => SensorSourceSnapshot,
   ) {
@@ -110,7 +113,8 @@ export class Ride {
         if (value) {
           this.#lastTelemetry = this.now();
           this.#packets++;
-        }
+          this.#signal.receive(value, this.#lastTelemetry);
+        } else this.#signal.reset();
       }),
       trainer.connection.subscribe((state) => {
         if (state !== "ready" && this.active)
@@ -157,11 +161,10 @@ export class Ride {
     return ["starting", "riding", "paused", "stopping"].includes(this.status);
   }
   get autoPauseSeconds(): number | null {
-    if (this.status !== "riding" || this.#lowCadenceSince === undefined) return null;
-    return Math.max(
-      0,
-      Math.ceil((AUTO_PAUSE_DELAY_MS - (this.now() - this.#lowCadenceSince)) / 1000),
-    );
+    return this.status === "riding" ? this.#pedalPause.countdown : null;
+  }
+  get powerSignalBreak(): boolean {
+    return this.#signalBreak;
   }
   get measuredSeconds(): number {
     return this.#measuredSeconds;
@@ -172,10 +175,26 @@ export class Ride {
       ? Math.round((this.workKj * 1000) / this.#measuredSeconds)
       : null;
   }
-  get telemetry(): TrainerTelemetry | null {
-    const telemetry =
-      this.now() - this.#lastTelemetry <= 5000 ? this.trainer.telemetry.current : null;
-    return telemetry ? this.resolveTelemetry(telemetry) : null;
+  // ERG uses the latest packet and selected sources, never held or smoothed display values.
+  get #controlTelemetry(): TrainerTelemetry | null {
+    const packet = this.trainer.telemetry.current;
+    if (!packet || this.now() - this.#lastTelemetry > 5000) return null;
+    const resolved = this.resolveTelemetry(packet);
+    // A separate cadence notification may have arrived between ticks. Remember
+    // that cadence exists to prevent a power-only fallback, even on a manual edit.
+    if (
+      resolved.instantaneousCadenceRpm === undefined &&
+      this.telemetry?.instantaneousCadenceRpm !== undefined
+    )
+      this.#erg.observeCadence();
+    return resolved;
+  }
+
+  get telemetry(): RideTelemetry | null {
+    const packet = this.trainer.telemetry.current;
+    const now = this.now();
+    if (!packet || now - this.#lastTelemetry > 5000) return null;
+    return this.resolveTelemetry(this.#signal.readings(now, packet));
   }
 
   restore(workout: Workout, record: RideRecord, adjustment = 0): void {
@@ -367,7 +386,7 @@ export class Ride {
             this.trainer.capabilities.current?.powerRange,
             this.elapsed,
             this.#packets,
-            this.telemetry,
+            this.#controlTelemetry,
           )
         : planned;
     if (target !== this.controlTarget)
@@ -439,27 +458,32 @@ export class Ride {
       );
       return;
     }
-    if (now - this.#resumedAt > 6000 && !this.telemetry) {
+    const telemetry = this.telemetry;
+    if (now - this.#resumedAt > 6000 && !telemetry) {
       await this.#autoPause(
         "No fresh trainer data. Ride paused; check the Bluetooth connection before resuming.",
       );
       return;
     }
-    const cadence = this.telemetry?.instantaneousCadenceRpm;
-    if (cadence !== undefined && cadence < 20) {
-      this.#lowCadenceSince ??= now;
-      if (now - this.#lowCadenceSince >= AUTO_PAUSE_DELAY_MS) {
-        await this.#autoPause(
-          "Pedaling stopped for 20 seconds. Ride paused; start pedaling, then press Resume ride.",
-        );
-        return;
-      }
-    } else this.#lowCadenceSince = undefined;
+    const sources = this.sourceSnapshot?.();
+    this.#pedalPause.observe(
+      telemetry,
+      now,
+      telemetry?.cadenceAt ?? this.#signal.cadenceAt,
+      sources?.cadence,
+    );
+    if (this.autoPauseSeconds === 0) {
+      await this.#autoPause(
+        "Pedaling stopped for 20 seconds. Ride paused. Start pedaling, then press Resume ride.",
+      );
+      return;
+    }
 
     const seconds = Math.min(delta, (this.workout.seconds ?? Infinity) - this.workoutElapsed);
     this.elapsed += seconds;
     this.workoutElapsed += seconds;
-    this.#record(seconds, this.workout);
+    this.#trackSources(sources);
+    this.#record(seconds, this.workout, telemetry);
     if (this.workout.seconds !== null && this.workoutElapsed >= this.workout.seconds) {
       await this.finish();
     } else if (!this.busy) await this.#applyAdjustment();
@@ -501,7 +525,9 @@ export class Ride {
   #resumeClock(): void {
     this.#lastTick = this.#resumedAt = this.now();
     this.#suspensionDetected = false;
-    this.#lowCadenceSince = undefined;
+    this.#signalBreak = this.samples.length > 0;
+    this.#pedalPause.reset();
+    this.#signal.reset();
     this.status = "riding";
     this.error = "";
   }
@@ -578,16 +604,18 @@ export class Ride {
     this.status = "interrupted";
   }
 
-  #record(delta: number, workout: Workout): void {
-    const sources = this.sourceSnapshot?.();
-    if (sources) {
-      const key = JSON.stringify(sources);
-      if (key !== this.#sourceKey) {
-        this.#sourceChanges.push({ seconds: this.elapsed, sources });
-        this.#sourceKey = key;
-      }
-    }
-    const telemetry = this.telemetry;
+  #trackSources(sources: SensorSourceSnapshot | undefined): void {
+    if (!sources) return;
+    const key = JSON.stringify(sources);
+    if (key === this.#sourceKey) return;
+    const previous = this.#sourceChanges.at(-1)?.sources;
+    if (previous && JSON.stringify(previous.power) !== JSON.stringify(sources.power))
+      this.#signalBreak = true;
+    this.#sourceChanges.push({ seconds: this.elapsed, sources });
+    this.#sourceKey = key;
+  }
+
+  #record(delta: number, workout: Workout, telemetry: TrainerTelemetry | null): void {
     const watts = telemetry?.instantaneousPowerWatts;
     const speed = telemetry?.instantaneousSpeedKph;
     if (watts !== undefined) {
@@ -595,12 +623,14 @@ export class Ride {
       this.#measuredSeconds += delta;
     }
     if (speed !== undefined) this.distanceKm += (Math.max(0, speed) * delta) / 3600;
+    if (watts === undefined) this.#signalBreak = true;
     const second = Math.floor(this.elapsed);
     if (second === this.#lastSample) return;
     this.#lastSample = second;
     // A sample at an interval boundary describes the effort that just ended.
     const { index, step } = currentStep(workout, this.workoutElapsed - delta);
     this.samples.push({
+      ...(this.#signalBreak && watts !== undefined ? { signalBreak: true } : {}),
       intervalIndex: index,
       intervalName: step.name.slice(0, 100),
       seconds: this.elapsed,
@@ -613,6 +643,7 @@ export class Ride {
       ...(this.controlMode === "terrain" ? { grade: this.controlTarget } : {}),
       ...(this.controlMode === "resistance" ? { resistance: this.controlTarget } : {}),
     });
+    this.#signalBreak = false;
   }
 }
 

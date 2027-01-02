@@ -1,5 +1,5 @@
 export function pocketTolerance(target: number): number {
-  return Math.max(5, target * 0.05);
+  return Math.max(8, target * 0.05);
 }
 
 export function inPocket(watts: number | null, target: number): boolean {

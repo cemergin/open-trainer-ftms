@@ -197,6 +197,7 @@ describe("interval clocks and recovery", () => {
     expect(powerColumn).toBeGreaterThan(-1);
     expect(exported[1]?.[powerColumn]).toBe("trainer");
     expect(exported[2]?.[powerColumn]).toBe("external");
+    expect(ride.samples.at(-1)?.signalBreak).toBe(true);
   });
   it("skips workout time without inventing activity time, distance, work, or samples", async () => {
     const { ride, tick } = await setup();

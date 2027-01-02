@@ -42,6 +42,8 @@ const METRIC_FIELDS = [
   ["heartRate", "heart-rate", "heartRateBpm"],
 ] as const;
 
+export type RideTelemetry = TrainerTelemetry & { cadenceAt?: number };
+
 export interface ResolvedTelemetry {
   powerW: number | null;
   cadenceRpm: number | null;
@@ -151,7 +153,7 @@ export class SensorManager {
   }
 
   /** Copies the trainer packet and applies only the explicitly selected measurement sources. */
-  applyToTelemetry(trainer: TrainerTelemetry, simulator: boolean): TrainerTelemetry {
+  applyToTelemetry(trainer: TrainerTelemetry, simulator: boolean): RideTelemetry {
     const packet = { ...trainer };
     delete packet.instantaneousPowerWatts;
     delete packet.instantaneousCadenceRpm;
@@ -169,6 +171,9 @@ export class SensorManager {
       const value = values[metric];
       if (value !== null && !mixed) packet[field] = value;
     }
+    const cadenceAt = this.#current.sensors.cadence?.telemetry.updatedAt;
+    if (resolved.sources.cadence === "external" && typeof cadenceAt === "number")
+      return { ...packet, cadenceAt };
     return packet;
   }
 

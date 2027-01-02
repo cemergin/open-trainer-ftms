@@ -8,9 +8,9 @@ describe("power guidance", () => {
     expect(powerFeedback(100, 100, false).band).toBe("waiting");
     expect(powerFeedback(0, 0, true).band).toBe("waiting");
   });
-  it("uses a five-watt or five-percent pocket, whichever is larger", () => {
-    expect(powerFeedback(55, 60, true).band).toBe("pocket");
-    expect(powerFeedback(54, 60, true).band).toBe("below");
+  it("uses a eight-watt or five-percent pocket, whichever is larger", () => {
+    expect(powerFeedback(52, 60, true).band).toBe("pocket");
+    expect(powerFeedback(51, 60, true).band).toBe("below");
     expect(powerFeedback(315, 300, true).band).toBe("pocket");
     expect(powerFeedback(316, 300, true).band).toBe("above");
   });
@@ -21,7 +21,7 @@ describe("power guidance", () => {
   });
   it("keeps the pointer inside the green pocket at both tolerance boundaries", () => {
     for (const target of [25, 60, 100, 300]) {
-      const tolerance = Math.max(5, target * 0.05);
+      const tolerance = Math.max(8, target * 0.05);
       expect(powerFeedback(target - tolerance, target, true)).toMatchObject({
         band: "pocket",
         position: 45,

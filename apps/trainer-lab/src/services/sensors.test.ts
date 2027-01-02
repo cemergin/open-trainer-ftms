@@ -83,6 +83,9 @@ describe("explicit sensor sources", () => {
     expect(values.powerW).toBe(185);
     expect(values.cadenceRpm).toBeCloseTo(90, 0);
     expect(values.heartRateBpm).toBe(142);
+    expect(manager.applyToTelemetry({ timestamp: 123 }, true).cadenceAt).toBe(
+      manager.state.current.sensors.cadence?.telemetry.updatedAt,
+    );
     await manager.connect("power", true);
     expect(factory).toHaveBeenCalledTimes(3);
     expect(() => manager.connect("power", false)).toThrow("Disconnect");

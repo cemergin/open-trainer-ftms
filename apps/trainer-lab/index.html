@@ -163,7 +163,7 @@
               ></canvas>
               <div class="ride-overlay">
                 <div class="readouts">
-                  <div data-reading="power">Watts<strong id="focus-power">—</strong></div>
+                  <div data-reading="power">Watts · 3s<strong id="focus-power">—</strong></div>
                   <div data-reading="cadence">
                     Cadence · rpm<strong id="focus-cadence">—</strong>
                   </div>
@@ -234,7 +234,7 @@
             </p>
             <div class="main-metrics instrument-board">
               <div class="power-metric">
-                <span class="metric-label">YOUR POWER</span>
+                <span class="metric-label">YOUR POWER · 3s</span>
                 <div><strong id="power">—</strong><span class="unit">W</span></div>
                 <p id="target-detail" class="metric-caption">Target 60 W</p>
                 <p id="erg-guidance" class="metric-caption" role="status" hidden></p>
@@ -287,7 +287,7 @@
                 <span class="pocket-window"></span><span class="power-needle"></span>
               </div>
               <div class="gauge-labels">
-                <span>BELOW</span><span id="pocket-range">55–65 W</span><span>ABOVE</span>
+                <span>BELOW</span><span id="pocket-range">52–68 W</span><span>ABOVE</span>
               </div>
               <div class="feedback-bottom">
                 <p id="feedback-guidance">Ride to see how your power matches the target.</p>
@@ -296,9 +296,9 @@
               <div id="auto-pause" class="auto-pause-notice" hidden>
                 <div>
                   <strong>Auto-pause in</strong>
-                  <p role="status">Low cadence. Pause now if you need a break.</p>
+                  <p role="status">Cadence below 20 rpm. Pedal to keep riding.</p>
                 </div>
-                <strong id="auto-pause-countdown" role="timer" aria-live="off">20s</strong>
+                <strong id="auto-pause-countdown" role="timer" aria-live="off">10s</strong>
               </div>
             </div>
             <div id="terrain-progress" class="terrain-progress" hidden>
@@ -341,7 +341,7 @@
               </div>
               <div class="live-chart-keys">
                 <span class="live-chart-power"
-                  >Power <strong id="live-chart-power-value">— W</strong></span
+                  >Power · 3s <strong id="live-chart-power-value">— W</strong></span
                 >
                 <span class="live-chart-heart"
                   >Heart rate <strong id="live-chart-heart-value">— bpm</strong></span

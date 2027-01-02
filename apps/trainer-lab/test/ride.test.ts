@@ -63,6 +63,7 @@ async function setup(
     },
   };
 }
+const stopped = { instantaneousCadenceRpm: 0, instantaneousPowerWatts: 0 };
 const shortWorkout = {
   name: "Test ride",
   seconds: 6,
@@ -870,19 +871,23 @@ describe("ride lifecycle against the FTMS simulator", () => {
     expect(ride.error).toContain("sleep");
     expect(ride.elapsed).toBe(0);
   });
-  it("counts down 20 seconds of low cadence before pausing the trainer", async () => {
+  it("shows only the last ten seconds of a confirmed 20-second stop", async () => {
     const { ride, tick, trainer } = await setup();
     expect(ride.autoPauseSeconds).toBeNull();
     await ride.start(createWorkout("free", 30, 100));
-    await tick(1, { instantaneousCadenceRpm: 0 });
-    expect(ride.autoPauseSeconds).toBe(20);
-    for (let second = 1; second <= 19; second++) await tick(1, { instantaneousCadenceRpm: 0 });
+    await tick(1, stopped);
+    expect(ride.autoPauseSeconds).toBeNull();
+    for (let second = 1; second <= 9; second++) await tick(1, stopped);
+    expect(ride.autoPauseSeconds).toBeNull();
+    await tick(1, stopped);
+    expect(ride.autoPauseSeconds).toBe(10);
+    for (let second = 11; second <= 19; second++) await tick(1, stopped);
     expect(ride.status).toBe("riding");
     expect(ride.autoPauseSeconds).toBe(1);
-    await tick(0.75, { instantaneousCadenceRpm: 0 });
+    await tick(0.75, stopped);
     expect(ride.status).toBe("riding");
     expect(ride.autoPauseSeconds).toBe(1);
-    await tick(0.25, { instantaneousCadenceRpm: 0 });
+    await tick(0.25, stopped);
     expect(ride.status).toBe("paused");
     expect(trainer.activity.current).toBe("paused");
     expect(ride.autoPauseSeconds).toBeNull();
@@ -893,9 +898,9 @@ describe("ride lifecycle against the FTMS simulator", () => {
     expect(ride.elapsed).toBe(elapsed);
     await ride.resume();
     expect(ride.autoPauseSeconds).toBeNull();
-    await tick(1, { instantaneousCadenceRpm: 0 });
-    expect(ride.autoPauseSeconds).toBe(20);
-    for (let second = 1; second <= 5; second++) await tick(1, { instantaneousCadenceRpm: 0 });
+    await tick(1, stopped);
+    expect(ride.autoPauseSeconds).toBeNull();
+    for (let second = 1; second <= 5; second++) await tick(1, stopped);
     await tick(1, { instantaneousCadenceRpm: 80 });
     expect(ride.status).toBe("riding");
     expect(ride.autoPauseSeconds).toBeNull();
@@ -904,14 +909,18 @@ describe("ride lifecycle against the FTMS simulator", () => {
   it("cancels at the cadence threshold and starts a new full countdown after stopping again", async () => {
     const { ride, tick } = await setup();
     await ride.start(createWorkout("free", 30, 100));
-    await tick(1, { instantaneousCadenceRpm: 19.5 });
-    for (let second = 1; second <= 19; second++) await tick(1, { instantaneousCadenceRpm: 0 });
+    await tick(1, { ...stopped, instantaneousCadenceRpm: 19.5 });
+    for (let second = 1; second <= 9; second++) await tick(1, stopped);
+    expect(ride.autoPauseSeconds).toBeNull();
+    await tick(1, stopped);
+    expect(ride.autoPauseSeconds).toBe(10);
+    for (let second = 11; second <= 19; second++) await tick(1, stopped);
     expect(ride.autoPauseSeconds).toBe(1);
-    await tick(1, { instantaneousCadenceRpm: 20 });
+    await tick(1, { ...stopped, instantaneousCadenceRpm: 20 });
     expect(ride.autoPauseSeconds).toBeNull();
     expect(ride.status).toBe("riding");
-    await tick(1, { instantaneousCadenceRpm: 0 });
-    expect(ride.autoPauseSeconds).toBe(20);
+    await tick(1, stopped);
+    expect(ride.autoPauseSeconds).toBeNull();
     await ride.pause();
     expect(ride.autoPauseSeconds).toBeNull();
     await ride.finish();
@@ -920,25 +929,25 @@ describe("ride lifecycle against the FTMS simulator", () => {
   it("does not interpret missing cadence or zero power as stopped pedaling", async () => {
     const { ride, tick } = await setup();
     await ride.start(createWorkout("free", 30, 100));
-    await tick(1, { instantaneousCadenceRpm: 0 });
-    expect(ride.autoPauseSeconds).toBe(20);
+    await tick(1, stopped);
+    expect(ride.autoPauseSeconds).toBeNull();
     for (let second = 1; second <= 25; second++)
       await tick(1, { instantaneousCadenceRpm: undefined, instantaneousPowerWatts: 0 });
     expect(ride.autoPauseSeconds).toBeNull();
     expect(ride.status).toBe("riding");
-    await tick(1, { instantaneousCadenceRpm: 0 });
-    expect(ride.autoPauseSeconds).toBe(20);
+    await tick(1, stopped);
+    expect(ride.autoPauseSeconds).toBeNull();
   });
   it("waits for a pending command without a negative countdown, then pauses once", async () => {
-    const { ride, tick, setClock, trainer } = await setup(25);
+    const { ride, tick, setClock, trainer, transport } = await setup(25);
     const start = ride.start(createWorkout("free", 30, 100));
     await vi.advanceTimersByTimeAsync(100);
     await start;
-    for (let second = 1; second <= 20; second++) await tick(1, { instantaneousCadenceRpm: 0 });
+    for (let second = 1; second <= 20; second++) await tick(1, stopped);
     const pause = vi.spyOn(trainer, "pause");
     const adjustment = ride.adjust(-60);
-    if (trainer.telemetry.current) trainer.telemetry.current.instantaneousCadenceRpm = 0;
     setClock(21000);
+    transport.emitNotification(FTMS_UUIDS.indoorBikeData, Uint8Array.of(0x45, 0, 0, 0, 0, 0));
     await ride.tick();
     expect(ride.status).toBe("riding");
     expect(ride.autoPauseSeconds).toBe(0);
@@ -948,10 +957,93 @@ describe("ride lifecycle against the FTMS simulator", () => {
     expect(ride.autoPauseSeconds).toBe(0);
     await vi.advanceTimersByTimeAsync(25);
     await adjustment;
-    await tick(1, { instantaneousCadenceRpm: 0 });
+    await tick(1, stopped);
     expect(ride.status).toBe("paused");
     expect(pause).toHaveBeenCalledTimes(1);
     expect(ride.autoPauseSeconds).toBeNull();
+  });
+  it("does not start a stop timer when cadence reads zero against sustained 105 W", async () => {
+    const { ride, tick } = await setup();
+    await ride.start(createWorkout("free", 30, 105));
+    for (let second = 1; second <= 27; second++) {
+      await tick(1, { instantaneousCadenceRpm: 0, instantaneousPowerWatts: 105 });
+      expect(ride.autoPauseSeconds).toBeNull();
+    }
+    expect(ride.status).toBe("riding");
+    expect(ride.averagePower).toBe(105);
+    expect(ride.target).toBe(50); // ERG protection still acts on low cadence.
+  });
+  it("requires new cadence to confirm a stop and clears the warning on returning power", async () => {
+    const { ride, tick, setClock, transport } = await setup();
+    await ride.start(createWorkout("free", 30, 105));
+    for (let second = 1; second <= 20; second++) await tick(1, stopped);
+    expect(ride.autoPauseSeconds).toBe(1);
+    setClock(21000);
+    await ride.tick();
+    expect(ride.autoPauseSeconds).toBe(1);
+    setClock(22000);
+    transport.emitNotification(FTMS_UUIDS.indoorBikeData, Uint8Array.of(0x41, 0, 105, 0));
+    await ride.tick();
+    expect(ride.autoPauseSeconds).toBeNull();
+    expect(ride.status).toBe("riding");
+  });
+  it("combines split power and cadence without reusing cadence to raise ERG", async () => {
+    const { ride, trainer, setClock, transport } = await setup();
+    await ride.start(createWorkout("free", 30, 180));
+    const send = (...bytes: number[]): void =>
+      transport.emitNotification(FTMS_UUIDS.indoorBikeData, Uint8Array.of(...bytes));
+    setClock(300);
+    send(0x41, 0, 105, 0);
+    setClock(1000);
+    send(0x05, 0, 168, 0);
+    await ride.tick();
+    expect(ride.samples.at(-1)).toMatchObject({ watts: 105, cadence: 84 });
+    expect(ride.target).toBe(120);
+    setClock(2000);
+    send(0x41, 0, 110, 0);
+    await ride.tick();
+    expect(ride.samples.at(-1)).toMatchObject({ watts: 110, cadence: 84 });
+    expect(trainer.telemetry.current?.instantaneousCadenceRpm).toBeUndefined();
+    expect(ride.target).toBe(120);
+    setClock(3600);
+    send(0x00, 0, 100, 0);
+    await ride.tick();
+    expect(ride.samples.at(-1)).toMatchObject({ watts: 110, cadence: null, speed: 1 });
+    setClock(4600);
+    send(0x05, 0, 170, 0);
+    await ride.tick();
+    expect(ride.samples.at(-1)).toMatchObject({ watts: null, cadence: 85, speed: 1 });
+    expect(ride.measuredSeconds).toBeCloseTo(3.6);
+    await ride.pause();
+    await ride.resume();
+    expect(ride.telemetry?.instantaneousCadenceRpm).toBeUndefined();
+  });
+  it("cannot ramp from a power packet that arrived just after a zero cadence packet", async () => {
+    const { ride, setClock, transport } = await setup();
+    await ride.start(createWorkout("free", 30, 180));
+    setClock(900);
+    transport.emitNotification(FTMS_UUIDS.indoorBikeData, Uint8Array.of(0x05, 0, 0, 0));
+    setClock(1000);
+    transport.emitNotification(FTMS_UUIDS.indoorBikeData, Uint8Array.of(0x41, 0, 105, 0));
+    await ride.tick();
+    expect(ride.telemetry?.instantaneousCadenceRpm).toBe(0);
+    expect(ride.target).toBe(100);
+    expect(ride.ergGuidance).toContain("check cadence");
+  });
+  it("expires power without treating a quiet trainer as stopped, then resumes readings", async () => {
+    const { ride, tick, setClock } = await setup();
+    await ride.start(createWorkout("free", 30, 105));
+    await tick(1, { instantaneousPowerWatts: 105, instantaneousCadenceRpm: 85 });
+    setClock(3500);
+    await ride.tick();
+    expect(ride.telemetry?.instantaneousPowerWatts).toBe(105);
+    setClock(4000);
+    await ride.tick();
+    expect(ride.samples.at(-1)?.watts).toBeNull();
+    expect(ride.autoPauseSeconds).toBeNull();
+    await tick(1, { instantaneousPowerWatts: 106, instantaneousCadenceRpm: 85 });
+    expect(ride.samples.at(-1)?.watts).toBe(106);
+    expect(ride.status).toBe("riding");
   });
   it("pauses when telemetry becomes stale", async () => {
     const { ride, tick, setClock } = await setup();

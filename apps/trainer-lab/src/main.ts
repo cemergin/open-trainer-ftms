@@ -469,9 +469,14 @@ function renderLiveMetrics(
 ): void {
   const { intensity, controlMode, status, elapsed, workoutElapsed, plannedTarget } = session;
   const telemetry = connected ? session.telemetry : null;
-  renderLiveChart(session.samples, elapsed, controlMode, status);
+  const watts = renderLiveChart(session.samples, elapsed, controlMode, status);
+  const showingPower =
+    telemetry?.instantaneousPowerWatts !== undefined && watts !== null && !session.powerSignalBreak;
   renderInstruments({
-    telemetry,
+    telemetry:
+      showingPower && status === "riding"
+        ? { ...telemetry, instantaneousPowerWatts: watts }
+        : telemetry,
     status,
     controlMode,
     target: plannedTarget,

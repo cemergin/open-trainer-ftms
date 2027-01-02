@@ -76,7 +76,7 @@ it("keeps actual watts, target, intensity, speed and the valid integer range dis
   expect(get("power").textContent).toBe("113");
   expect(get("target").textContent).toBe("105");
   expect(get("live-speed").textContent).toBe("24.0");
-  expect(get("pocket-range").textContent).toBe("108–118 W");
+  expect(get("pocket-range").textContent).toBe("105–121 W");
   expect(get("ride-feedback").dataset.band).toBe("pocket");
   expect(get("elapsed").textContent).toBe("00:12");
   expect(get("remaining").textContent).toBe("01:20");

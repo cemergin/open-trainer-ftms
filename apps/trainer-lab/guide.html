@@ -195,15 +195,15 @@
               alt="Dashboard with watts, intensity buttons, cadence, timers, the next interval and a two-minute power and heart-rate chart."
           /></a>
           <figcaption>
-            The green trace shows watts and the pink trace shows beats per minute. The grey dashed
-            line is the ERG target. Missing readings leave gaps.
+            Green shows power smoothed over three seconds. Pink shows heart rate. The dashed line is
+            the ERG target. Missing signals leave gaps.
           </figcaption>
         </figure>
         <h3>Make changes while riding</h3>
         <p>
           Start pedaling before you start or resume. In ERG, − and + change the whole workout in
           five percentage point steps from 50% to 150%. <strong>In the pocket</strong> means within
-          5 W or 5% of the current target, whichever is larger. Blue is below, lime is on target and
+          8 W or 5% of the current target, whichever is larger. Blue is below, lime is on target and
           orange is above. In immersive view the border is blue below target, green in the pocket
           and red above. It fades out during transitions.
         </p>
@@ -278,9 +278,9 @@
         <h2>05 / Pause or pick up where you left off</h2>
         <p>
           <strong>Pause ride</strong> stops the clock. Escape pauses outside fullscreen and form
-          fields. A reported cadence under 20 rpm for 20 seconds triggers auto-pause. Missing
-          cadence alone cannot trigger it. The app also pauses on stale trainer data or detected
-          browser sleep. Keep the tab visible so the browser can honor the screen wake request.
+          fields. Auto-pause needs 20 seconds of readings below 20 rpm. The timer appears for the
+          final 10 seconds. Reaching 20 W or 20 rpm cancels it. Missing cadence alone cannot trigger
+          it. Trainer silence or browser sleep pauses the ride separately. Keep the tab visible.
         </p>
         <figure>
           <a href="./guide/recover.png"

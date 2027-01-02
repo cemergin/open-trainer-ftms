@@ -134,7 +134,7 @@ function renderGuidance({
   autoPause,
 }: Instruments): void {
   byId("auto-pause").hidden = autoPause === null;
-  text("auto-pause-countdown", autoPause === 0 ? "Pausing…" : `${autoPause ?? 20}s`);
+  text("auto-pause-countdown", autoPause === 0 ? "Pausing…" : `${autoPause ?? 10}s`);
   renderFeedback(
     telemetry?.instantaneousPowerWatts,
     controlMode === "erg" ? target : 0,

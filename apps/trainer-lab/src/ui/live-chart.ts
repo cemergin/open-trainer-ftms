@@ -20,6 +20,31 @@ interface LiveChartData {
   latestHeartRate: number | null;
 }
 
+// Samples are recorded about once a second. A trailing median rejects an isolated
+// dropout without blending across a pause, missing readings or a source change.
+function displayWatts(samples: readonly RideSample[], index: number): number | null {
+  const current = samples[index];
+  const previous = samples[index - 1];
+  const first = samples[index - 2];
+  if (!current || current.watts === null) return null;
+  if (
+    !previous ||
+    !first ||
+    previous.watts === null ||
+    first.watts === null ||
+    current.signalBreak ||
+    previous.signalBreak ||
+    current.seconds - first.seconds > 3 ||
+    previous.seconds <= first.seconds ||
+    current.seconds <= previous.seconds
+  )
+    return current.watts;
+  const a = first.watts,
+    b = previous.watts,
+    c = current.watts;
+  return Math.max(Math.min(a, b), Math.min(Math.max(a, b), c));
+}
+
 /** Use recorded active time so pauses freeze the chart and recovery restores its history. */
 export function liveChartData(
   samples: readonly RideSample[],
@@ -30,15 +55,21 @@ export function liveChartData(
   const start = end - WINDOW_SECONDS;
   let first = samples.length;
   while (first > 0 && (samples[first - 1]?.seconds ?? -Infinity) >= start) first--;
-  const recent = samples.slice(first).filter((sample) => sample.seconds <= elapsed);
+  const recent: RideSample[] = [];
+  for (let i = first; i < samples.length; i++) {
+    const sample = samples[i];
+    if (sample && sample.seconds <= elapsed)
+      recent.push({ ...sample, watts: displayWatts(samples, i) });
+  }
   const erg = mode === "erg";
-  let powerMax = 200;
+  let powerMax = 0;
   let heartRateMax = 200;
   for (const sample of recent) {
     powerMax = Math.max(powerMax, sample.watts ?? 0, erg ? sample.target : 0);
     heartRateMax = Math.max(heartRateMax, sample.heartRate ?? 0);
   }
-  powerMax = Math.ceil(powerMax / 100) * 100;
+  // Leave headroom so a few watts either side of a round target don't rescale the chart.
+  powerMax = Math.max(200, Math.ceil((powerMax + 10) / 50) * 50);
   heartRateMax = Math.ceil(heartRateMax / 20) * 20;
   const last = recent.at(-1);
   const fresh = last && elapsed - last.seconds <= 5;
@@ -71,7 +102,10 @@ function linePath(
     }
     const x = (((sample.seconds - start) / WINDOW_SECONDS) * WIDTH).toFixed(1);
     const y = (TOP + HEIGHT * (1 - Math.max(0, value) / maximum)).toFixed(1);
-    const connected = sample.seconds > previous && sample.seconds - previous <= 5;
+    const connected =
+      !(metric === "watts" && sample.signalBreak) &&
+      sample.seconds > previous &&
+      sample.seconds - previous <= 5;
     // A zero-length segment makes a single sample visible with round line caps.
     path += `${connected ? "L" : "M"}${x},${y}${connected ? "" : `L${x},${y}`} `;
     previous = sample.seconds;
@@ -84,7 +118,7 @@ export function renderLiveChart(
   elapsed: number,
   mode: RideControlMode,
   status: RideStatus,
-): void {
+): number | null {
   const chart = liveChartData(samples, elapsed, mode);
   for (const metric of ["power", "heartRate", "target"] as const)
     byId(`live-chart-${metric}`, SVGElement).setAttribute("d", chart[metric]);
@@ -101,7 +135,7 @@ export function renderLiveChart(
   byId("live-chart-heart-help").hidden = chart.latestHeartRate !== null;
   byId("live-chart", SVGElement).setAttribute(
     "aria-label",
-    `Recorded power and heart rate from ${formatTime(Math.floor(chart.start))} to ${formatTime(Math.floor(chart.end))} of active ride time. Latest sample: ${power}, ${heartRate}. Power uses the left scale; heart rate uses the right. Missing readings leave gaps.${mode === "erg" ? " Dashed line: ERG power target." : ""}`,
+    `Three-second power and live heart rate from ${formatTime(Math.floor(chart.start))} to ${formatTime(Math.floor(chart.end))} of active ride time. Latest display: ${power}, ${heartRate}. Power uses the left scale; heart rate uses the right. Missing readings leave gaps.${mode === "erg" ? " Dashed line: ERG power target." : ""}`,
   );
   byId("live-chart-note").textContent = {
     ready: "Start a ride to see your effort take shape.",
@@ -112,4 +146,5 @@ export function renderLiveChart(
     finished: "Session ended · your final recorded effort",
     interrupted: "Connection interrupted · recorded effort kept",
   }[status];
+  return chart.latestPower;
 }

@@ -2,8 +2,11 @@ import { describe, expect, it } from "vitest";
 import { EffortGrace, inPocket, pocketTolerance } from "../src/effort";
 
 describe("Power pocket", () => {
-  it("uses five percent with a five watt floor and includes the boundary", () => {
-    expect(pocketTolerance(60)).toBe(5);
+  it("uses five percent with a eight watt floor and includes the boundary", () => {
+    expect(pocketTolerance(60)).toBe(8);
+    expect(inPocket(97, 105)).toBe(true);
+    expect(inPocket(113, 105)).toBe(true);
+    expect(inPocket(96, 105)).toBe(false);
     expect(inPocket(105, 100)).toBe(true);
     expect(inPocket(189, 200)).toBe(false);
     expect(inPocket(190, 200)).toBe(true);
