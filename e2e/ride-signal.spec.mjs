@@ -39,6 +39,16 @@ function mockBike() {
   globalThis.emitBike = (...bytes) => notify(bike, data(...bytes));
 }
 
+test("compact setup keeps the trainer safety notice and Start ride in view", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.addInitScript(mockBike);
+  await page.goto("./");
+  await page.locator("#connect-real").click();
+  await expect(page.locator("#bike-safety")).toBeInViewport({ ratio: 1 });
+  await expect(page.locator("#start")).toBeEnabled();
+  await expect(page.locator("#start")).toBeInViewport({ ratio: 1 });
+});
+
 test("105 W stays steady through split messages and single zeros, then expires on silence", async ({
   page,
 }) => {

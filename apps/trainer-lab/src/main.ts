@@ -84,7 +84,6 @@ let archivedRideId: string | undefined;
 let profileKey = "";
 let profileStage = "";
 const supportsBluetooth = bluetoothSupported();
-byId("browser-help").hidden = supportsBluetooth;
 const spice = mountWorkoutSpice(mode, render);
 const updateArcade = mountArcade(render, () => training.lap());
 const updateImmersive = mountImmersive();
@@ -317,6 +316,7 @@ function render(): void {
 }
 
 function renderConnection(connected: boolean, active: boolean): void {
+  byId("browser-help").hidden = supportsBluetooth || connected;
   ui.connect.hidden = connected;
   ui.demo.hidden = connected;
   ui.connect.disabled = connecting || !supportsBluetooth;

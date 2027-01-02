@@ -436,8 +436,14 @@ test("the inline picker filters and previews the same workout without starting t
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
+  await page.addInitScript(() =>
+    Object.defineProperty(navigator, "bluetooth", { value: undefined }),
+  );
   await page.goto("./");
+  await expect(page.locator("#browser-help")).toBeVisible();
+  await expect(page.locator("#start")).toBeInViewport({ ratio: 1 });
   await page.locator("#connect-simulator").click();
+  await expect(page.locator("#browser-help")).toBeHidden();
   const panel = page.locator(".setup-panel");
   const cards = panel.locator("#workout-options label:visible");
   await expect(cards).toHaveCount(8);
