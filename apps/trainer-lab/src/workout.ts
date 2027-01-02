@@ -6,7 +6,6 @@ export const WORKOUT_OPTIONS = [
     name: "Steady ride",
     focus: "Aerobic endurance",
     description: "Warm up, find your rhythm, cool down.",
-    icon: "sun",
     suggestedWatts: 100,
   },
   {
@@ -14,7 +13,6 @@ export const WORKOUT_OPTIONS = [
     name: "Five efforts",
     focus: "Repeat efforts",
     description: "Five short efforts with easy recoveries.",
-    icon: "zap",
     suggestedWatts: 100,
   },
   {
@@ -22,7 +20,6 @@ export const WORKOUT_OPTIONS = [
     name: "Recovery spin",
     focus: "Active recovery",
     description: "An easy spin with a gentle power target.",
-    icon: "leaf",
     suggestedWatts: 75,
   },
   {
@@ -30,7 +27,6 @@ export const WORKOUT_OPTIONS = [
     name: "Tempo cruise",
     focus: "Sustained power",
     description: "Build into a longer, steady effort.",
-    icon: "wind",
     suggestedWatts: 100,
   },
   {
@@ -38,7 +34,6 @@ export const WORKOUT_OPTIONS = [
     name: "Rolling hills",
     focus: "Hill repeats",
     description: "Three rises and recoveries in an ERG power profile.",
-    icon: "activity",
     suggestedWatts: 90,
   },
   {
@@ -46,7 +41,6 @@ export const WORKOUT_OPTIONS = [
     name: "Mountain climb",
     focus: "Climbing endurance",
     description: "An ERG power profile that builds to a summit, then eases.",
-    icon: "mountain",
     suggestedWatts: 90,
   },
   {
@@ -54,7 +48,6 @@ export const WORKOUT_OPTIONS = [
     name: "City surges",
     focus: "Acceleration",
     description: "Push on the straights, spin easy through the bends.",
-    icon: "city",
     suggestedWatts: 90,
   },
   {
@@ -62,7 +55,6 @@ export const WORKOUT_OPTIONS = [
     name: "Free ride",
     focus: "Self-paced",
     description: "Choose your power and ride for as long as you like.",
-    icon: "infinity",
     suggestedWatts: 100,
   },
 ] as const;

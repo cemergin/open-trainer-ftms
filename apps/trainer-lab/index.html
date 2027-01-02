@@ -439,14 +439,19 @@
                   >
                     <circle cx="8" cy="8" r="6" />
                     <path d="m12 12 6 6" /></svg
-                  >Find a ride
+                  >Search
                 </button>
                 <button id="edit-current" class="text-button" disabled>Edit workout</button>
               </div>
             </div>
-            <fieldset id="workout-options">
-              <legend class="sr-only">Choose a workout</legend>
-            </fieldset>
+            <div id="setup-finder">
+              <div class="finder-goals" id="setup-goals" role="group" aria-label="Ride goal"></div>
+              <fieldset id="workout-options" class="ride-cards">
+                <legend class="sr-only">Choose a workout</legend>
+              </fieldset>
+              <div id="saved-rides" class="ride-cards" hidden></div>
+              <p id="setup-status" class="setup-note" role="status" hidden></p>
+            </div>
             <div id="preset-settings" class="setup-settings">
               <div class="settings-row">
                 <label for="duration">DURATION</label
@@ -820,7 +825,7 @@
       </div>
       <div class="finder-goals" id="ride-goals" role="group" aria-label="Ride goal"></div>
       <p id="finder-status" class="muted" role="status"></p>
-      <div id="ride-results"></div>
+      <div id="ride-results" class="ride-cards"></div>
     </dialog>
     <dialog id="share-dialog" aria-labelledby="share-heading">
       <form method="dialog" class="dialog-heading">

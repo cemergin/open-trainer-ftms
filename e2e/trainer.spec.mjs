@@ -431,3 +431,35 @@ test("training week saves locally, validates imports and previews without taking
   await open();
   await expect(panel.getByLabel("tue workout")).toHaveValue("city");
 });
+
+test("the inline picker filters and previews the same workout without starting the trainer", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto("./");
+  await page.locator("#connect-simulator").click();
+  const panel = page.locator(".setup-panel");
+  const cards = panel.locator("#workout-options label:visible");
+  await expect(cards).toHaveCount(8);
+  await expect(panel.getByRole("searchbox")).toHaveCount(0);
+  await expect(page.locator("#start")).toBeInViewport({ ratio: 1 });
+  await panel.getByRole("button", { name: "Bursts" }).click();
+  await expect(cards).toHaveCount(2);
+  await expect(page.locator("#step-name")).toHaveText("Steady ride");
+  await panel.getByText("City surges", { exact: true }).click();
+  await panel.locator("#duration").selectOption("20");
+  await panel.locator("label:has(#spice-hot)").click();
+  const selected = panel.locator(".workout-option:has(:checked)");
+  await expect(selected.locator("small")).toHaveText("20:00");
+  await expect(selected.locator(".profile-block")).toHaveCount(
+    await page.locator("#workout-profile .profile-block").count(),
+  );
+  await expect(page.locator("#step-name")).toContainText("City surges · Hot");
+  await expect(page.locator("#ride-state")).toHaveText("STANDBY");
+  await panel.getByRole("button", { name: "All", exact: true }).click();
+  await panel.getByText("Steady ride", { exact: true }).click();
+  await page.keyboard.press("ArrowRight");
+  await expect(selected.locator("strong")).toHaveText("Five efforts");
+  await expect(selected.locator("input")).toBeFocused();
+  await expect(page.locator("#ride-finder")).toBeHidden();
+});

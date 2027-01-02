@@ -430,9 +430,6 @@ body.riding .connection-bar {
   .main-metrics {
     padding-top: var(--space-3);
   }
-  .workout-option {
-    padding: var(--space-5) var(--space-4);
-  }
 }
 
 @media (max-width: 1050px) {

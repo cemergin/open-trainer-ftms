@@ -22,7 +22,7 @@ For a physical trainer, use HTTPS or localhost and a device that advertises Blue
 
 ## Choose a ride or plan the week
 
-**Find a ride** filters the eight presets by goal, name or shape. Try “ramp” or “bursts”, choose a duration, then select a profile to preview it. **Saved** lists favorites from Workout studio. A saved workout keeps its own duration.
+Under **Choose a ride**, filter the eight presets by goal and compare the effort profiles. Pick a ride and set the duration to preview the workout. **Search** also matches names and shapes like “ramp”. **Saved** lists favorites from Workout studio and keeps each workout’s own duration.
 
 Expand **Training week** below setup. Choose a workout or rest for each day. **Suggest rides for my days** fills only the available days with 20-minute presets. Customize each duration and Spice level, then **Save week** in this browser. **Preview** uses Auto power and keeps your current ride control. Spice applies in ERG. Check the profile before pressing **Start ride**.
 

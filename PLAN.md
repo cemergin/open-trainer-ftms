@@ -23,7 +23,7 @@ This release focuses on the path from choosing a ride to saving it. The changes 
 
 ### 3. Discovery and planning
 
-1. **Find a ride** supports goals, shape and name search, durations, effort previews and saved workouts. Setup remains directly usable. Later, test recent rides and an optional guided first ride.
+1. **Choose a ride** shows goal filters, saved workouts, duration and effort previews inline. **Search** also matches names and shapes. Later, test recent rides and an optional guided first ride.
 2. **Training week** is a Monday–Sunday template with editable rides, rest days, goal-based suggestions and a separate JSON export. Import creates a draft. Preview loads a preset without starting the trainer. Add completion and perceived effort review before suggesting progressions or longer plans.
 3. **Personalization.** Evaluate baseline calibration from warm-ups and sustainable effort. Show proposed changes for rider approval, keep manual overrides and avoid automatic escalation on missing data. Keep profiles optional.
 4. **New worlds and sound.** Prototype a festival route with distinct stages and original music, then a French cycling tour with climbs, villages and a Paris finish. Separate music, ambience, coaching and effect levels. Keep scenery independent of resistance.

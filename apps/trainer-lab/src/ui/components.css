@@ -263,75 +263,73 @@ fieldset {
   border: 0;
 }
 
-.workout-option {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-4) var(--space-4);
-  margin-bottom: var(--space-2);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-control);
-  cursor: pointer;
+.ride-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+  min-width: 0;
+}
+.ride-card {
+  display: grid;
   position: relative;
-  transition:
-    background var(--motion-standard) var(--ease-standard),
-    border-color var(--motion-standard) var(--ease-standard);
+  grid-template-columns: minmax(0, 1fr) auto;
+  text-align: left;
+  white-space: normal;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  padding: var(--space-3);
+  overflow-wrap: anywhere;
+  border-radius: var(--radius-control);
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-border);
+  cursor: pointer;
 }
-
-.workout-option:has(input:checked) {
+.ride-card strong {
+  font-weight: var(--weight-bold);
+  font-size: var(--text-action);
+}
+.ride-card small {
+  font: var(--text-caption) var(--font-mono);
+  color: var(--color-card-time);
+}
+.ride-card .workout-profile {
+  display: flex;
+  gap: var(--space-hairline);
+  height: var(--space-7);
+  grid-area: auto / 1 / auto / -1;
+  margin: var(--space-1) 0;
+  overflow: hidden;
+}
+.ride-card .ride-detail {
+  grid-column: 1/-1;
+  font-size: var(--text-small);
+  font-weight: var(--weight-regular);
+  line-height: 1.4;
+  color: var(--color-text-secondary);
+}
+.ride-card:hover:not(:has(input:disabled)),
+.ride-card:focus-visible {
   border-color: var(--color-border-selected);
-  background: var(--color-accent-subtle);
 }
-
+.workout-option:has(input:checked) {
+  background: var(--color-ink);
+  color: var(--color-paper);
+  border-color: var(--color-ink);
+  --color-card-time: var(--color-accent);
+  --color-text-secondary: var(--color-paper);
+}
 .workout-option:has(input:focus-visible) {
-  outline: var(--focus-width) solid var(--color-accent);
-  outline-offset: 2px;
+  outline: var(--focus-width) solid var(--color-border-selected);
+  outline-offset: var(--focus-offset);
 }
-
 .workout-option:has(input:disabled) {
   cursor: default;
 }
-
 .workout-option input {
   position: absolute;
   opacity: 0;
   width: 1px;
   height: 1px;
-}
-
-.option-icon {
-  font-size: var(--text-heading);
-  width: 25px;
-  text-align: center;
-  color: var(--color-text-secondary);
-}
-
-.workout-option strong {
-  font-size: var(--text-compact);
-  font-weight: var(--weight-medium);
-  display: block;
-}
-
-.workout-option small {
-  display: block;
-  font-size: var(--text-label);
-  color: var(--color-text-muted);
-  margin-top: var(--space-2);
-}
-
-.radio-mark {
-  margin-left: auto;
-  width: 12px;
-  height: 12px;
-  flex-shrink: 0;
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-circle);
-}
-
-.workout-option:has(input:checked) .radio-mark {
-  background: var(--color-accent);
-  border: 3px solid var(--color-border-strong);
-  box-shadow: 0 0 0 1px var(--color-accent);
 }
 
 select,
@@ -412,11 +410,6 @@ select {
 
   .text-button:hover:not(:disabled) {
     color: var(--color-accent);
-  }
-
-  .workout-option:hover:not(:has(input:disabled)) {
-    background: var(--color-accent-subtle);
-    border-color: var(--color-border-selected);
   }
 }
 

@@ -33,7 +33,7 @@ import {
 import { renderInstruments } from "./ui/instruments";
 import { profileBar } from "./ui/workout-profile";
 import { mountWeek } from "./ui/week";
-import { mountRideFinder } from "./ui/ride-finder";
+import { mountInlineFinder, mountRideFinder } from "./ui/ride-finder";
 import { mountWorkoutPicker, selectPreset } from "./ui/workout-picker";
 import { renderRideHistory } from "./ui/history";
 import { renderLiveChart } from "./ui/live-chart";
@@ -116,6 +116,12 @@ const training = mountTrainingTools({
   },
 });
 training.refreshStorage();
+const updateFinder = mountInlineFinder(
+  ui.options,
+  ui.duration,
+  presetWorkout,
+  training.chooseWorkout,
+);
 mountRideFinder(ui.options, ui.duration, presetWorkout, training.chooseWorkout);
 mountWeek((day) => {
   if (ui.options.disabled) return;
@@ -415,13 +421,15 @@ function renderSetup(status: RideStatus, controlMode: RideControlMode, workout: 
   byId("week-panel").hidden = ui.options.disabled;
   byId("find-ride", HTMLButtonElement).disabled = ui.options.disabled;
   const custom = Boolean(training.customWorkout);
-  ui.options.hidden = custom;
+  byId("setup-finder").hidden = custom;
   byId("preset-settings").hidden = custom;
   ui.watts.disabled =
     status !== "ready" || controlMode !== "erg" || Boolean(training.customWorkout);
   byId("power-setting").hidden = controlMode !== "erg";
   byId("target-help").hidden = custom || controlMode !== "erg";
   ui.duration.disabled = status !== "ready" || mode() === "free";
+  if (status === "ready" && !custom && ui.watts.checkValidity())
+    updateFinder(workout, controlMode, ui.watts.value || `auto-${automaticTarget()}`);
   spice.update(workout, mode(), controlMode, status !== "ready", Boolean(training.customWorkout));
 
   text(

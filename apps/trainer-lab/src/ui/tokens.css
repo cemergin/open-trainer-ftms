@@ -10,6 +10,7 @@
   --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
 
   --color-cyan: #a4d5ed;
+  --color-card-time: var(--color-cyan);
   --color-lilac: #cabbf4;
   --color-background: #161518;
   --color-surface: #222124;
@@ -161,6 +162,7 @@
   --color-text: var(--color-ink);
   --color-text-secondary: #383639;
   --color-text-muted: #565258;
+  --color-card-time: var(--color-text-muted);
   --color-border: var(--color-paper-line);
   --color-border-strong: #827d77;
   --color-border-selected: var(--color-ink);

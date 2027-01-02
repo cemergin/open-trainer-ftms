@@ -56,6 +56,7 @@ class EditorView implements WorkoutEditor {
           if (!this.saved.value) throw new Error("Choose a saved workout first.");
           removeWorkoutProfile(this.saved.value);
           this.refreshFavorites();
+          this.container.dispatchEvent(new Event("favorites-changed"));
           this.announce("Saved workout removed.");
         }),
       ),
@@ -95,6 +96,7 @@ class EditorView implements WorkoutEditor {
           saveWorkoutProfile(profile);
           this.profile = profile;
           this.refreshFavorites();
+          this.container.dispatchEvent(new Event("favorites-changed"));
           this.saved.value = profile.id;
           this.announce("Workout saved on this device.");
         }),

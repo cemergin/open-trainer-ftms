@@ -5,8 +5,8 @@ import { createWorkout } from "../src/workout";
 import { profileFromWorkout } from "../src/workout-profile";
 import { saveWorkoutProfile } from "../src/services";
 import { byId } from "../src/ui/dom";
-import { mountWorkoutPicker } from "../src/ui/workout-picker";
-import { mountRideFinder } from "../src/ui/ride-finder";
+import { mountWorkoutPicker, selectPreset } from "../src/ui/workout-picker";
+import { mountInlineFinder, mountRideFinder } from "../src/ui/ride-finder";
 
 function setup(): {
   options: HTMLFieldSetElement;
@@ -88,4 +88,48 @@ it("keeps presets available when storage cannot be read and blocks changes while
   results()[1]?.click();
   expect(dialog.open).toBe(true);
   expect(options.querySelector<HTMLInputElement>("input:checked")?.value).toBe("endurance");
+});
+
+it("keeps inline filtering separate from selection and reveals an outside preview", () => {
+  const { options, minutes, dialog, choose } = setup();
+  dialog.close();
+  const update = mountInlineFinder(options, minutes, (id, m) => createWorkout(id, m, 105), choose);
+  const workout = createWorkout("endurance", 30, 105);
+  update(workout, "erg", "105");
+  const profile = options.querySelector(".workout-profile");
+  update(workout, "erg", "105");
+  expect(options.querySelector(".workout-profile")).toBe(profile);
+  const goals = byId("setup-goals");
+  goals.querySelector<HTMLButtonElement>('[title="Climb stronger"]')?.click();
+  expect(options.querySelectorAll("label:not([hidden])")).toHaveLength(2);
+  expect(byId("setup-status").textContent).toContain("Steady ride");
+  expect(options.querySelector<HTMLInputElement>("input:checked")?.value).toBe("endurance");
+  selectPreset(options, minutes, "city", "40");
+  update(createWorkout("city", 40, 105), "erg", "105");
+  expect(options.querySelectorAll("label:not([hidden])")).toHaveLength(8);
+  expect(options.querySelector("label:has(:checked) small")?.textContent).toBe("40:00");
+  expect(byId("setup-status").hidden).toBe(true);
+  expect(document.activeElement).toBe(options.querySelector("input:checked"));
+  expect(choose).not.toHaveBeenCalled();
+});
+
+it("refreshes inline saved rides, guards locked choices and restores the presets", () => {
+  const { options, minutes, dialog, choose } = setup();
+  dialog.close();
+  mountInlineFinder(options, minutes, (id, m) => createWorkout(id, m, 100), choose);
+  byId("setup-goals").querySelector<HTMLButtonElement>('[title="Saved"]')?.click();
+  expect(byId("setup-status").textContent).toContain("Save a favorite");
+  saveWorkoutProfile(profileFromWorkout(createWorkout("tempo", 40, 100), "fav"));
+  byId("workout-editor").dispatchEvent(new Event("favorites-changed"));
+  const saved = byId("saved-rides").querySelector("button");
+  expect(saved?.textContent).toContain("40:00");
+  options.disabled = true;
+  saved?.click();
+  expect(choose).not.toHaveBeenCalled();
+  options.disabled = false;
+  saved?.click();
+  expect(choose).toHaveBeenCalledWith(expect.objectContaining({ seconds: 2400 }));
+  byId("clear-custom").click();
+  expect(options.hidden).toBe(false);
+  expect(byId("saved-rides").hidden).toBe(true);
 });
