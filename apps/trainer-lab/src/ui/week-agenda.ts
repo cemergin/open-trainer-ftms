@@ -1,10 +1,20 @@
+import type { RideRecord } from "../ride";
 import { rideOutcome } from "../ride-plan";
 import { trainerLog, pinRide } from "../services";
 import { createSession, isSessionId, sessionById } from "../sessions";
 import type { Day, PlannedRide, TrainingWeek } from "../training-week";
 import { createWorkout, WORKOUT_OPTIONS } from "../workout";
 import { spiceWorkout } from "../workout-spice";
-import { localDate, recordingFor, rideName, shiftDate, shortDate, slotKey } from "../week-calendar";
+import {
+  localDate,
+  recordingsFor,
+  rideName,
+  shiftDate,
+  shortDate,
+  slotKey,
+} from "../week-calendar";
+import { chooseRecording } from "./completion-picker";
+import { rideScore } from "./ride-score";
 import { byId, text } from "./dom";
 import { miniProfile } from "./workout-profile";
 
@@ -59,6 +69,61 @@ function dayCard(
   return card;
 }
 
+function recordedDate(ride: RideRecord): string {
+  return shortDate(localDate(new Date(ride.startedAt)));
+}
+
+function showCompletion(
+  card: HTMLElement,
+  day: PlannedRide,
+  ride: RideRecord,
+  openRecord?: (id: string) => void,
+): void {
+  card.classList.add("completed");
+  const cue = card.querySelector(".week-purpose");
+  if (!cue) return;
+  const label =
+    (rideOutcome(ride) === "Workout complete" ? "✓ Completed" : "✓ With skips") +
+    " · " +
+    recordedDate(ride);
+  if (openRecord) {
+    const link = document.createElement("button");
+    link.type = "button";
+    link.className = "text-button";
+    link.textContent = label + " ↗";
+    link.setAttribute(
+      "aria-label",
+      label + " ↗ · View recording · " + day.day.toUpperCase() + " · " + ride.name,
+    );
+    link.onclick = () => openRecord(ride.startedAt);
+    cue.replaceChildren(link);
+  } else cue.textContent = label;
+  cue.append(rideScore(ride));
+}
+
+function offerCompletion(
+  card: HTMLElement,
+  button: HTMLButtonElement,
+  day: PlannedRide,
+  date: string,
+  choices: RideRecord[],
+  change: (ride: RideRecord) => Promise<void>,
+): void {
+  const cue = card.querySelector(".week-purpose");
+  const single = choices.length === 1 ? choices[0] : undefined;
+  if (single) {
+    cue?.replaceChildren("Saved ride", rideScore(single));
+    button.textContent = "Mark complete · " + recordedDate(single);
+    button.onclick = () => change(single);
+    return;
+  }
+  cue?.replaceChildren(String(choices.length) + " matching rides");
+  button.textContent = "Mark complete";
+  button.setAttribute("aria-haspopup", "dialog");
+  button.onclick = () =>
+    chooseRecording(shortDate(date) + " · " + rideLabel(day), choices, (ride) => void change(ride));
+}
+
 export function showAgenda(
   plan: TrainingWeek,
   monday: string,
@@ -76,42 +141,20 @@ export function showAgenda(
     const card = dayCard(day, date, i === today, setup);
     if (day.type === "rest") return card;
     total++;
-    const match = recordingFor(records, monday, day);
+    const match = recordingsFor(records, monday, day);
     if (i >= today && !match?.pinned) next ??= day;
     if (!match) return card;
-    const { ride, pinned } = match;
-    const when = shortDate(localDate(new Date(ride.startedAt)));
     const button = document.createElement("button");
-    if (pinned) {
-      complete++;
-      card.classList.add("completed");
-      const cue = card.querySelector(".week-purpose");
-      const label =
-        (rideOutcome(ride) === "Workout complete" ? "✓ Completed" : "✓ With skips") + " · " + when;
-      if (cue && openRecord) {
-        const link = document.createElement("button");
-        link.type = "button";
-        link.className = "text-button week-purpose";
-        link.textContent = label + " ↗";
-        link.setAttribute(
-          "aria-label",
-          label + " ↗ · View recording · " + day.day.toUpperCase() + " · " + ride.name,
-        );
-        link.onclick = () => openRecord(ride.startedAt);
-        cue.replaceWith(link);
-      } else if (cue) cue.textContent = label;
-    }
     button.className = "text-button pin-ride";
-    button.textContent = pinned ? "Undo completion" : "Mark complete · " + when;
-    button.setAttribute(
-      "aria-label",
-      button.textContent + " · " + day.day.toUpperCase() + " · " + ride.name,
-    );
-    button.onclick = async () => {
+    const change = async (ride: RideRecord): Promise<void> => {
+      if (!card.isConnected || button.disabled) return;
       button.disabled = true;
-      const success = await pinRide(ride.startedAt, pinned ? undefined : slotKey(monday, day));
+      const success = await pinRide(
+        ride.startedAt,
+        match.pinned ? undefined : slotKey(monday, day),
+      );
       button.disabled = false;
-      if (!card.isConnected) return;
+      if (!byId("week-strip").contains(card)) return;
       if (success) {
         showAgenda(plan, monday, today, setup, onPin, openRecord);
         onPin?.();
@@ -120,12 +163,24 @@ export function showAgenda(
       text(
         "week-status",
         success
-          ? pinned
+          ? match.pinned
             ? "Completion undone. Your ride is still in Past rides."
             : shortDate(date) + " workout marked complete."
           : "Could not update your ride. Reload and try again.",
       );
     };
+    if (match.pinned) {
+      complete++;
+      showCompletion(card, day, match.ride, openRecord);
+      button.textContent = "Undo completion";
+      button.onclick = () => change(match.ride);
+    } else {
+      offerCompletion(card, button, day, date, match.choices, change);
+    }
+    button.setAttribute(
+      "aria-label",
+      button.textContent + " · " + day.day.toUpperCase() + " · " + rideName(day),
+    );
     card.append(button);
     return card;
   });

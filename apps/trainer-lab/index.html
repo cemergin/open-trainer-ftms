@@ -1105,6 +1105,22 @@
       <button class="button subtle" id="link-download">Download signal report</button>
       <button id="link-stop" class="button stop-button" hidden>End ride</button>
     </dialog>
+    <dialog
+      id="completion-picker"
+      class="training-dialog"
+      aria-labelledby="completion-title"
+      aria-describedby="completion-help"
+    >
+      <form method="dialog" class="dialog-heading">
+        <h2 id="completion-title">Choose a saved ride</h2>
+        <button type="submit" class="icon-button" aria-label="Cancel completion">×</button>
+      </form>
+      <p id="completion-workout" class="eyebrow"></p>
+      <p id="completion-help">
+        Select the ride that counts for this workout. Your weekly totals stay the same.
+      </p>
+      <div id="completion-choices"></div>
+    </dialog>
     <dialog id="schedule-ride" class="training-dialog" aria-labelledby="schedule-title">
       <form method="dialog" class="dialog-heading">
         <h2 id="schedule-title">Schedule again</h2>

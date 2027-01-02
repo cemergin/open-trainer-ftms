@@ -26,6 +26,12 @@ export interface RideAnalysis {
   peakPower: number | null;
   targetError: number | null;
 }
+export function pocketPercent({ targetSeconds, onTargetSeconds }: RideAnalysis): string | null {
+  return targetSeconds
+    ? Math.round((100 * onTargetSeconds) / targetSeconds).toString() + "%"
+    : null;
+}
+
 /** Integrate each sampled interval, excluding gaps rather than treating absent data as zero. */
 export function analyzeRide(record: RideRecord, ftp = 200): RideAnalysis {
   if (!Number.isFinite(ftp) || ftp < 25 || ftp > 600)

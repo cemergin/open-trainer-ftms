@@ -13,6 +13,7 @@ import {
   shortDate,
   slotKey,
 } from "../week-calendar";
+import { rideScore } from "./ride-score";
 import { addEffortChoices } from "./recap";
 import { byId, text } from "./dom";
 
@@ -129,6 +130,7 @@ export function logActions(
 ): HTMLElement {
   const group = document.createElement("div");
   group.className = "history-links";
+  if (record.completed && !record.simulator) group.append(rideScore(record));
   const status = document.createElement("small");
   status.setAttribute("role", "status");
   const select = document.createElement("select");

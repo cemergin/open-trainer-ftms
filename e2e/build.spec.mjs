@@ -273,3 +273,56 @@ test("workout log distinguishes a prior slot from activity week and uses the mat
   await expect(id("week-title")).toContainText("Mar 2");
   await expect(id("log-rows")).toContainText("Planned Mar 1");
 });
+
+test("workout log uses the chosen ride's score without duplicating training or changing effort", async ({
+  page,
+}) => {
+  const id = (name) => page.locator("#" + name);
+  const steady = {
+    ...recording(true),
+    simulator: false,
+    startedAt: "2026-03-02T12:00:00Z",
+    effortRating: 9,
+  };
+  const later = { ...recording(false), startedAt: "2026-03-03T11:00:00Z", effortRating: 4 };
+  await openLog(page, [later, steady, { ...recording(true), startedAt: "2026-03-03T09:00:00Z" }]);
+  await page.getByLabel("tue duration").selectOption("30");
+  await id("week-save").click();
+  const button = page.getByRole("button", { name: /Mark complete · TUE/ });
+  const picker = id("completion-picker");
+  const total = "2 rides · 1h 0m · 24.0 km";
+  await expect(id("log-total")).toContainText(total);
+  await button.click();
+  await expect(picker.locator(".ride-card")).toHaveCount(2);
+  const choice = picker.getByRole("button", { name: /Effort 9/ });
+  await expect(choice).toContainText("100% in pocket");
+  await expect(picker.getByRole("button", { name: /Effort 4/ })).toContainText("· 0% in pocket");
+  const score = await choice.locator(".ride-score").innerText();
+  expect(score).toContain("pts");
+  await checkDialog(page, "completion-picker");
+  await page.keyboard.press("Escape");
+  await expect(button).toBeFocused();
+  await expect(id("week-progress")).toContainText("0 of");
+  await button.click();
+  await choice.click();
+  const completed = id("week-strip").locator(".completed .ride-score");
+  await expect(completed).toHaveText(score);
+  await expect(id("log-total")).toContainText(total);
+  await expect(id("adapt-copy")).toContainText("8/10");
+  await page.reload();
+  await expect(completed).toHaveText(score);
+  await id("week-strip")
+    .getByRole("button", { name: /View recording · TUE/ })
+    .click();
+  const row = page.locator('.history-row[data-started-at="' + steady.startedAt + '"]');
+  await expect(row).toHaveAttribute("open", "");
+  await expect(row.locator(".history-links .ride-score")).toHaveText(score);
+  await row.getByText("Undo completion").click();
+  await row.getByText("View week").click();
+  await expect(id("week-progress")).toContainText("0 of");
+  await expect(id("log-total")).toContainText(total);
+  await button.click();
+  await expect(choice.locator(".ride-score")).toHaveText(score);
+  await picker.getByRole("button", { name: "Cancel completion" }).click();
+  await expect(button).toBeFocused();
+});

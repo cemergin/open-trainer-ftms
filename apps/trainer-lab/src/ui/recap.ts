@@ -1,5 +1,5 @@
 import { showTestResult } from "./test-result";
-import { analyzeRide } from "../analysis";
+import { analyzeRide, pocketPercent } from "../analysis";
 import type { RideRecord } from "../ride";
 import { rideOutcome } from "../ride-plan";
 import { formatTime } from "../workout";
@@ -140,8 +140,8 @@ export function mountRecap(): (record: RideRecord | undefined) => void {
     container.replaceChildren();
     text("score-coverage", "");
     if (!record) return;
-    const { targetSeconds, onTargetSeconds, cadenceMean, peakPower, heldSeconds, settlingSeconds } =
-      analyzeRide(record);
+    const analysis = analyzeRide(record);
+    const { targetSeconds, cadenceMean, peakPower, heldSeconds, settlingSeconds } = analysis;
     const erg = (record.controlMode ?? "erg") === "erg";
     if (erg)
       text(
@@ -155,14 +155,7 @@ export function mountRecap(): (record: RideRecord | undefined) => void {
           .join(" · "),
       );
     const values = [
-      [
-        "In the pocket",
-        targetSeconds
-          ? `${Math.round((100 * onTargetSeconds) / targetSeconds)}%`
-          : erg
-            ? "—"
-            : null,
-      ],
+      ["In the pocket", pocketPercent(analysis) ?? (erg ? "—" : null)],
       ["Peak power", peakPower === null ? null : `${Math.round(peakPower)} W`],
       ["Avg cadence", cadenceMean === null ? null : `${Math.round(cadenceMean)} rpm`],
       ["Work", `${record.workKj.toFixed(1)} kJ`],

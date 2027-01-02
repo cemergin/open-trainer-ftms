@@ -1,3 +1,4 @@
+import { closeCompletionPicker } from "./completion-picker";
 import { renderWeekLog } from "./workout-log";
 import { mountProgram } from "./program";
 import {
@@ -279,6 +280,7 @@ export function mountWeek(
     }
   };
   function render(): void {
+    closeCompletionPicker();
     summarize();
     const editing = state !== "saved";
     if (openRecord) renderWeekLog(monday, openRecord);

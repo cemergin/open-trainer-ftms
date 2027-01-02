@@ -109,3 +109,37 @@ body.riding .history-links {
     grid-area: 3/2/4/-1;
   }
 }
+
+.ride-score {
+  color: var(--color-accent);
+  font: var(--weight-semibold) var(--text-small) var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+#week-strip .week-purpose .text-button {
+  padding-block: var(--space-1);
+  color: inherit;
+}
+.week-purpose .ride-score {
+  display: block;
+  text-wrap: balance;
+  margin-top: var(--space-1);
+}
+#completion-workout {
+  margin-block: var(--space-3) var(--space-1);
+}
+#completion-help {
+  color: var(--color-text-secondary);
+}
+#completion-choices {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+#completion-choices .ride-card {
+  color: var(--color-text);
+}
+@media (max-width: 580px) {
+  #completion-choices .ride-card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

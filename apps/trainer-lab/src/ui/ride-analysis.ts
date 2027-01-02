@@ -1,5 +1,5 @@
 import { comparable, personalBest } from "../personal-best";
-import { analyzeRide, zoneRange } from "../analysis";
+import { analyzeRide, pocketPercent, zoneRange } from "../analysis";
 import { intervals, powerSummary, efficiencyChange, type IntervalResult } from "../ride-insights";
 import { savedFtp, fullRide } from "../services";
 import type { RideRecord } from "../ride";
@@ -122,12 +122,7 @@ function renderAnalysis(record: RideRecord, compare?: RideRecord): void {
   metrics.replaceChildren();
   const values: [string, string][] = [
     ["Time with power data", formatTime(Math.floor(analysis.measuredSeconds))],
-    [
-      "In the pocket",
-      analysis.targetSeconds
-        ? `${Math.round((100 * analysis.onTargetSeconds) / analysis.targetSeconds)}%`
-        : "—",
-    ],
+    ["In the pocket", pocketPercent(analysis) ?? "—"],
     ["Target error", analysis.targetError !== null ? `${Math.round(analysis.targetError)} W` : "—"],
     [
       "Cadence spread",

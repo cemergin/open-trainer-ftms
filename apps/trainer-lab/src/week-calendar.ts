@@ -86,19 +86,18 @@ export function availableSlots(
   );
 }
 
-export function recordingFor(
-  records: RideRecord[],
+export function recordingsFor(
+  records: readonly RideRecord[],
   monday: string,
   day: PlannedRide,
-): { ride: RideRecord; pinned: boolean } | undefined {
-  const slot = slotKey(monday, day);
-  const pinned = pinnedRide(records, slot);
+): { pinned: true; ride: RideRecord } | { pinned: false; choices: RideRecord[] } | undefined {
+  const pinned = pinnedRide(records, slotKey(monday, day));
   if (pinned) return { ride: pinned, pinned: true };
-  const match = records.find((record) => {
+  const choices = records.filter((record) => {
     const plan = unpinnedWorkout(record, monday);
     return plan && matchesPlan(day, plan);
   });
-  return match ? { ride: match, pinned: false } : undefined;
+  return choices.length ? { choices, pinned: false } : undefined;
 }
 
 // Only built-in plans with a supported duration can round-trip through a week.

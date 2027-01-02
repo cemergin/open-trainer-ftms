@@ -10,6 +10,7 @@ import { logActions, type LogActions } from "../src/ui/log-actions";
 import { openRecording, renderWeekLog, trainingTime } from "../src/ui/workout-log";
 import { mountWeek } from "../src/ui/week";
 import { renderRideHistory } from "../src/ui/history";
+import { rideScore } from "../src/ui/ride-score";
 import { showAnalysis } from "../src/ui/ride-analysis";
 
 const monday = "2026-03-02";
@@ -44,6 +45,34 @@ afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
   localStorage.clear();
+});
+it("shows the recorded Circuit score and only reports a pocket percentage for scored ERG time", async () => {
+  const sprint: RideRecord = {
+    ...ride,
+    controlMode: "erg",
+    seconds: 10,
+    distanceKm: 0.1,
+    samples: Array.from({ length: 10 }, (_, i) => ({
+      seconds: i + 1,
+      speed: 36,
+      target: 100,
+      watts: 100,
+      cadence: 80,
+      distanceKm: (i + 1) / 100,
+    })),
+  };
+  const score = rideScore(sprint);
+  const again = rideScore(sprint);
+  const resistance = rideScore({ ...sprint, controlMode: "resistance" });
+  const offTarget = rideScore(ride);
+  const empty = rideScore({ ...ride, samples: [] });
+  const invalid = rideScore({ ...ride, seconds: -1 });
+  await vi.waitFor(() => expect(score.textContent).toBe("185 pts · 100% in pocket"));
+  expect(again.textContent).toBe(score.textContent);
+  expect(resistance.textContent).toMatch(/^\d+ pts$/);
+  expect(offTarget.textContent).toContain(" · 0% in pocket");
+  expect(empty.textContent).toBe("No score recorded");
+  expect(invalid.textContent).toBe("Score unavailable");
 });
 it("uses a single history row to edit effort and follow a completed date", async () => {
   saveWeek(newWeek("aerobic-endurance", ["tue"]), monday);

@@ -1,3 +1,4 @@
+import { closeCompletionPicker } from "./completion-picker";
 import type { PlannedRide } from "../training-week";
 import { byId } from "./dom";
 
@@ -19,6 +20,7 @@ export function mountPlanPage(
     if (changed) {
       ride.hidden = planning;
       panel.hidden = !planning;
+      if (!planning) closeCompletionPicker();
       document.title = planning ? "Weekly plan — Open Trainer" : title;
       open.setAttribute("aria-pressed", String(planning));
     }
