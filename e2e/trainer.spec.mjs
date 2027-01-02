@@ -77,6 +77,17 @@ test("Lab simulates workout changes without writing targets and resets on Stop",
   await expect(panel).toBeHidden();
   await page.locator("#connect-simulator").click();
   await expect(action("105 W")).toBeDisabled();
+  for (const width of [1001, 1366]) {
+    await page.setViewportSize({ width, height: 768 });
+    const clipped = await panel
+      .locator("button")
+      .evaluateAll((nodes) =>
+        nodes
+          .filter((b) => b.scrollWidth > b.clientWidth || b.scrollHeight > b.clientHeight)
+          .map((b) => b.textContent),
+      );
+    expect(clipped).toEqual([]);
+  }
   await page.locator("#test-sequence").click();
   const lastCommand = await page.locator("#latest-command").textContent();
   await action("105 W").click();
