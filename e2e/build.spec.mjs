@@ -166,7 +166,7 @@ async function openLog(page, rides) {
   await page.goto("./");
   await page.locator("#open-week").click();
 }
-test("workout log shares history, effort, pins and draft scheduling across reloads", async ({
+test("workout log shares history, effort, completion and draft scheduling across reloads", async ({
   page,
 }) => {
   const id = (name) => page.locator("#" + name);
@@ -190,7 +190,7 @@ test("workout log shares history, effort, pins and draft scheduling across reloa
   await expect(row).toHaveAttribute("open", "");
   await row.getByLabel("Effort").selectOption("9");
   await expect(row).toContainText("Effort 9/10");
-  await row.getByRole("button", { name: /Pin to TUE/ }).click();
+  await row.getByRole("button", { name: "Mark complete · TUE Mar 3", exact: true }).click();
   await expect(row).toContainText("Planned for 2026-03-03");
   await row.getByText("View planned week").click();
   await expect(id("week-progress")).toContainText("1 of 3");
@@ -226,9 +226,12 @@ test("workout log shares history, effort, pins and draft scheduling across reloa
     .getByRole("button", { name: /Roll out/ })
     .click();
   await expect(row).toHaveAttribute("open", "");
-  await row.getByText("Unpin ride").click();
+  await row.getByRole("button", { name: "Undo completion", exact: true }).click();
+  await expect(row.getByRole("button", { name: "Mark complete · TUE Mar 3" })).toBeVisible();
+  await expect(row.getByLabel("Effort")).toHaveValue("9");
   await row.getByText("View week").click();
   await expect(id("week-progress")).toContainText("0 of 3");
+  await expect(id("log-total")).toContainText("2 rides · 35 min · 14.0 km");
 });
 test("workout log distinguishes a prior slot from activity week and uses the matching ghost", async ({
   page,

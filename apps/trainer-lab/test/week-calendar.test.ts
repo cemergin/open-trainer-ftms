@@ -90,7 +90,7 @@ it("retains the slot for reference power changes but rejects other workouts, tim
   expect(matchesPlan({ ...day, variant: "hot" }, spicy)).toBe(true);
 });
 
-it("pins a saved workout, restores its entry on unpin and handles a failed write", async () => {
+it("marks a workout complete, keeps the ride on undo and handles a failed write", async () => {
   const { readFileSync } = await import("node:fs");
   const { showAgenda } = await import("../src/ui/week-agenda");
   const { saveRide, loadRide } = await import("../src/services");
@@ -98,23 +98,28 @@ it("pins a saved workout, restores its entry on unpin and handles a failed write
   await saveRide(ride);
   const plan = newWeek("easy", [friday]);
   showAgenda(plan, monday, 2, vi.fn());
-  const pin = async (): Promise<void> => {
+  const toggleCompletion = async (label: string): Promise<void> => {
     const button = document.querySelector<HTMLButtonElement>(".pin-ride");
-    if (!button) throw new Error("Expected a pin action");
+    if (!button) throw new Error("Expected a completion action");
+    expect(button.textContent).toBe(label);
     await button.onclick?.call(button, new MouseEvent("click"));
   };
   expect(document.querySelector("#week-cue")?.textContent).toContain("Next ride · FRI");
-  await pin();
+  await toggleCompletion("Mark complete · Mar 4");
+  expect(document.querySelector("#week-status")?.textContent).toBe(
+    "Mar 6 workout marked complete.",
+  );
   expect(document.querySelector("#week-cue")?.textContent).toBe(plan.review);
   expect(loadRide()?.plannedSlot).toBe(slot);
   expect(document.querySelector(".completed")?.textContent).toContain("Completed · Mar 4");
-  await pin();
+  await toggleCompletion("Undo completion");
+  expect(loadRide()).toEqual(ride);
   expect(loadRide()?.plannedSlot).toBeUndefined();
   expect(document.querySelector("#week-progress")?.textContent).toBe("0 of 1 rides complete");
   vi.spyOn(Storage.prototype, "setItem").mockImplementationOnce(() => {
     throw new Error("full");
   });
-  await pin();
+  await toggleCompletion("Mark complete · Mar 4");
   expect(document.querySelector("#week-status")?.textContent).toContain("Could not update");
   expect(loadRide()?.plannedSlot).toBeUndefined();
   vi.restoreAllMocks();

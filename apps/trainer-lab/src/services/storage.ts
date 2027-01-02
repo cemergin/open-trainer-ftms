@@ -267,7 +267,7 @@ export function pinRide(startedAt: string, slot: string | undefined): Promise<bo
   return editRecording(startedAt, (record, records) => {
     if (record.simulator || !record.completed) throw new Error("Finish a trainer ride first.");
     if (slot && record.plannedSlot && record.plannedSlot !== slot)
-      throw new Error("Unpin this ride first.");
+      throw new Error("Undo the existing completion first.");
     if (
       slot &&
       records.some(

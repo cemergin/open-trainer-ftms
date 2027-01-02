@@ -65,10 +65,10 @@ it("uses a single history row to edit effort and follow a completed date", async
   renderRideHistory(history, listRides(), vi.fn(), undefined, undefined, links);
   expect(document.activeElement).toBe(history.querySelector("select"));
   expect(history.querySelector("select")?.value).toBe("8");
-  const pin = Array.from(history.querySelectorAll("button")).find((b) =>
-    b.textContent.startsWith("Pin to TUE"),
+  const complete = Array.from(history.querySelectorAll("button")).find(
+    (b) => b.textContent === "Mark complete · TUE Mar 3",
   );
-  pin?.click();
+  complete?.click();
   await vi.waitFor(() => expect(links.changed).toHaveBeenCalledOnce());
   renderWeekLog(monday, openRecording);
   expect(byId("log-rows").textContent).toContain("Planned Mar 3 · Workout complete · Effort 8/10");
@@ -77,14 +77,16 @@ it("uses a single history row to edit effort and follow a completed date", async
   const group = logActions(updated, [updated], links);
   group.querySelector("button")?.click();
   expect(links.openWeek).toHaveBeenCalledWith(monday);
-  group.querySelector<HTMLButtonElement>("button:nth-of-type(2)")?.click();
+  Array.from(group.querySelectorAll("button"))
+    .find((b) => b.textContent === "Undo completion")
+    ?.click();
   await vi.waitFor(() => expect(listRides()[0]?.plannedSlot).toBeUndefined());
   renderWeekLog("2026-03-09", openRecording);
   expect(byId("week-log").hidden).toBe(true);
   expect(trainingTime(9)).toBe("9 s");
   expect(trainingTime(5400)).toBe("1h 30m");
 });
-it("rechecks a changing week before pinning and restores an effort that failed to save", async () => {
+it("rechecks a changing week before marking a workout complete and restores an effort that failed to save", async () => {
   saveWeek(newWeek("aerobic-endurance", ["tue"]), monday);
   const links = actions();
   links.rate = vi.fn().mockResolvedValue(false);
@@ -97,7 +99,7 @@ it("rechecks a changing week before pinning and restores an effort that failed t
   expect(field.value).toBe("");
   saveWeek(newWeek("easy", ["tue"]), monday);
   Array.from(group.querySelectorAll("button"))
-    .find((b) => b.textContent.startsWith("Pin to"))
+    .find((b) => b.textContent.startsWith("Mark complete"))
     ?.click();
   expect(group.textContent).toContain("plan changed");
   expect(listRides()[0]?.plannedSlot).toBeUndefined();

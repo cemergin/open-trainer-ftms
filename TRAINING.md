@@ -35,13 +35,13 @@ These are editable indoor examples. They assume the listed sessions are your rid
 2. Choose **Save week** to keep the dated schedule in this browser. Switch weeks to work on several drafts. Save each draft before reloading or closing the tab. **Edit week** opens a copy and **Discard changes** restores the saved version.
 3. **Repeat weekly** applies that schedule from the following Monday until another repeat setting takes effect. Individually saved weeks take priority. **Stop repeating** leaves the current week in place. Earlier repeating templates still work.
 4. Choose **Load ride** on any workout or **Load today** in setup. Flexible rides keep your base power. Check your targets before pressing **Start**.
-5. After finishing, select **Back to plan**. A completed trainer recording counts for the original day even if you rode on a different date. Skipped intervals are flagged. Demos and unfinished rides don’t count. **Pin ride** links an unassigned matching recording from that week. **Unpin ride** removes the link and keeps your ride in Past rides. Removing the recording also removes its completion.
+5. After finishing, select **Back to plan**. A completed trainer recording counts for the original day even if you rode on a different date. Skipped intervals are flagged. Demos and unfinished rides don’t count. Use **Mark complete** to count a matching ride from the same week toward a scheduled workout. **Undo completion** reopens the workout and keeps the recording in Past rides. Removing the recording also removes its completion.
 
 ### Follow a ride through the calendar
 
 If you load Sunday’s workout and finish it on Tuesday, Sunday gets the completion and Tuesday’s **Workout log** gets the time. Select the completion or the log entry to open the same recording in **Past rides**. **View planned week** and **View ride week** take you back to each date. A partial ride contributes time once you’ve archived it. Demos and rides waiting for recovery stay out of the log.
 
-- Set or clear **Effort** in Past rides to update that recording and the suggestions for its pinned week. Each completed trainer ride can fill one matching slot. Unpin before changing slots.
+- Set or clear **Effort** in Past rides to update that recording and the suggestions for its planned week. Each recording can count toward one workout. To change the day, choose **Undo completion**, then **Mark complete** for the correct date.
 - Choose **Schedule again** for a built-in session, pick a date, then review the draft and **Save week**. The plan keeps duration and Spice level. Flexible rides use your setup power and can generate a new variation. For the original intervals, including custom workouts, use **Ride again**.
 - In **Progress & records**, select a week, personal best or earned badge to inspect its source. In **Analyze**, choose **Compare with prior Arcade best** to overlay the power trace from the earlier matching ride with the greatest game distance. This uses the same workout, route and trainer mode rules as the ghost and excludes unfinished attempts and skipped intervals.
 

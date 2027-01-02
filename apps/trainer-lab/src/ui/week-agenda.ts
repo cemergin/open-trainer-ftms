@@ -102,7 +102,7 @@ export function showAgenda(
       } else if (cue) cue.textContent = label;
     }
     button.className = "text-button pin-ride";
-    button.textContent = pinned ? "Unpin ride" : "Pin ride · " + when;
+    button.textContent = pinned ? "Undo completion" : "Mark complete · " + when;
     button.setAttribute(
       "aria-label",
       button.textContent + " · " + day.day.toUpperCase() + " · " + ride.name,
@@ -121,8 +121,8 @@ export function showAgenda(
         "week-status",
         success
           ? pinned
-            ? "Ride unpinned. Your recording is still in Past rides."
-            : "Ride pinned to " + shortDate(date) + "."
+            ? "Completion undone. Your ride is still in Past rides."
+            : shortDate(date) + " workout marked complete."
           : "Could not update your ride. Reload and try again.",
       );
     };

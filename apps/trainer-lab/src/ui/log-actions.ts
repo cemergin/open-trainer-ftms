@@ -104,7 +104,7 @@ function pinOptions(
     }
   }
   if (record.plannedSlot) {
-    if (record.completed) group.append(link("Unpin ride", () => void update()));
+    if (record.completed) group.append(link("Undo completion", () => void update()));
     return;
   }
   try {
@@ -112,7 +112,7 @@ function pinOptions(
       const slot = slotKey(monday, day);
       group.append(
         link(
-          "Pin to " + day.day.toUpperCase() + " " + shortDate(slot.slice(0, 10)),
+          "Mark complete · " + day.day.toUpperCase() + " " + shortDate(slot.slice(0, 10)),
           () => void update(slot),
         ),
       );

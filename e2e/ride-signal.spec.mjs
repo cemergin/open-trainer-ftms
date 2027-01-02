@@ -245,7 +245,7 @@ test("a held 100 W never earns full credit for a planned 180 W", async ({ page }
   await expect(page.locator("#ride-recap")).not.toContainText("100%");
 });
 
-test("a trainer ride loads with no ERG writes and pins only after finishing, even on a different day", async ({
+test("a trainer ride loads with no ERG writes and marks the day complete only after finishing, even on a different day", async ({
   page,
 }) => {
   await page.addInitScript(mockBike);
@@ -279,9 +279,10 @@ test("a trainer ride loads with no ERG writes and pins only after finishing, eve
   await expect(page.locator(".completed")).toContainText("With skips · Mar 3");
   await page.reload();
   await expect(progress).toHaveText("1 of 4 rides complete");
-  await page.getByRole("button", { name: /Unpin ride · WED/ }).click();
+  await page.getByRole("button", { name: /Undo completion · WED/ }).click();
   await expect(progress).toHaveText("0 of 4 rides complete");
-  await page.getByRole("button", { name: /Pin ride · Mar 3 · WED/ }).click();
+  await expect(page.locator("#week-status")).toContainText("Your ride is still in Past rides.");
+  await page.getByRole("button", { name: /Mark complete · Mar 3 · WED/ }).click();
   await expect(progress).toHaveText("1 of 4 rides complete");
   await click("week-edit");
   await page.getByLabel("wed workout").selectOption("base");
