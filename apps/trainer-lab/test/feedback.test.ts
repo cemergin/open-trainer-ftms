@@ -3,12 +3,16 @@ import { powerFeedback } from "../src/ui/feedback";
 
 describe("power guidance", () => {
   it("does not celebrate missing, stale, paused or invalid readings", () => {
-    expect(powerFeedback(undefined, 100, true).band).toBe("waiting");
-    expect(powerFeedback(NaN, 100, true).band).toBe("waiting");
-    expect(powerFeedback(100, 100, false).band).toBe("waiting");
-    expect(powerFeedback(0, 0, true).band).toBe("waiting");
+    for (const feedback of [
+      powerFeedback(undefined, 100, true),
+      powerFeedback(NaN, 100, true),
+      powerFeedback(100, NaN, true),
+      powerFeedback(100, 100, false),
+      powerFeedback(0, 0, true),
+    ])
+      expect(feedback).toMatchObject({ band: "waiting", position: null });
   });
-  it("uses a eight-watt or five-percent pocket, whichever is larger", () => {
+  it("uses an eight-watt or five-percent pocket, whichever is larger", () => {
     expect(powerFeedback(52, 60, true).band).toBe("pocket");
     expect(powerFeedback(51, 60, true).band).toBe("below");
     expect(powerFeedback(315, 300, true).band).toBe("pocket");
@@ -38,6 +42,7 @@ it("avoids asking the rider to chase ERG lag", () => {
   expect(powerFeedback(90, 160, true, true)).toMatchObject({
     band: "waiting",
     label: "ERG settling",
+    position: 6.25,
   });
   expect(powerFeedback(160, 160, true, true).band).toBe("pocket");
   expect(powerFeedback(undefined, 160, true, true).label).toBe("Waiting for power");

@@ -967,11 +967,6 @@ body.riding .power-gauge {
       var(--color-power-above) 55% 100%
     );
 }
-body.riding .power-needle {
-  transform: translateX(-50%);
-  top: -7px;
-  box-shadow: 0 0 0 1px var(--color-background);
-}
 body.riding .pocket-window {
   border-radius: 0;
 }

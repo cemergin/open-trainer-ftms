@@ -6,7 +6,8 @@ export interface PowerFeedback {
   band: PowerBand;
   label: string;
   guidance: string;
-  position: number;
+  // ERG can mute coaching while a fresh measurement still has a position.
+  position: number | null;
 }
 
 export function powerFeedback(
@@ -15,14 +16,20 @@ export function powerFeedback(
   riding: boolean,
   settling = false,
 ): PowerFeedback {
-  if (!riding || power === undefined || !Number.isFinite(power) || target <= 0) {
+  if (
+    !riding ||
+    power === undefined ||
+    !Number.isFinite(power) ||
+    !Number.isFinite(target) ||
+    target <= 0
+  ) {
     return {
       band: "waiting",
       label: riding ? "Waiting for power" : "Ready for your rhythm",
       guidance: riding
         ? "Fresh trainer data will appear here."
         : "Ride to see how your power matches the target.",
-      position: 50,
+      position: null,
     };
   }
   const delta = power - target;
@@ -69,7 +76,10 @@ export function renderFeedback(
   const band = settling ? "waiting" : feedback.band;
   panel.dataset.band = band;
   document.body.dataset.pocket = band;
-  panel.style.setProperty("--power-position", `${feedback.position}%`);
+  const needle = byId("power-needle");
+  needle.hidden = feedback.position === null;
+  if (feedback.position !== null)
+    needle.style.setProperty("--power-position", `${feedback.position}%`);
   byId("feedback-label").textContent = feedback.label;
   byId("feedback-guidance").textContent = feedback.guidance;
   byId("live-speed").textContent =

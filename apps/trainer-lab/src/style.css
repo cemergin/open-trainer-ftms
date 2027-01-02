@@ -715,17 +715,18 @@ body.riding .connection-bar {
   border-radius: var(--radius-small);
 }
 .power-needle {
+  --needle-width: var(--space-1-5);
+  --needle-inset: calc(var(--needle-width) / 2 + var(--space-hairline));
   position: absolute;
-  width: 3px;
-  height: 24px;
-  top: -8px;
-  left: var(--power-position, 50%);
+  width: var(--needle-width);
+  height: var(--space-6);
+  top: 50%;
+  left: clamp(var(--needle-inset), var(--power-position, 50%), calc(100% - var(--needle-inset)));
+  transform: translate(-50%, -50%);
   background: var(--color-text);
+  box-shadow: 0 0 0 var(--space-hairline) var(--color-background);
   border-radius: var(--radius-small);
   transition: left var(--motion-standard) var(--ease-standard);
-}
-.ride-feedback[data-band="waiting"] .power-needle {
-  visibility: hidden;
 }
 .gauge-labels {
   margin-top: var(--space-3);

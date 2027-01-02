@@ -49,9 +49,7 @@ test("compact setup keeps the trainer safety notice and Start ride in view", asy
   await expect(page.locator("#start")).toBeInViewport({ ratio: 1 });
 });
 
-test("105 W stays steady through split messages and single zeros, then expires on silence", async ({
-  page,
-}) => {
+async function startFreeRide(page) {
   await page.addInitScript(mockBike);
   await page.clock.install({ time: new Date("2026-01-01T00:00:00Z") });
   await page.clock.pauseAt(new Date("2026-01-01T00:00:30Z"));
@@ -62,6 +60,47 @@ test("105 W stays steady through split messages and single zeros, then expires o
   await page.locator("#connect-real").click();
   await page.locator("#start").click();
   await expect(page.locator("#ride-state")).toContainText("RIDING");
+}
+
+test("the power marker stays inside the gauge at both extremes, even while ERG settles", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await startFreeRide(page);
+  const marker = page.locator(".power-needle");
+  await expect(marker).toBeHidden();
+  for (const [watts, rpm, edge] of [
+    [0, 0, "left"],
+    [250, 84, "right"],
+    [105, 84, "center"],
+  ]) {
+    for (let i = 0; i < 2; i++) {
+      await page.evaluate(
+        ([watts, rpm]) => globalThis.emitBike(0x45, 0, rpm * 2, 0, watts, 0),
+        [watts, rpm],
+      );
+      await page.clock.runFor(1000);
+    }
+    await expect(page.locator("#power")).toHaveText(String(watts));
+    if (watts === 0) await expect(page.locator("#feedback-label")).toHaveText("ERG settling");
+    await expect(marker).toBeVisible();
+    const bar = await page.locator(".power-gauge").boundingBox();
+    const box = await marker.boundingBox();
+    const left = box.x - bar.x;
+    const right = bar.x + bar.width - box.x - box.width;
+    expect(left).toBeGreaterThanOrEqual(0);
+    expect(right).toBeGreaterThanOrEqual(0);
+    if (edge === "center") expect(Math.abs(left - right)).toBeLessThan(1);
+    else expect(edge === "left" ? left : right).toBeLessThanOrEqual(2);
+  }
+  await page.locator("#pause").click();
+  await expect(marker).toBeHidden();
+});
+
+test("105 W stays steady through split messages and single zeros, then expires on silence", async ({
+  page,
+}) => {
+  await startFreeRide(page);
   const send = async (flag, value) => {
     await page.evaluate(([flag, value]) => globalThis.emitBike(flag, 0, value, 0), [flag, value]);
     await page.clock.runFor(500);
@@ -79,6 +118,7 @@ test("105 W stays steady through split messages and single zeros, then expires o
   await expect(page.locator("#feedback-label")).toHaveText("In the pocket");
   await page.clock.runFor(3000);
   await expect(page.locator("#power")).toHaveText("—");
+  await expect(page.locator(".power-needle")).toBeHidden();
   await expect(page.locator("#auto-pause")).toBeHidden();
   await expect(page.locator("#ride-state")).toContainText("RIDING");
   await page.clock.runFor(2500);
