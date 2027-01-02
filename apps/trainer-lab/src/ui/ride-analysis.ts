@@ -1,3 +1,4 @@
+import { comparable, personalBest } from "../personal-best";
 import { analyzeRide, zoneRange } from "../analysis";
 import { intervals, powerSummary, efficiencyChange, type IntervalResult } from "../ride-insights";
 import { savedFtp, fullRide } from "../services";
@@ -6,25 +7,58 @@ import { formatTime } from "../workout";
 import { showTestResult } from "./test-result";
 import { byId } from "./dom";
 const NS = "http://www.w3.org/2000/svg";
+export function checkAnalysis(records: readonly RideRecord[]): void {
+  const analysis = byId("analysis-panel");
+  const saved = new Set(records.map((r) => r.startedAt));
+  const compared = byId("compare-ride", HTMLSelectElement);
+  if (
+    !saved.has(analysis.dataset.startedAt ?? "") ||
+    Array.from(compared.options).some((option) => option.value && !saved.has(option.value))
+  )
+    analysis.hidden = true;
+}
 export function showAnalysis(record: RideRecord, records: RideRecord[]): void {
   showTestResult("analysis-ftp-result", record);
   const panel = byId("analysis-panel", HTMLDetailsElement);
   const select = byId("compare-ride", HTMLSelectElement);
   select.replaceChildren(new Option("No comparison", ""));
+  const matches = document.createElement("optgroup");
+  matches.label = "Same workout and mode";
+  const others = document.createElement("optgroup");
+  others.label = "Other rides";
+  const { startedAt, simulator, controlMode, routeId, plan: workout } = record;
+  const challenge = workout ? { startedAt, simulator, controlMode, routeId, workout } : undefined;
+  const prior: RideRecord[] = [];
   for (const other of records) {
     if (other.startedAt === record.startedAt || other.simulator !== record.simulator) continue;
-    select.add(
+    const same = challenge && comparable(other, challenge);
+    if (same && Date.parse(other.startedAt) < Date.parse(startedAt)) prior.push(other);
+    const group = same ? matches : others;
+    group.append(
       new Option(
-        `${other.name} · ${new Date(other.startedAt).toLocaleDateString()}`,
+        other.name +
+          " · " +
+          new Date(other.startedAt).toLocaleString(undefined, {
+            dateStyle: "medium",
+            timeStyle: "short",
+          }),
         other.startedAt,
       ),
     );
   }
+  for (const group of [matches, others]) if (group.childElementCount) select.append(group);
   const baseline = record.ftpAtStart === undefined ? savedFtp() : record.ftpAtStart;
   byId("analysis-ftp", HTMLInputElement).value = baseline?.toString() ?? "";
   let compare: RideRecord | undefined;
   const render = (): void => renderAnalysis(record, compare);
+  let request = 0;
+  const best = byId("compare-pb", HTMLButtonElement);
+  best.hidden =
+    !prior.length || workout?.sessionId === "ftp-test" || workout?.name === "Guided demo";
+  best.disabled = false;
   select.onchange = () => {
+    request++;
+    best.disabled = false;
     const selected = records.find((other) => other.startedAt === select.value);
     compare = selected;
     render();
@@ -41,11 +75,36 @@ export function showAnalysis(record: RideRecord, records: RideRecord[]): void {
           }
         })
         .catch(() => {
-          byId("analysis-note").textContent =
-            "Could not load the comparison. Reload and try again.";
+          if (select.onchange === onSelect && selected === compare)
+            byId("analysis-note").textContent =
+              "Could not load the comparison. Reload and try again.";
         });
   };
   const onSelect = select.onchange;
+  best.onclick = async () => {
+    if (!challenge) return;
+    const id = ++request;
+    const cancelled = (): boolean =>
+      id !== request || select.onchange !== onSelect || Boolean(panel.hidden);
+    best.disabled = true;
+    try {
+      const ghost = await personalBest(prior, challenge, fullRide, cancelled);
+      if (cancelled()) return;
+      if (!ghost) {
+        byId("analysis-note").textContent = "No earlier match has a recorded Arcade distance.";
+        return;
+      }
+      compare = ghost.ride;
+      select.value = compare.startedAt;
+      render();
+    } catch {
+      if (!cancelled())
+        byId("analysis-note").textContent =
+          "Could not read the prior best. Choose a saved ride to compare.";
+    } finally {
+      if (!cancelled()) best.disabled = false;
+    }
+  };
   byId("analysis-ftp", HTMLInputElement).oninput = render;
   panel.hidden = false;
   panel.dataset.startedAt = record.startedAt;

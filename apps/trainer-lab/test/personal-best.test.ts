@@ -86,5 +86,8 @@ it("keeps the first badge date from completed trainer rides only", () => {
   data.add(record);
   data.add({ ...record, startedAt: "2026-01-06T12:00:00Z" });
   expect(data.awards.size).toBe(medals.length);
-  expect(data.awards.get("In rhythm")).toBe("2026-01-04");
+  expect(data.awards.get("In rhythm")).toMatchObject({
+    date: "2026-01-04",
+    startedAt: record.startedAt,
+  });
 });

@@ -4,6 +4,10 @@ import {
   localDate,
   matchesPlan,
   recordingFor,
+  repeatableDay,
+  availableSlots,
+  plannedWeek,
+  recordedWeek,
   shiftDate,
   slotKey,
   thisMonday,
@@ -69,6 +73,7 @@ it("offers completed workouts for manual pinning once and only within their week
   ).toBeUndefined();
   const done = { ...ride, plannedSlot: slot, startedAt: "2026-04-01T12:00:00Z" };
   expect(recordingFor([done], monday, friday)).toEqual({ ride: done, pinned: true });
+  expect(recordingFor([ride, done], monday, friday)).toEqual({ ride: done, pinned: true });
   for (const bad of [{ simulator: true }, { completed: false }])
     expect(recordingFor([{ ...done, ...bad }], monday, friday)).toBeUndefined();
 });
@@ -113,4 +118,44 @@ it("pins a saved workout, restores its entry on unpin and handles a failed write
   expect(document.querySelector("#week-status")?.textContent).toContain("Could not update");
   expect(loadRide()?.plannedSlot).toBeUndefined();
   vi.restoreAllMocks();
+});
+
+it("separates activity date from a pinned week even across a year boundary", () => {
+  const late = {
+    ...ride,
+    startedAt: new Date(2027, 0, 4, 0, 2).toISOString(),
+    plannedSlot: "2026-12-31/social/30/classic",
+  };
+  expect(recordedWeek(late)).toBe("2027-01-04");
+  expect(plannedWeek(late)).toBe("2026-12-28");
+  expect(plannedWeek({ ...late, plannedSlot: "2026-11-31/social/30/classic" })).toBeUndefined();
+});
+it("only offers empty matching slots in the recording week", () => {
+  const tue = sessionDay("tue", "social");
+  const week = newWeek("easy", [tue, friday, sessionDay("wed", "two-two")]);
+  const records = [{ ...ride, plannedSlot: slot }];
+  expect(availableSlots(ride, monday, week, records)).toEqual([tue]);
+  expect(availableSlots(ride, "2026-03-09", week, records)).toEqual([]);
+  for (const change of [{ plannedSlot: slot }, { completed: false }, { simulator: true }])
+    expect(availableSlots({ ...ride, ...change }, monday, week, records)).toEqual([]);
+});
+it("can schedule the same workout family and spice, without silently replacing custom intervals", () => {
+  const hills = createWorkout("hills", 20, 115);
+  const hot = spiceWorkout(hills, "hills", 3, "hot");
+  expect(repeatableDay(hot, "sun")).toMatchObject({
+    preset: "hills",
+    day: "sun",
+    minutes: 20,
+    variant: "hot",
+  });
+  expect(repeatableDay(createSession("social", 145), "fri")).toEqual(friday);
+  for (const original of [hills, hot, createSession("social", 145)]) {
+    const edited = {
+      ...original,
+      steps: original.steps.map((s) => ({ ...s, watts: s.watts + 1 })),
+    };
+    expect(repeatableDay(edited, "sun")).toBeUndefined();
+  }
+  expect(repeatableDay(createWorkout("free", 30, 100), "mon")).toBeUndefined();
+  expect(repeatableDay({ ...hills, name: "My intervals" }, "mon")).toBeUndefined();
 });

@@ -1,5 +1,5 @@
 import { rideOutcome } from "../ride-plan";
-import { listRides, pinRide } from "../services";
+import { trainerLog, pinRide } from "../services";
 import { createSession, isSessionId, sessionById } from "../sessions";
 import type { Day, PlannedRide, TrainingWeek } from "../training-week";
 import { createWorkout, WORKOUT_OPTIONS } from "../workout";
@@ -65,8 +65,9 @@ export function showAgenda(
   today: number,
   setup: (day: PlannedRide) => void,
   onPin?: () => void,
+  openRecord?: (startedAt: string) => void,
 ): void {
-  const records = listRides();
+  const records = trainerLog();
   let complete = 0;
   let total = 0;
   let next: PlannedRide | undefined;
@@ -85,11 +86,20 @@ export function showAgenda(
       complete++;
       card.classList.add("completed");
       const cue = card.querySelector(".week-purpose");
-      if (cue)
-        cue.textContent =
-          (rideOutcome(ride) === "Workout complete" ? "✓ Completed" : "✓ With skips") +
-          " · " +
-          when;
+      const label =
+        (rideOutcome(ride) === "Workout complete" ? "✓ Completed" : "✓ With skips") + " · " + when;
+      if (cue && openRecord) {
+        const link = document.createElement("button");
+        link.type = "button";
+        link.className = "text-button week-purpose";
+        link.textContent = label + " ↗";
+        link.setAttribute(
+          "aria-label",
+          label + " ↗ · View recording · " + day.day.toUpperCase() + " · " + ride.name,
+        );
+        link.onclick = () => openRecord(ride.startedAt);
+        cue.replaceWith(link);
+      } else if (cue) cue.textContent = label;
     }
     button.className = "text-button pin-ride";
     button.textContent = pinned ? "Unpin ride" : "Pin ride · " + when;
@@ -103,7 +113,7 @@ export function showAgenda(
       button.disabled = false;
       if (!card.isConnected) return;
       if (success) {
-        showAgenda(plan, monday, today, setup, onPin);
+        showAgenda(plan, monday, today, setup, onPin, openRecord);
         onPin?.();
         byId("week-strip").children[i]?.querySelector<HTMLButtonElement>(".pin-ride")?.focus();
       }

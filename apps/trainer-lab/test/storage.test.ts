@@ -11,6 +11,7 @@ import {
   loadRide,
   rideCsv,
   rateRide,
+  trainerLog,
   pinRide,
   RIDE_HISTORY_LIMIT,
   saveCheckpoint,
@@ -67,6 +68,29 @@ describe("saved ride history", () => {
     expect(loadRide()?.plannedSlot).toBe(slot);
     expect(await pinRide(record.startedAt, undefined)).toBe(true);
     expect(loadRide()).toEqual({ ...record, completed: true });
+  });
+  it("does not double-book a slot or repin a ride without unpinning", async () => {
+    const slot = "2026-09-27/endurance/30/classic";
+    const other = "2026-09-26T12:00:00.000Z";
+    await saveRide({ ...record, completed: true, plannedSlot: slot });
+    await saveRide({ ...record, completed: true, startedAt: other });
+    expect(await pinRide(other, slot)).toBe(false);
+    expect(await pinRide(record.startedAt, "2026-09-25/endurance/30/classic")).toBe(false);
+    expect(await pinRide(record.startedAt, undefined)).toBe(true);
+    expect(await pinRide(other, slot)).toBe(true);
+    expect(
+      trainerLog()
+        .filter((r) => r.plannedSlot === slot)
+        .map((r) => r.startedAt),
+    ).toEqual([other]);
+  });
+  it("counts an archived partial ride but excludes demos and active checkpoints", async () => {
+    await saveRide({ ...record, simulator: true, startedAt: "2026-09-26T12:00:00.000Z" });
+    expect(await saveCheckpoint(checkpoint)).toBe(true);
+    expect(trainerLog()).toEqual([]);
+    expect(await rateRide(record.startedAt, 8)).toBe(false);
+    await saveRide(record);
+    expect(trainerLog()).toEqual([record]);
   });
   it("stores validated plans, planned and actual targets and a reversible effort rating", async () => {
     const plan = checkpoint.workout;

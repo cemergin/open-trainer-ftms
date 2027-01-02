@@ -5,10 +5,14 @@ import type { RideRecord } from "./ride";
 import { localDate, shiftDate, thisMonday } from "./week-calendar";
 
 export const efforts = [5, 60, 300, 1200] as const;
-export interface Best {
-  watts: number;
+export interface RecordedEffort {
+  startedAt: string;
   date: string;
   name: string;
+}
+
+export interface Best extends RecordedEffort {
+  watts: number;
 }
 
 // Each reading represents the elapsed interval since its predecessor.
@@ -62,7 +66,7 @@ export function calendarSummary(): {
   }));
 }
 export class Progress {
-  readonly awards = new Map<string, string>();
+  readonly awards = new Map<string, RecordedEffort>();
   readonly weeks = calendarSummary();
   readonly bests = new Map<number, Best>();
   seconds = 0;
@@ -71,6 +75,7 @@ export class Progress {
   add(record: RideRecord): void {
     if (record.simulator || record.seconds <= 0) return;
     const date = localDate(new Date(record.startedAt));
+    const source = { date, startedAt: record.startedAt, name: record.name };
     const week = this.weeks.filter((w) => w.monday <= date).at(-1);
     const active = week && date < shiftDate(week.monday, 7) ? week : undefined;
     if (active) {
@@ -87,7 +92,11 @@ export class Progress {
       const race = replay(record);
       for (const medal of medals) {
         const earned = this.awards.get(medal.name);
-        if ((!earned || date < earned) && medal.earned(race)) this.awards.set(medal.name, date);
+        if (
+          (!earned || Date.parse(record.startedAt) < Date.parse(earned.startedAt)) &&
+          medal.earned(race)
+        )
+          this.awards.set(medal.name, source);
       }
     }
     for (const duration of efforts) {
@@ -96,7 +105,7 @@ export class Progress {
       if (!watts) continue;
       if (duration === 300 && active) active.best = Math.max(active.best, watts);
       if (watts > (this.bests.get(duration)?.watts ?? 0))
-        this.bests.set(duration, { watts, date, name: record.name });
+        this.bests.set(duration, { watts, ...source });
     }
   }
 }

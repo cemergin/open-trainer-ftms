@@ -44,12 +44,21 @@ import { renderInstruments } from "./ui/instruments";
 import { profileBar } from "./ui/workout-profile";
 import { isSessionId } from "./sessions";
 import { mountSessions } from "./ui/sessions";
-import { mountWeek } from "./ui/week";
+import { mountWeek, updateToday } from "./ui/week";
 import { mountPlanPage } from "./ui/plan-page";
-import { matchesPlan, slotKey, shortDate } from "./week-calendar";
+import {
+  matchesPlan,
+  slotKey,
+  shortDate,
+  plannedWeek,
+  recordedWeek,
+  pinnedRide,
+} from "./week-calendar";
 import type { PlannedRide } from "./training-week";
 import { mountInlineFinder, mountRideFinder } from "./ui/ride-finder";
 import { mountWorkoutPicker, selectPreset } from "./ui/workout-picker";
+import { checkAnalysis } from "./ui/ride-analysis";
+import { openRecording } from "./ui/workout-log";
 import { renderRideHistory } from "./ui/history";
 import { renderLiveChart } from "./ui/live-chart";
 import { mountWorkoutSpice } from "./ui/workout-spice";
@@ -109,16 +118,23 @@ const updateArcade = mountArcade(render, () => training.lap());
 const updateImmersive = mountImmersive();
 const updateRecap = mountRecap();
 const updateFinish = mountFinish();
-const updateRating = mountEffortRating(async (record, rating) => {
-  if (!(await rateRide(record.startedAt, rating))) return false;
+function refreshRecords(): void {
   historyRecords = listRides();
-  if (previousRecord?.startedAt === record.startedAt) {
-    previousRecord =
-      historyRecords.find((item) => item.startedAt === record.startedAt) ?? previousRecord;
+  const updated = historyRecords.find((r) => r.startedAt === previousRecord?.startedAt);
+  if (previousRecord && updated?.seconds === previousRecord.seconds) {
+    // The archive keeps summaries in memory. Preserve the just-finished trace for the recap.
+    previousRecord = previousRecord.samples.length
+      ? { ...updated, samples: previousRecord.samples }
+      : updated;
   }
   render();
+}
+async function saveEffort(record: RideRecord, rating: number | undefined): Promise<boolean> {
+  if (ride?.active || saving || !(await rateRide(record.startedAt, rating))) return false;
+  refreshRecords();
   return true;
-});
+}
+const updateRating = mountEffortRating(saveEffort);
 const training = mountTrainingTools({
   run: act,
   runRide: (operation) =>
@@ -178,7 +194,23 @@ function setupAvailable(): boolean {
   );
 }
 mountDashboard();
-mountProgress();
+function viewRecording(id: string): void {
+  closePlan();
+  openRecording(id);
+}
+function viewWeek(monday: string, addition?: PlannedRide): void {
+  if (!setupAvailable()) {
+    appError = "Finish or recover your ride before opening Weekly plan.";
+    render();
+    return;
+  }
+  enterPlan(monday, addition);
+}
+mountProgress({ ride: viewRecording, week: viewWeek });
+byId("analysis-log").onclick = () => {
+  const id = byId("analysis-panel").dataset.startedAt;
+  if (id) viewRecording(id);
+};
 const refreshWeek = mountWeek((day, monday) => {
   if (!setupAvailable()) return;
   closePlan();
@@ -200,7 +232,7 @@ const refreshWeek = mountWeek((day, monday) => {
   );
   render();
   window.scrollTo(0, 0);
-});
+}, viewRecording);
 function newRide(trainer: Trainer, simulator: boolean): Ride {
   return new Ride(
     trainer,
@@ -878,22 +910,28 @@ function renderSavedRides(active: boolean): void {
       connecting || Boolean(saving) || (linked && ride?.status === "interrupted");
     byId("archive-recovery", HTMLButtonElement).disabled = connecting || Boolean(saving);
   }
-  const key = JSON.stringify(
-    historyRecords.map((record) => [
-      record.startedAt,
-      record.seconds,
-      record.completed,
-      record.effortRating,
-      record.plannedSlot,
-    ]),
-  );
+  const key =
+    (recovery?.record.startedAt ?? "") +
+    JSON.stringify(
+      historyRecords.map((record) => [
+        record.startedAt,
+        record.seconds,
+        record.completed,
+        record.effortRating,
+        record.plannedSlot,
+      ]),
+    );
   if (key !== historyKey) {
     historyKey = key;
-    const analysis = byId("analysis-panel");
-    if (!historyRecords.some((record) => record.startedAt === analysis.dataset.startedAt))
-      analysis.hidden = true;
+    updateToday();
+    checkAnalysis(historyRecords);
     text("history-count", String(historyRecords.length));
-    renderRideHistory(byId("ride-history"), historyRecords, downloadRide, training, rideAgain);
+    renderRideHistory(byId("ride-history"), historyRecords, downloadRide, training, rideAgain, {
+      openWeek: viewWeek,
+      rate: saveEffort,
+      changed: refreshRecords,
+      pending: recovery?.record.startedAt,
+    });
     training.refreshStorage();
   }
 }
@@ -1055,7 +1093,7 @@ async function startRide(session: Ride): Promise<void> {
   }
   if (planned && !session.simulator && matchesPlan(planned.day, workout)) {
     const { slot } = planned;
-    const pinned = listRides().some((r) => r.completed && !r.simulator && r.plannedSlot === slot);
+    const pinned = pinnedRide(listRides(), slot);
     if (!pinned) options.plannedSlot = slot;
   }
   await session.start(workout, { ...options, ftpAtStart: riderSettings.ftp ?? null });
@@ -1222,8 +1260,17 @@ setInterval(() => {
   if (!ride) render();
 }, 250);
 render();
-const closePlan = mountPlanPage(setupAvailable, refreshWeek, () => {
-  checkPlannedRide();
-  historyRecords = listRides();
-  render();
-});
+const { enter: enterPlan, close: closePlan } = mountPlanPage(
+  setupAvailable,
+  refreshWeek,
+  () => {
+    checkPlannedRide();
+    historyKey = "";
+    refreshRecords();
+  },
+  () => {
+    const record = previousRecord;
+    if (record && !record.simulator) viewWeek(plannedWeek(record) ?? recordedWeek(record));
+    else enterPlan();
+  },
+);

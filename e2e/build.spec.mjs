@@ -153,3 +153,120 @@ test("a high effort offers a draft and discard preserves next week's scheduled p
   await id("week-next").click();
   await expect(id("week-label")).toHaveText("Easy reset");
 });
+
+async function openLog(page, rides) {
+  await page.clock.setFixedTime(new Date("2026-03-03T12:00:00"));
+  await page.addInitScript(
+    (value) => {
+      if (!globalThis.localStorage.getItem("open-trainer:rides:v2"))
+        globalThis.localStorage.setItem("open-trainer:rides:v2", value);
+    },
+    JSON.stringify({ version: 2, rides, checkpoint: null }),
+  );
+  await page.goto("./");
+  await page.locator("#open-week").click();
+}
+test("workout log shares history, effort, pins and draft scheduling across reloads", async ({
+  page,
+}) => {
+  const id = (name) => page.locator("#" + name);
+  const ride = { ...recording(false), startedAt: "2026-03-03T10:00:00Z" };
+  const partial = {
+    ...ride,
+    completed: false,
+    startedAt: "2026-03-02T12:00:00Z",
+    seconds: 300,
+    samples: ride.samples.slice(0, 300),
+    distanceKm: 2,
+  };
+  await openLog(page, [ride, partial, { ...recording(true), startedAt: "2026-03-03T11:00:00Z" }]);
+  await page.getByLabel("tue duration").selectOption("30");
+  await id("week-save").click();
+  await expect(id("log-total")).toContainText("2 rides · 35 min · 14.0 km");
+  await expect(id("log-rows")).toContainText("Partial ride");
+  await checkDialog(page, "week-log");
+  await id("log-rows").getByText("Workout complete").click();
+  const row = page.locator('.history-row[data-started-at="' + ride.startedAt + '"]');
+  await expect(row).toHaveAttribute("open", "");
+  await row.getByLabel("Effort").selectOption("9");
+  await expect(row).toContainText("Effort 9/10");
+  await row.getByRole("button", { name: /Pin to TUE/ }).click();
+  await expect(row).toContainText("Planned for 2026-03-03");
+  await row.getByText("View planned week").click();
+  await expect(id("week-progress")).toContainText("1 of 3");
+  await expect(id("log-rows")).toContainText("Planned Mar 3");
+  await expect(id("log-rows")).toContainText("Effort 9/10");
+  await expect(id("adapt-copy")).toContainText("8/10");
+  await checkDialog(page, "week-strip");
+  await id("week-strip")
+    .getByRole("button", { name: /View recording · TUE/ })
+    .click();
+  await expect(id("load-today")).toHaveText("View ride");
+  await checkDialog(page, "history");
+  await row.getByText("Schedule again").click();
+  await checkDialog(page, "schedule-ride");
+  await id("schedule-date").fill("2026-03-03");
+  await expect(id("schedule-draft")).toBeDisabled();
+  await id("schedule-date").fill("2026-03-11");
+  await id("schedule-draft").click();
+  await expect(id("week-label")).toHaveText("Draft week");
+  await expect(page.getByLabel("wed duration")).toHaveValue("30");
+  await id("week-save").click();
+  await expect(id("week-total")).toHaveText("1 ride · 30 min");
+  await page.reload();
+  await expect(id("week-progress")).toContainText("1 of 3");
+  await id("week-next").click();
+  await expect(id("week-total")).toHaveText("1 ride · 30 min");
+  await expect(id("week-log")).toBeHidden();
+  await id("progress-week").click();
+  await id("progress-bars").getByRole("button", { name: /Mar 2/ }).click();
+  await expect(id("log-total")).toContainText("2 rides");
+  await id("progress-week").click();
+  await id("badges")
+    .getByRole("button", { name: /Roll out/ })
+    .click();
+  await expect(row).toHaveAttribute("open", "");
+  await row.getByText("Unpin ride").click();
+  await row.getByText("View week").click();
+  await expect(id("week-progress")).toContainText("0 of 3");
+});
+test("workout log distinguishes a prior slot from activity week and uses the matching ghost", async ({
+  page,
+}) => {
+  const id = (name) => page.locator("#" + name);
+  const current = {
+    ...recording(false),
+    startedAt: "2026-03-03T10:00:00Z",
+    plannedSlot: "2026-03-01/endurance/30/classic",
+  };
+  const earlier = recording(false);
+  await openLog(page, [
+    current,
+    earlier,
+    { ...recording(false), startedAt: "2026-02-28T12:00:00Z", controlMode: "resistance" },
+    recording(true),
+  ]);
+  await expect(id("log-total")).toContainText("1 ride · 30 min");
+  await id("log-rows")
+    .getByText(/Planned Mar 1/)
+    .click();
+  const row = page.locator('.history-row[data-started-at="' + current.startedAt + '"]');
+  await row.getByText("View planned week").click();
+  await expect(id("week-title")).toContainText("Feb 23");
+  await page.getByLabel("sun workout").selectOption("endurance");
+  await page.getByLabel("sun duration").selectOption("30");
+  await id("week-save").click();
+  await expect(id("week-progress")).toContainText("1 of 4");
+  await expect(id("log-rows")).not.toContainText("Mar 3");
+  await id("week-strip")
+    .getByRole("button", { name: /View recording · SUN/ })
+    .click();
+  await row.getByText("Analyze").click();
+  await id("compare-pb").click();
+  await expect(id("compare-ride")).toHaveValue(earlier.startedAt);
+  await expect(id("analysis-note")).toContainText("Comparison");
+  await id("analysis-log").click();
+  await row.getByText("View ride week").click();
+  await expect(id("week-title")).toContainText("Mar 2");
+  await expect(id("log-rows")).toContainText("Planned Mar 1");
+});

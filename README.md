@@ -30,7 +30,9 @@ Open [Weekly plan](https://opentrainer.me/#plan) and choose a week. Start with *
 
 For a longer block, choose **4-week program**, a goal, a starting Monday and two to four riding days. Review the four weeks before scheduling. Dated plans and open drafts stay in place. Rate completed trainer rides to get a suggested edit for next week. Only **Save week** applies that edit. [How progression works](TRAINING.md#build-four-weeks).
 
-**Progress & records** in Weekly plan or Past rides shows eight weeks of time or best five-minute power, personal bests from five seconds to twenty minutes, and Arcade badges. These come from trainer recordings saved in this browser. Deleting a recording or reaching the 100-ride limit can change them.
+The **Workout log** below each week shows the trainer rides you actually recorded that week, including partial rides. Select a row or a completed day to open the same recording in **Past rides**. Rate your effort, pin a matching workout, or use **Schedule again** to add a built-in session to a draft without replacing a scheduled ride. **Ride again** keeps the original intervals.
+
+**Progress & records** in Weekly plan or Past rides shows eight weeks of time or best five-minute power, personal bests from five seconds to twenty minutes, and Arcade badges. Select a week to open its log, or a personal best or badge to see the ride that earned it. These come from trainer recordings saved in this browser. Deleting a recording or reaching the 100-ride limit can change them.
 
 **Load ride** on a scheduled day takes you straight to setup. **Load today** is a shortcut on the ride screen. Check your targets and press **Start**. Finish the workout on a trainer and choose **Back to plan** to see your progress. A Friday workout ridden on Thursday still counts for Friday. You can also pin a matching completed ride from the same week. Unpinning keeps the recording in Past rides.
 
@@ -141,7 +143,7 @@ After a ride, your rider crosses the line in the last city. A brief burst of con
 
 ![Guided demo finish with a Tokyo finish line, ride metrics and an optional effort rating](./apps/trainer-lab/public/guide/finish.png)
 
-Expand **Past rides** to see your saved sessions. Open a ride for its training details, analysis, FIT and CSV exports, or deletion. Multiple rides can stay open together. For new recordings, **Ride again** previews the saved steps, including extensions, at their original 100% intensity. Adjustments and skips from the previous ride do not repeat. Review the targets and start when ready. Older rides without a saved plan and the guided demo have no replay button.
+Expand **Past rides** to see your saved sessions. In **Analyze**, choose **Compare with prior Arcade best** to overlay your furthest earlier matching ride when one is available. Open a ride for its training details, analysis, FIT and CSV exports, or deletion. Multiple rides can stay open together. For new recordings, **Ride again** previews the saved steps, including extensions, at their original 100% intensity. Adjustments and skips from the previous ride do not repeat. Review the targets and start when ready. Older rides without a saved plan and the guided demo have no replay button.
 
 Pair separate standard Bluetooth **Heart Rate**, **Cycling Speed and Cadence** (crank cadence), or **Cycling Power** sensors. Choose trainer, external, or no source independently for each metric. Stale external values remain missing instead of silently switching sources. Demo and physical sources cannot be mixed within a session.
 

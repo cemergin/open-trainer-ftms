@@ -931,6 +931,20 @@
                 </select></label
               >
             </div>
+            <div class="history-actions">
+              <button
+                type="button"
+                id="compare-pb"
+                class="text-button"
+                title="Furthest Arcade distance on an earlier matching ride"
+                hidden
+              >
+                Compare with prior Arcade best
+              </button>
+              <button type="button" id="analysis-log" class="text-button">
+                View in Past rides →
+              </button>
+            </div>
             <p id="analysis-ftp-result" hidden></p>
             <div id="analysis-chart"></div>
             <div id="analysis-metrics" class="analysis-metrics"></div>
@@ -1036,6 +1050,13 @@
               </div>
             </div>
           </div>
+          <section id="week-log" hidden aria-labelledby="log-heading">
+            <div class="week-bar">
+              <h2 id="log-heading">Workout log</h2>
+              <span id="log-total"></span>
+            </div>
+            <div id="log-rows"></div>
+          </section>
           <div class="tool-actions week-options">
             <button id="week-edit" class="button subtle" hidden>Edit week</button>
             <button id="week-repeat" class="text-button" hidden>Repeat weekly</button>
@@ -1083,6 +1104,20 @@
       </p>
       <button class="button subtle" id="link-download">Download signal report</button>
       <button id="link-stop" class="button stop-button" hidden>End ride</button>
+    </dialog>
+    <dialog id="schedule-ride" class="training-dialog" aria-labelledby="schedule-title">
+      <form method="dialog" class="dialog-heading">
+        <h2 id="schedule-title">Schedule again</h2>
+        <button type="submit" class="icon-button" aria-label="Close scheduling">×</button>
+      </form>
+      <p id="schedule-workout"></p>
+      <label>Ride date <input id="schedule-date" type="date" required /></label>
+      <p class="muted">
+        Keep the workout, duration and Spice level. Review power and trainer mode in setup. Choose
+        Ride again for the original intervals.
+      </p>
+      <p id="schedule-status" role="status"></p>
+      <button type="button" id="schedule-draft" class="button primary">Add to draft week</button>
     </dialog>
     <dialog id="progress" class="training-dialog" aria-labelledby="progress-title">
       <form method="dialog" class="dialog-heading">

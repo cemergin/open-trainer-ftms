@@ -76,7 +76,11 @@ it("loads recorded data only on opening Progress and switches the weekly metric"
     dialog.open = true;
   };
   await saveRide(record);
-  mountProgress();
+  dialog.close = () => {
+    dialog.open = false;
+  };
+  const links = { ride: vi.fn(), week: vi.fn() };
+  mountProgress(links);
   byId("progress-week").click();
   await vi.waitFor(() => expect(byId("power-records").textContent).toContain("160 W"));
   const metric = byId("progress-metric", HTMLSelectElement);
@@ -84,5 +88,12 @@ it("loads recorded data only on opening Progress and switches the weekly metric"
   metric.value = "power";
   metric.dispatchEvent(new Event("change"));
   expect(byId("progress-bars").textContent).toContain("160 W");
+  byId("progress-bars").querySelector("button")?.click();
+  expect(links.week).toHaveBeenCalledOnce();
+  for (const id of ["power-records", "badges"]) {
+    byId(id).querySelector("button")?.click();
+    expect(links.ride).toHaveBeenLastCalledWith(record.startedAt);
+  }
+  expect(links.ride).toHaveBeenCalledTimes(2);
   localStorage.clear();
 });

@@ -9,7 +9,7 @@ import {
   type Weekday,
 } from "./training-week";
 import { isSessionId } from "./sessions";
-import { shiftDate, slotKey } from "./week-calendar";
+import { shiftDate, slotKey, pinnedRide } from "./week-calendar";
 
 type Goal = TrainingWeek["goal"];
 export const phases = ["Settle in", "Build", "Stretch", "Recover"] as const;
@@ -80,7 +80,7 @@ export function adjustment(
   const planned = current.days.filter((day) => day.type === "ride");
   const completed = planned.flatMap((d) => {
     const key = slotKey(monday, d);
-    const match = records.find((r) => !r.simulator && r.completed && r.plannedSlot === key);
+    const match = pinnedRide(records, key);
     return match ? [match] : [];
   });
   if (!completed.length) return null;

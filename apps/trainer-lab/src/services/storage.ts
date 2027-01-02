@@ -202,6 +202,18 @@ export function listRides(): RideRecord[] {
   }
 }
 
+/** The workout log and progress share the same activity dates and exclusions. */
+export function trainerLog(): RideRecord[] {
+  try {
+    const { rides, checkpoint } = readStore();
+    return rides.filter(
+      (r) => !r.simulator && r.seconds > 0 && r.startedAt !== checkpoint?.record.startedAt,
+    );
+  } catch {
+    return [];
+  }
+}
+
 export function loadRide(): RideRecord | null {
   return listRides()[0] ?? null;
 }
@@ -252,20 +264,32 @@ export function rateRide(startedAt: string, rating: number | undefined): Promise
 }
 
 export function pinRide(startedAt: string, slot: string | undefined): Promise<boolean> {
-  return editRecording(startedAt, (record) => {
+  return editRecording(startedAt, (record, records) => {
     if (record.simulator || !record.completed) throw new Error("Finish a trainer ride first.");
+    if (slot && record.plannedSlot && record.plannedSlot !== slot)
+      throw new Error("Unpin this ride first.");
+    if (
+      slot &&
+      records.some(
+        (r) => r.startedAt !== startedAt && !r.simulator && r.completed && r.plannedSlot === slot,
+      )
+    )
+      throw new Error("This day already has a ride.");
     if (slot) record.plannedSlot = slot;
     else delete record.plannedSlot;
   });
 }
 
-function editRecording(startedAt: string, edit: (record: RideRecord) => void): Promise<boolean> {
+function editRecording(
+  startedAt: string,
+  edit: (record: RideRecord, records: RideRecord[]) => void,
+): Promise<boolean> {
   return updateStore((store) => {
     const original = store.rides.find((ride) => ride.startedAt === startedAt);
     if (!original || store.checkpoint?.record.startedAt === startedAt)
       throw new Error("Missing completed ride.");
     const updated = { ...original };
-    edit(updated);
+    edit(updated, store.rides);
     if (!validRecord(updated)) throw new Error("Invalid ride change.");
     store.rides = store.rides.map((ride) => (ride === original ? updated : ride));
   });

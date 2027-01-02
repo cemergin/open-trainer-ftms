@@ -1,18 +1,24 @@
 import { medals } from "../personal-best";
 import { Progress, efforts } from "../progress";
-import { fullRide, listRides, loadCheckpoint } from "../services";
+import { fullRide, trainerLog } from "../services";
 import { shortDate } from "../week-calendar";
 import { byId, text } from "./dom";
+import { trainingTime } from "./workout-log";
 import "./progress.css";
 
-function time(seconds: number): string {
-  const minutes = Math.round(seconds / 60);
-  return minutes >= 60
-    ? String(Math.floor(minutes / 60)) + "h " + String(minutes % 60) + "m"
-    : String(minutes) + " min";
+interface Links {
+  ride: (id: string) => void;
+  week: (monday: string) => void;
 }
-
-function draw(data: Progress): void {
+function tile(label: string, action?: () => void): HTMLElement {
+  if (!action) return document.createElement("div");
+  const button = document.createElement("button");
+  button.type = "button";
+  button.title = label;
+  button.onclick = action;
+  return button;
+}
+function draw(data: Progress, links?: Links): void {
   const peak = Math.max(1, ...data.weeks.map((w) => w.seconds));
   const peakWatts = Math.max(1, ...data.weeks.map((w) => w.best));
   text(
@@ -21,7 +27,7 @@ function draw(data: Progress): void {
       ? String(data.count) +
           (data.count === 1 ? " ride" : " rides") +
           " · " +
-          time(data.seconds) +
+          trainingTime(data.seconds) +
           " · " +
           data.distance.toFixed(1) +
           " km est."
@@ -30,7 +36,10 @@ function draw(data: Progress): void {
   const power = byId("progress-metric", HTMLSelectElement).value === "power";
   byId("progress-bars").replaceChildren(
     ...data.weeks.map((w) => {
-      const column = document.createElement("div");
+      const column = tile(
+        "Open week of " + shortDate(w.monday),
+        links && w.count ? () => links.week(w.monday) : undefined,
+      );
       const value = document.createElement("strong");
       value.textContent = power
         ? w.best
@@ -44,15 +53,29 @@ function draw(data: Progress): void {
       const date = document.createElement("small");
       date.textContent = shortDate(w.monday);
       column.title =
-        "Week of " + shortDate(w.monday) + " · " + String(w.count) + " rides · " + time(w.seconds);
+        "Week of " +
+        shortDate(w.monday) +
+        " · " +
+        String(w.count) +
+        (w.count === 1 ? " ride · " : " rides · ") +
+        trainingTime(w.seconds);
+      if (column instanceof HTMLButtonElement)
+        column.setAttribute(
+          "aria-label",
+          [value.textContent, date.textContent, "· Open week ·", column.title].join(" "),
+        );
       column.append(value, bar, date);
       return column;
     }),
   );
   byId("badges").replaceChildren(
     ...medals.map((medal) => {
-      const date = data.awards.get(medal.name);
-      const card = document.createElement("div");
+      const award = data.awards.get(medal.name);
+      const date = award?.date;
+      const card = tile(
+        "View ride · " + medal.name + " · " + (award?.name ?? "") + " · " + (date ?? ""),
+        award && links ? () => links.ride(award.startedAt) : undefined,
+      );
       const label = document.createElement("small");
       label.textContent = date ? "✓ " + shortDate(date) + ", " + date.slice(0, 4) : "LOCKED";
       const name = document.createElement("strong");
@@ -67,10 +90,13 @@ function draw(data: Progress): void {
   byId("power-records").replaceChildren(
     ...efforts.map((duration) => {
       const item = data.bests.get(duration);
-      const card = document.createElement("div");
       const label = document.createElement("small");
       label.textContent =
         duration < 60 ? String(duration) + " SEC" : String(duration / 60) + " MIN";
+      const card = tile(
+        "View ride · " + (item?.name ?? "") + " · " + (item?.date ?? ""),
+        item && links ? () => links.ride(item.startedAt) : undefined,
+      );
       const power = document.createElement("strong");
       power.textContent = item ? String(item.watts) + " W" : "—";
       const detail = document.createElement("span");
@@ -83,16 +109,27 @@ function draw(data: Progress): void {
   );
 }
 
-export function mountProgress(): void {
+export function mountProgress(navigate?: Links): void {
   let generation = 0;
   const dialog = byId("progress", HTMLDialogElement);
+  const links = navigate
+    ? {
+        ride: (id: string) => {
+          dialog.close();
+          navigate.ride(id);
+        },
+        week: (monday: string) => {
+          dialog.close();
+          navigate.week(monday);
+        },
+      }
+    : undefined;
   async function show(): Promise<void> {
     const id = ++generation;
     const progress = new Progress();
-    const checkpoint = loadCheckpoint()?.record.startedAt;
-    const records = listRides().filter((r) => !r.simulator && r.startedAt !== checkpoint);
-    draw(progress);
-    byId("progress-metric").onchange = () => draw(progress);
+    const records = trainerLog();
+    draw(progress, links);
+    byId("progress-metric").onchange = () => draw(progress, links);
     dialog.showModal();
     text("progress-status", "Reading saved rides…");
     try {
@@ -101,10 +138,10 @@ export function mountProgress(): void {
         progress.add(await fullRide(record));
       }
       if (id !== generation || !dialog.open) return;
-      draw(progress);
+      draw(progress, links);
       text(
         "progress-status",
-        "Local trainer rides only. Best power uses continuous readings from a single source. Pauses and missing power break an effort.",
+        "Select a week to open its log, or a record or badge to see the ride. Best power uses continuous trainer data from one source.",
       );
     } catch {
       if (id === generation)

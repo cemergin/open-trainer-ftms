@@ -83,16 +83,20 @@ export function mountFinish(): (record: RideRecord | undefined) => void {
   };
 }
 
+export function addEffortChoices(field: HTMLSelectElement): void {
+  for (let i = 1; i <= 10; i++) {
+    const label = i === 1 ? "1 · Very easy" : i === 10 ? "10 · Maximal" : String(i);
+    field.add(new Option(label, String(i)));
+  }
+}
+
 export function mountEffortRating(
   save: (record: RideRecord, rating: number | undefined) => Promise<boolean>,
 ): (record: RideRecord | undefined, available: boolean) => void {
   const field = byId("effort-value", HTMLSelectElement);
   let current: RideRecord | undefined;
   let pending: string | undefined;
-  for (let i = 1; i <= 10; i++) {
-    const label = i === 1 ? "1 · Very easy" : i === 10 ? "10 · Maximal" : String(i);
-    field.add(new Option(label, String(i)));
-  }
+  addEffortChoices(field);
   field.onchange = () => {
     const ride = current;
     if (!ride) return;
@@ -115,7 +119,10 @@ export function mountEffortRating(
   return (record, available) => {
     byId("effort-rating").hidden = !record;
     field.disabled = !available;
-    if (record?.startedAt !== current?.startedAt) {
+    if (
+      record?.startedAt !== current?.startedAt ||
+      (pending === undefined && record?.effortRating !== current?.effortRating)
+    ) {
       field.value = String(record?.effortRating ?? "");
       text("effort-saved", "");
     }

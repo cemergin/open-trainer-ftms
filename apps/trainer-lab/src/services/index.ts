@@ -24,6 +24,7 @@ export {
   checkRideArchive,
   rideCsv,
   listRides,
+  trainerLog,
   loadCheckpoint,
   saveCheckpoint,
   exportAllData,

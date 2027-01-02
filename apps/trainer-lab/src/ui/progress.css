@@ -12,7 +12,7 @@
   margin-bottom: var(--space-5);
   border-bottom: 1px solid var(--color-border);
 }
-#progress-bars div {
+#progress-bars > :is(div, button) {
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
@@ -28,7 +28,7 @@
   background: var(--color-lilac);
   transform-origin: bottom;
 }
-#progress-bars div:last-child span {
+#progress-bars > :is(div, button):last-child span {
   background: var(--color-accent);
 }
 #progress-bars small,
@@ -42,7 +42,7 @@
   gap: var(--space-2);
   margin-block: var(--space-3);
 }
-:is(#power-records, #badges) > div {
+:is(#power-records, #badges) > :is(div, button) {
   background: var(--color-surface-inset);
   border-radius: var(--radius-control);
   padding: var(--space-3);
@@ -71,7 +71,7 @@
   #progress-bars {
     grid-template-columns: repeat(4, 1fr);
   }
-  #progress-bars div {
+  #progress-bars > :is(div, button) {
     height: 7rem;
   }
 }
@@ -82,4 +82,21 @@
 }
 #badges .earned strong {
   color: var(--color-accent);
+}
+
+:is(#badges, #progress-bars, #power-records) button {
+  min-width: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  border: 0;
+}
+#progress-bars button {
+  background: transparent;
+  padding: 0;
+  border-radius: var(--radius-control);
+}
+:is(#badges, #progress-bars, #power-records) button:hover {
+  background: var(--color-surface-hover);
+  outline: 1px solid var(--color-cyan);
 }

@@ -1,6 +1,25 @@
+import { logActions, type LogActions } from "./log-actions";
 import type { RideRecord } from "../ride";
 import { rideOutcome } from "../ride-plan";
 import { formatTime } from "../workout";
+
+function rideDetails(record: RideRecord): HTMLElement {
+  const stats = document.createElement("span");
+  stats.textContent = [
+    record.controlMode?.toUpperCase(),
+    record.plannedSlot ? "Planned for " + record.plannedSlot.slice(0, 10) : null,
+    record.routeId,
+    record.ftpAtStart ? `FTP at start ${record.ftpAtStart} W` : null,
+    record.effortRating ? `Effort ${record.effortRating}/10` : null,
+    record.intensity !== undefined && record.controlMode === "erg"
+      ? `${record.intensity}% intensity`
+      : null,
+    record.workKj.toFixed(1) + " kJ",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  return stats;
+}
 
 export function renderRideHistory(
   container: HTMLElement,
@@ -12,7 +31,10 @@ export function renderRideHistory(
     remove: (record: RideRecord) => void;
   },
   rideAgain?: (record: RideRecord) => void,
+  log?: LogActions,
 ): void {
+  const focused = document.activeElement?.closest<HTMLElement>(".history-row")?.dataset.startedAt;
+  const restoreEffort = document.activeElement?.matches(".history-links select");
   const expanded = new Set(
     Array.from(
       container.querySelectorAll<HTMLDetailsElement>("details[open]"),
@@ -57,7 +79,7 @@ export function renderRideHistory(
     const button = document.createElement("button");
     button.className = "button subtle";
     button.textContent = "CSV ↓";
-    button.setAttribute("aria-label", `Download ${record.name} from ${date.textContent}`);
+    button.setAttribute("aria-label", `CSV ↓ · Download ${record.name} from ${date.textContent}`);
     button.addEventListener("click", () => download(record));
     const buttons = document.createElement("div");
     buttons.className = "history-actions";
@@ -106,24 +128,21 @@ export function renderRideHistory(
     summary.append(name, duration, power);
     const detail = document.createElement("div");
     detail.className = "history-detail";
-    const stats = document.createElement("span");
-    stats.textContent = [
-      record.controlMode?.toUpperCase(),
-      record.plannedSlot && record.completed
-        ? "Planned for " + record.plannedSlot.slice(0, 10)
-        : null,
-      record.routeId,
-      record.ftpAtStart ? `FTP at start ${record.ftpAtStart} W` : null,
-      record.effortRating ? `Effort ${record.effortRating}/10` : null,
-      record.intensity !== undefined && record.controlMode === "erg"
-        ? `${record.intensity}% intensity`
-        : null,
-      record.workKj.toFixed(1) + " kJ",
-    ]
-      .filter(Boolean)
-      .join(" · ");
-    detail.append(stats, buttons);
+    detail.append(rideDetails(record), buttons);
+    if (log && record.startedAt !== log.pending) {
+      const populate = (): void => {
+        const links = detail.querySelector(".history-links");
+        if (!row.open) links?.remove();
+        else if (!links) detail.append(logActions(record, records, log));
+      };
+      if (row.open) populate();
+      row.addEventListener("toggle", populate);
+    }
     row.append(summary, detail);
     container.append(row);
+    if (focused === record.startedAt)
+      row
+        .querySelector<HTMLElement>(restoreEffort ? ".history-links select" : "summary")
+        ?.focus({ preventScroll: true });
   }
 }

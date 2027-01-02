@@ -37,6 +37,14 @@ These are editable indoor examples. They assume the listed sessions are your rid
 4. Choose **Load ride** on any workout or **Load today** in setup. Flexible rides keep your base power. Check your targets before pressing **Start**.
 5. After finishing, select **Back to plan**. A completed trainer recording counts for the original day even if you rode on a different date. Skipped intervals are flagged. Demos and unfinished rides don’t count. **Pin ride** links an unassigned matching recording from that week. **Unpin ride** removes the link and keeps your ride in Past rides. Removing the recording also removes its completion.
 
+### Follow a ride through the calendar
+
+If you load Sunday’s workout and finish it on Tuesday, Sunday gets the completion and Tuesday’s **Workout log** gets the time. Select the completion or the log entry to open the same recording in **Past rides**. **View planned week** and **View ride week** take you back to each date. A partial ride contributes time once you’ve archived it. Demos and rides waiting for recovery stay out of the log.
+
+- Set or clear **Effort** in Past rides to update that recording and the suggestions for its pinned week. Each completed trainer ride can fill one matching slot. Unpin before changing slots.
+- Choose **Schedule again** for a built-in session, pick a date, then review the draft and **Save week**. The plan keeps duration and Spice level. Flexible rides use your setup power and can generate a new variation. For the original intervals, including custom workouts, use **Ride again**.
+- In **Progress & records**, select a week, personal best or earned badge to inspect its source. In **Analyze**, choose **Compare with prior Arcade best** to overlay the power trace from the earlier matching ride with the greatest game distance. This uses the same workout, route and trainer mode rules as the ghost and excludes unfinished attempts and skipped intervals.
+
 **Export week** saves the schedule without dates, recordings or personal watt targets. **Import week** opens a draft for the week you’re viewing. Save ride backups separately.
 
 **Suggest rides for my days** changes only flexible rides. It preserves duration, Spice and rest days. For climbing or bursts, it adds one effort only if there is no demanding fixed session on the calendar. You can still edit any day manually. The planner has no information about outdoor training, sleep or fatigue.

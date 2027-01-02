@@ -1,0 +1,111 @@
+#schedule-ride[open] {
+  display: grid;
+  gap: var(--space-4);
+}
+#schedule-workout {
+  font-size: var(--text-title);
+  color: var(--color-accent);
+}
+#schedule-ride label {
+  display: grid;
+  gap: var(--space-2);
+}
+#schedule-ride .muted {
+  color: var(--color-text-muted);
+  font-size: var(--text-small);
+}
+.history-row .history-detail {
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+}
+#week-log {
+  border-top: 1px solid var(--color-border);
+  margin-top: var(--space-4);
+  padding-top: var(--space-3);
+}
+#week-log h2 {
+  font-size: var(--text-brand);
+}
+#log-total,
+.log-row time,
+.log-row span {
+  font: var(--text-small) var(--font-mono);
+}
+#log-total,
+.log-row span:last-child {
+  color: var(--color-cyan);
+}
+#log-rows {
+  display: grid;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+}
+.log-row {
+  display: grid;
+  grid-template-columns: 8ch minmax(12ch, 1fr) minmax(15ch, 1.4fr) auto auto;
+  gap: var(--space-3);
+  text-align: left;
+  color: var(--color-text);
+  align-items: center;
+  background: var(--color-surface-inset);
+  border-radius: var(--radius-control);
+  border: 1px solid transparent;
+  padding: var(--space-3);
+  font-size: var(--text-small);
+  overflow-wrap: anywhere;
+}
+.log-row small,
+.log-row time {
+  color: var(--color-text-muted);
+  font-size: var(--text-small);
+}
+.log-row:hover,
+.log-row:focus-visible {
+  background: var(--color-surface-hover);
+  border-color: var(--color-border-strong);
+}
+.log-row:hover span:last-child {
+  color: var(--color-accent);
+}
+.history-links {
+  flex-basis: 100%;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  font-size: var(--text-small);
+}
+.history-links :is(select, .button) {
+  font-size: var(--text-small);
+}
+.history-links .text-button {
+  color: var(--color-cyan);
+}
+body.riding .history-links {
+  display: none;
+}
+.history-row:focus-within {
+  border-color: var(--color-border-selected);
+}
+.history-links label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.history-links [role="status"]:empty {
+  display: none;
+}
+@media (max-width: 960px) {
+  .log-row {
+    grid-template-columns: auto 1fr auto;
+  }
+  .log-row small {
+    grid-area: 2/2/3/-1;
+  }
+  .log-row span:last-child {
+    grid-area: 1/3;
+  }
+  .log-row span:nth-last-child(2) {
+    grid-area: 3/2/4/-1;
+  }
+}

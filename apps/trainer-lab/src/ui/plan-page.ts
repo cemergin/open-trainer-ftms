@@ -1,27 +1,35 @@
+import type { PlannedRide } from "../training-week";
 import { byId } from "./dom";
+
+type OpenWeek = (monday?: string, addition?: PlannedRide) => void;
 
 // Swap the page within the connected document. A full navigation loses Web Bluetooth.
 export function mountPlanPage(
   available: () => boolean,
-  refreshWeek: () => void,
+  refreshWeek: OpenWeek,
   refreshRide: () => void,
-): () => void {
+  onReturn?: () => void,
+): { enter: OpenWeek; close: () => void } {
   const open = byId("open-week");
   const panel = byId("week-panel");
   const ride = byId("ride-page");
   const title = document.title;
-  function show(planning: boolean): void {
-    if (planning === ride.hidden) return;
-    ride.hidden = planning;
-    panel.hidden = !planning;
-    document.title = planning ? "Weekly plan — Open Trainer" : title;
-    open.setAttribute("aria-pressed", String(planning));
-    if (planning) {
-      refreshWeek();
-      byId("week-title").focus({ preventScroll: true });
+  function show(planning: boolean, monday?: string, addition?: PlannedRide): void {
+    const changed = planning !== ride.hidden;
+    if (changed) {
+      ride.hidden = planning;
+      panel.hidden = !planning;
+      document.title = planning ? "Weekly plan — Open Trainer" : title;
+      open.setAttribute("aria-pressed", String(planning));
     }
-    refreshRide();
-    window.scrollTo(0, 0);
+    if (planning && (changed || monday)) {
+      refreshWeek(monday, addition);
+      byId("week-title").focus({ preventScroll: changed });
+    }
+    if (changed) {
+      refreshRide();
+      window.scrollTo(0, 0);
+    }
   }
   function close(): void {
     if (location.hash === "#plan")
@@ -32,14 +40,15 @@ export function mountPlanPage(
     if (location.hash === "#plan" && !available()) close();
     else show(location.hash === "#plan");
   }
-  function enter(): void {
+  function enter(monday?: string, addition?: PlannedRide): void {
     if (!available()) return;
     if (location.hash !== "#plan") history.pushState(null, "", "#plan");
-    sync();
+    show(true, monday, addition);
   }
-  open.onclick = enter;
-  byId("loaded-week").onclick = enter;
-  byId("return-week").onclick = enter;
+  const openPlan = (): void => enter();
+  open.onclick = openPlan;
+  byId("loaded-week").onclick = openPlan;
+  byId("return-week").onclick = onReturn ?? openPlan;
   byId("back-to-ride").onclick = () => {
     close();
     byId(byId("new-ride").hidden ? "step-name" : "summary-title").focus({ preventScroll: true });
@@ -48,5 +57,5 @@ export function mountPlanPage(
     byId(id).addEventListener("click", close, true);
   window.addEventListener("hashchange", sync);
   sync();
-  return close;
+  return { enter, close };
 }

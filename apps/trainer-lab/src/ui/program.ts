@@ -1,5 +1,5 @@
 import { adjustment, minutesIn, programWeeks } from "../program";
-import { hasDatedWeek, listRides, loadWeek, saveProgram } from "../services";
+import { hasDatedWeek, trainerLog, loadWeek, saveProgram } from "../services";
 import { days, weeklyGoals, type TrainingWeek } from "../training-week";
 import { thisMonday, shortDate, shiftDate, rideName } from "../week-calendar";
 import { byId, text } from "./dom";
@@ -119,7 +119,7 @@ export function mountProgram(
     if (!week || monday !== thisMonday() || hasDraft(next)) return;
     try {
       const original = loadWeek(next);
-      const offer = adjustment(week, monday, listRides(), original);
+      const offer = adjustment(week, monday, trainerLog(), original);
       if (!offer) return;
       const description = original
         ? String(minutesIn(original)) + " → " + String(minutesIn(offer.week))
