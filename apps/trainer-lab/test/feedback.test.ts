@@ -44,6 +44,6 @@ it("avoids asking the rider to chase ERG lag", () => {
     label: "ERG settling",
     position: 6.25,
   });
-  expect(powerFeedback(160, 160, true, true).band).toBe("pocket");
+  expect(powerFeedback(160, 160, true, true).band).toBe("waiting");
   expect(powerFeedback(undefined, 160, true, true).label).toBe("Waiting for power");
 });

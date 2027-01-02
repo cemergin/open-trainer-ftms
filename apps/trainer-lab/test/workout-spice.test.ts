@@ -9,6 +9,7 @@ import {
 import { profileFromWorkout, workoutFromProfile } from "../src/workout-profile";
 import { SPICE_LEVEL_LABELS, spiceWorkout } from "../src/workout-spice";
 import { mountWorkoutSpice } from "../src/ui/workout-spice";
+import { durations as offeredMinutes } from "../src/training-week";
 
 const modes: Exclude<WorkoutMode, "free" | "city">[] = [
   "recovery",
@@ -212,6 +213,64 @@ describe("preset workout variations", () => {
           }
     },
   );
+
+  it.each(["hills", "tempo", "mountain"] as const)("preserves Classic hard time on %s", (mode) => {
+    const hard = (workout: Workout): number =>
+      workout.steps.reduce((total, step) => total + (step.effort === "hard" ? step.seconds : 0), 0);
+    for (const minutes of durations) {
+      const base = createWorkout(mode, minutes, 100);
+      for (const level of levels)
+        for (const seed of variations)
+          expect(hard(spiceWorkout(base, mode, seed, level))).toBe(hard(base));
+    }
+  });
+
+  it.each(offeredMinutes)("checks every Five efforts mix over %i minutes", (minutes) => {
+    const base = createWorkout("intervals", minutes, 100);
+    const budget = mainSet(base)
+      .filter((step) => step.effort === "hard")
+      .reduce((seconds, step) => seconds + step.seconds, 0);
+    for (const level of levels) {
+      for (let seed = 1; seed <= 9999; seed++) {
+        const steps = mainSet(spiceWorkout(base, "intervals", seed, level));
+        let work = 0,
+          rest = 0,
+          pairs = 0;
+        for (const [i, step] of steps.entries()) {
+          if (step.effort === "hard") work += step.seconds;
+          else {
+            rest += step.seconds;
+            pairs++;
+            if (rest !== work || step.seconds > Math.max(60, budget / 4))
+              throw new Error(`Unbalanced recovery in ${level} mix ${seed} at ${step.name}`);
+          }
+          if (step.name.startsWith("Sprint")) {
+            const recovery = steps[i + 1];
+            if (
+              step.seconds !== 60 ||
+              recovery?.effort !== "easy" ||
+              recovery.seconds < 60 ||
+              recovery.watts >= step.watts
+            )
+              throw new Error(`Invalid sprint in ${level} mix ${seed} at ${step.name}`);
+          }
+          if (step.seconds < 20 || step.watts > 125)
+            throw new Error(`Invalid step in ${level} mix ${seed} at ${step.name}`);
+        }
+        if (pairs !== 5 || work !== budget || rest !== budget)
+          throw new Error(`Changed effort budget in ${level} mix ${seed}`);
+      }
+    }
+  });
+
+  it("avoids a flat lead-in when a Hot Tempo surge rounds to the nearest watt", () => {
+    const base = createWorkout("tempo", 60, 25);
+    for (const seed of variations) {
+      const steps = spiceWorkout(base, "tempo", seed, "hot").steps;
+      for (const [i, step] of steps.entries())
+        if (step.name.startsWith("Sprint")) expect(steps[i - 1]?.watts).toBeLessThan(step.watts);
+    }
+  });
 
   it.each(levels)("retains five alternating %s efforts and recoveries", (level) => {
     for (const variation of variations) {

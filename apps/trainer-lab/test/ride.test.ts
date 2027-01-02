@@ -1029,7 +1029,135 @@ describe("ride lifecycle against the FTMS simulator", () => {
     await ride.tick();
     expect(ride.telemetry?.instantaneousCadenceRpm).toBe(0);
     expect(ride.target).toBe(100);
+    expect(ride.ergGuidance).toContain("low cadence");
+  });
+  it.each(["cadence-first", "power-first", "combined"])(
+    "builds and eases ERG for %s updates",
+    async (order) => {
+      const { ride, transport, setClock, trainer } = await setup();
+      const writes = vi.spyOn(trainer, "setTargetPower");
+      await ride.start(createWorkout("free", 30, 180));
+      for (let second = 1; second <= 12; second++) {
+        const rpm = second <= 6 ? 85 : 30;
+        const cadence = [5, 0, 2 * rpm, 0],
+          power = [65, 0, 100, 0];
+        const messages =
+          order === "combined"
+            ? [[69, 0, 2 * rpm, 0, 100, 0]]
+            : order === "cadence-first"
+              ? [cadence, power]
+              : [power, cadence];
+        messages.forEach((packet, i) => {
+          setClock(second * 1000 - 20 + i * 20);
+          transport.emitNotification(FTMS_UUIDS.indoorBikeData, Uint8Array.from(packet));
+        });
+        setClock(second * 1000);
+        await ride.tick();
+        if (second === 6) expect(ride.target).toBe(180);
+      }
+      expect(writes.mock.calls.flat()).toEqual([100, 120, 140, 160, 180, 50]);
+      expect(ride.ergGuidance).toContain("eased");
+    },
+  );
+  it("requires a new selected sensor reading and fresh trainer traffic after resume", async () => {
+    const { trainer, transport } = await setup();
+    let time = 0,
+      at = 0;
+    const ride = new Ride(
+      trainer,
+      true,
+      () => time,
+      (p) => ({ ...p, instantaneousCadenceRpm: 84, cadenceAt: at }),
+    );
+    await ride.start(createWorkout("free", 30, 180));
+    const bike = async (ms: number): Promise<void> => {
+      time = ms;
+      transport.emitNotification(FTMS_UUIDS.indoorBikeData, Uint8Array.of(69, 0, 0, 0, 150, 0));
+      await ride.tick();
+    };
+    at = 900;
+    await bike(1000);
+    await bike(2000);
+    expect(ride.target).toBe(120);
+    await bike(4000);
+    expect(ride.target).toBe(120);
     expect(ride.ergGuidance).toContain("check cadence");
+    at = 4100;
+    await ride.pause();
+    time = 4200;
+    await ride.resume();
+    await bike(5200);
+    expect(ride.target).toBe(50);
+    at = 6000;
+    await bike(6200);
+    expect(ride.target).toBe(75);
+    ride.dispose();
+  });
+  it("requires three seconds from the same cadence sensor and resets on a dropout", async () => {
+    const { trainer, transport } = await setup();
+    let time = 0;
+    let sensorName = "one";
+    const none = { source: "none" as const, simulator: null, sensorName: null };
+    const ride = new Ride(
+      trainer,
+      true,
+      () => time,
+      (p) => ({ ...p, instantaneousCadenceRpm: 25, cadenceAt: time }),
+      () => ({
+        cadence: { source: "external", sensorName, simulator: true },
+        power: none,
+        heartRate: none,
+      }),
+    );
+    await ride.start(createWorkout("free", 30, 100));
+    const sample = async (ms: number): Promise<void> => {
+      time = ms;
+      transport.emitNotification(FTMS_UUIDS.indoorBikeData, Uint8Array.of(65, 0, 100, 0));
+      await ride.tick();
+    };
+    await sample(1000);
+    await sample(3000);
+    sensorName = "two";
+    await sample(4000);
+    await sample(5000);
+    await sample(8000);
+    await sample(10000);
+    expect(ride.target).toBe(100);
+    await sample(11000);
+    expect(ride.target).toBe(50);
+    ride.dispose();
+  });
+  it("requires both a fresh trainer notification and a new external power reading after resume", async () => {
+    const { trainer, transport } = await setup();
+    let time = 0;
+    let at = 0;
+    const ride = new Ride(
+      trainer,
+      true,
+      () => time,
+      (p) => ({ ...p, instantaneousPowerWatts: 110, powerAt: at }),
+    );
+    await ride.start(createWorkout("free", 30, 180));
+    const send = (): void =>
+      transport.emitNotification(FTMS_UUIDS.indoorBikeData, Uint8Array.of(65, 0, 110, 0));
+    at = time = 1000;
+    send();
+    await ride.tick();
+    await ride.pause();
+    send();
+    await ride.resume();
+    at = time = 2000;
+    await ride.tick();
+    expect(ride.target).toBe(50);
+    time = 3000;
+    send();
+    await ride.tick();
+    expect(ride.target).toBe(75);
+    time = 4000;
+    send();
+    await ride.tick();
+    expect(ride.target).toBe(75);
+    ride.dispose();
   });
   it("expires power without treating a quiet trainer as stopped, then resumes readings", async () => {
     const { ride, tick, setClock } = await setup();

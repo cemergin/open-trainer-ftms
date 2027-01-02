@@ -1,10 +1,12 @@
+import { openRideArchive, type RideArchive } from "./ride-archive";
+import { validEffort } from "../effort";
 import type { RideRecord, RideSample } from "../ride";
 import { WORKOUT_OPTIONS, type SpiceLevel, type Workout, type WorkoutStep } from "../workout";
 import { validWorkoutIntensity } from "../workout-intensity";
 import { validWorkoutCadence, validWorkoutPower, WORKOUT_LIMITS } from "../workout-profile";
 
 const KEY = "open-trainer:rides:v2";
-export const BACKUP_BYTE_LIMIT = 20_000_000;
+export const BACKUP_BYTE_LIMIT = 128_000_000;
 const SAMPLE_LIMIT = 86_400;
 const LEGACY_KEY = "open-trainer:last-ride:v1";
 export const RIDE_HISTORY_LIMIT = 100;
@@ -17,14 +19,159 @@ export interface RideCheckpoint {
   savedAt: string;
 }
 
-interface RideStore {
+export interface RideStore {
   version: 2;
   rides: RideRecord[];
   checkpoint: RideCheckpoint | null;
 }
 
+let archive: RideArchive | undefined;
+let snapshot: RideStore | undefined;
+let unavailable = false;
+const EXIT_KEY = "open-trainer:ride-exit";
+let pendingStamp: string | undefined;
+
+export async function initializeRideArchive(): Promise<boolean> {
+  try {
+    if (typeof indexedDB === "undefined") return true;
+    const db = await openRideArchive();
+    let saved = await db.read();
+    if (!saved) {
+      // Read legacy data once. Leave the original intact if the migration fails.
+      const original = localStorage.getItem(KEY);
+      const existing = readLocal();
+      try {
+        await db.write(existing);
+      } catch (error) {
+        // Another tab may have completed the migration first.
+        saved = await db.read();
+        if (!saved) throw error;
+      }
+      if (!saved && original) {
+        saved = await db.read();
+        if (!saved) throw new Error("Cannot confirm the migrated ride archive.");
+        await compactLegacy(db, original, saved);
+      }
+      saved ??= existing;
+    }
+    if (
+      !saved.rides.every(validRecord) ||
+      (saved.checkpoint && !decodeCheckpoint(saved.checkpoint))
+    )
+      throw new Error("Invalid ride archive.");
+    archive = db;
+    unavailable = false;
+    snapshot = { ...saved, rides: newestRides(saved.rides, saved.checkpoint?.record) };
+    await recoverExit(snapshot);
+    return true;
+  } catch {
+    // Never start a second, divergent history after a failed database open.
+    unavailable = true;
+    return false;
+  }
+}
+
+// Only release legacy quota after reading every migrated sample back from
+// IndexedDB. Preserve unknown, partial or concurrently modified originals.
+async function compactLegacy(db: RideArchive, original: string, stored: RideStore): Promise<void> {
+  try {
+    const legacy = parse(original);
+    if (!object(legacy) || !Array.isArray(legacy.rides) || !legacy.rides.every(validRecord)) return;
+    if (JSON.stringify(legacy.checkpoint) !== JSON.stringify(encodeCheckpoint(stored.checkpoint)))
+      return;
+    const rides = await Promise.all(stored.rides.map((record) => db.full(record)));
+    const copies = new Map(rides.map((record) => [record.startedAt, JSON.stringify(record)]));
+    if (legacy.rides.some((record) => copies.get(record.startedAt) !== JSON.stringify(record)))
+      return;
+    await db.check();
+    if (localStorage.getItem(KEY) === original)
+      writeLocal({ version: 2, rides: [], checkpoint: null });
+  } catch {
+    /* A failed verification always leaves the original in place. */
+  }
+}
+
+// IndexedDB commits may not finish during page teardown. Stash only the
+// uncommitted sample tail and the exact revisions this tab could have saved.
+export function saveRideExit(checkpoint: RideCheckpoint, finished: boolean): void {
+  if (!snapshot) return;
+  try {
+    const current = snapshot.checkpoint;
+    const offset = current?.record.samples.length ?? 0;
+    const record = { ...checkpoint.record, samples: checkpoint.record.samples.slice(offset) };
+    sessionStorage.setItem(
+      EXIT_KEY,
+      JSON.stringify({
+        checkpoint: encodeCheckpoint({ ...checkpoint, record }),
+        offset,
+        finished,
+        base: current?.savedAt ?? null,
+        pending: pendingStamp,
+      }),
+    );
+  } catch {
+    /* The last committed checkpoint still works if tab storage is full. */
+  }
+}
+
+async function recoverExit(store: RideStore): Promise<void> {
+  try {
+    const value = parse(sessionStorage.getItem(EXIT_KEY));
+    if (!object(value)) return;
+    sessionStorage.removeItem(EXIT_KEY);
+    const current = store.checkpoint;
+    const stamp = current?.savedAt ?? null;
+    if (stamp !== value.base && stamp !== value.pending) return;
+    const part = value.checkpoint;
+    if (
+      !object(part) ||
+      !object(part.record) ||
+      !Array.isArray(part.record.samples) ||
+      !nonnegative(value.offset) ||
+      !Number.isInteger(value.offset) ||
+      value.offset > (current?.record.samples.length ?? 0)
+    )
+      return;
+    const samples = [
+      ...(current?.record.samples.slice(0, value.offset) ?? []),
+      ...(part.record.samples as unknown[]),
+    ];
+    const record = { ...part.record, samples };
+    if (
+      !validRecord(record) ||
+      (!current && store.rides.some((r) => r.startedAt === record.startedAt)) ||
+      (current && current.record.startedAt !== record.startedAt)
+    )
+      return;
+    if (value.finished === true) await saveRide(record, current?.savedAt);
+    else {
+      const checkpoint = decodeCheckpoint({ ...part, record });
+      if (checkpoint) await saveCheckpoint(checkpoint, current?.savedAt);
+    }
+  } catch {
+    /* Ignore inaccessible or malformed tab data. */
+  }
+}
+
+export async function checkRideArchive(): Promise<void> {
+  await archive?.check();
+}
+
+/** Archived records omit the trace until an action actually needs it. */
+export async function fullRide(record: RideRecord): Promise<RideRecord> {
+  const result = archive ? await archive.full(record) : record;
+  if (!validRecord(result)) throw new Error("Invalid ride recording.");
+  return result;
+}
+
+export function hasRideDistance(record: RideRecord): boolean {
+  return (
+    archive?.hasDistance(record) ?? record.samples.some((sample) => sample.distanceKm !== undefined)
+  );
+}
+
 /** Finalize history and the matching recovery in a single storage write. */
-export function saveRide(record: RideRecord, expectedSavedAt?: string): boolean {
+export async function saveRide(record: RideRecord, expectedSavedAt?: string): Promise<boolean> {
   if (!validRecord(record)) return false;
   return updateStore((store) => {
     const current = store.checkpoint;
@@ -57,7 +204,10 @@ export function loadRide(): RideRecord | null {
   return listRides()[0] ?? null;
 }
 
-export function saveCheckpoint(checkpoint: RideCheckpoint, expectedSavedAt?: string): boolean {
+export function saveCheckpoint(
+  checkpoint: RideCheckpoint,
+  expectedSavedAt?: string,
+): Promise<boolean> {
   return updateStore((store) => {
     const valid = decodeCheckpoint(encodeCheckpoint(checkpoint));
     if (!valid) throw new Error("Invalid ride checkpoint.");
@@ -86,24 +236,37 @@ export function loadCheckpoint(): RideCheckpoint | null {
   }
 }
 
-export function clearCheckpoint(): boolean {
+export function clearCheckpoint(): Promise<boolean> {
   return updateStore((store) => {
     store.checkpoint = null;
   });
 }
 
-export function exportAllData(): string {
+export function rateRide(startedAt: string, rating: number | undefined): Promise<boolean> {
+  return updateStore((store) => {
+    const original = store.rides.find((ride) => ride.startedAt === startedAt);
+    if (!original || store.checkpoint?.record.startedAt === startedAt)
+      throw new Error("Missing completed ride.");
+    const updated = { ...original };
+    if (rating === undefined) delete updated.effortRating;
+    else updated.effortRating = rating;
+    if (!validRecord(updated)) throw new Error("Invalid effort rating.");
+    store.rides = store.rides.map((ride) => (ride === original ? updated : ride));
+  });
+}
+
+export async function exportAllData(): Promise<string> {
+  if (unavailable) throw new Error("Ride history is unavailable. Reload before exporting.");
+  await checkRideArchive();
   const store = readStore();
-  return JSON.stringify(
-    {
-      ...store,
-      checkpoint: encodeCheckpoint(store.checkpoint),
-      exportedAt: new Date().toISOString(),
-      historyLimit: RIDE_HISTORY_LIMIT,
-    },
-    null,
-    2,
-  );
+  const rides = await Promise.all(store.rides.map(fullRide));
+  return JSON.stringify({
+    ...store,
+    rides,
+    checkpoint: encodeCheckpoint(store.checkpoint),
+    exportedAt: new Date().toISOString(),
+    historyLimit: RIDE_HISTORY_LIMIT,
+  });
 }
 
 export function rideCsv(record: RideRecord): string {
@@ -118,12 +281,16 @@ export function rideCsv(record: RideRecord): string {
         sample.grade !== undefined ||
         sample.resistance !== undefined,
     );
+  const withPlan = record.samples.some(
+    (s) => s.plannedTarget !== undefined || s.intervalIndex !== undefined,
+  );
   let sourceIndex = -1;
   return [
     "elapsed_seconds,power_watts,cadence_rpm,speed_kph,target_watts,data_source,ride_started_at" +
       (detailed
         ? ",heart_rate_bpm,distance_km,grade_percent,resistance_level,power_source,cadence_source,heart_rate_source,control_mode"
-        : ""),
+        : "") +
+      (withPlan ? ",planned_watts,erg_state,interval_number,interval_name" : ""),
     ...record.samples.map((sample) => {
       const changes = record.sourceChanges ?? [];
       while (
@@ -152,16 +319,29 @@ export function rideCsv(record: RideRecord): string {
           sources?.heartRate.source ?? "",
           record.controlMode ?? "erg",
         );
+      if (withPlan) {
+        // Quote arbitrary interval names and neutralize spreadsheet formulas.
+        const name = (sample.intervalName ?? "")
+          .replace(/[\r\n]/g, " ")
+          .replace(/^([\s]*[=+@-])/, "'$1")
+          .replaceAll('"', '""');
+        row.push(
+          sample.plannedTarget ?? "",
+          sample.ergState ?? "",
+          sample.intervalIndex === undefined ? "" : sample.intervalIndex + 1,
+          `"${name}"`,
+        );
+      }
       return row.join(",");
     }),
   ].join("\n");
 }
 
-function updateStore(update: (store: RideStore) => void): boolean {
+async function updateStore(update: (store: RideStore) => void): Promise<boolean> {
   try {
     const store = readStore();
     update(store);
-    writeStore(store);
+    await writeStore(store);
     return true;
   } catch {
     return false;
@@ -169,13 +349,18 @@ function updateStore(update: (store: RideStore) => void): boolean {
 }
 
 function readStore(): RideStore {
+  return snapshot ? { ...snapshot } : readLocal();
+}
+
+function readLocal(): RideStore {
   const value = parse(localStorage.getItem(KEY));
   if (object(value) && value.version !== 2) throw new Error("Unsupported local ride data version.");
   if (object(value) && Array.isArray(value.rides)) {
+    const checkpoint = decodeCheckpoint(value.checkpoint);
     return {
       version: 2,
-      rides: newestRides(value.rides.filter(validRecord)),
-      checkpoint: decodeCheckpoint(value.checkpoint),
+      rides: newestRides(value.rides.filter(validRecord), checkpoint?.record),
+      checkpoint,
     };
   }
   const legacy = parse(localStorage.getItem(LEGACY_KEY));
@@ -186,7 +371,7 @@ function readStore(): RideStore {
   };
   if (store.rides.length) {
     try {
-      writeStore(store);
+      writeLocal(store);
     } catch {
       /* The legacy copy remains readable if migration cannot be persisted. */
     }
@@ -194,10 +379,26 @@ function readStore(): RideStore {
   return store;
 }
 
-function writeStore(store: RideStore): void {
+async function writeStore(store: RideStore): Promise<void> {
+  if (unavailable) throw new Error("Ride storage is unavailable. Reload and try again.");
+  if (!archive) {
+    writeLocal(store);
+    return;
+  }
+  pendingStamp = store.checkpoint?.savedAt;
+  try {
+    await archive.write(store);
+    snapshot = store;
+  } finally {
+    pendingStamp = undefined;
+  }
+}
+
+function writeLocal(store: RideStore): void {
+  const rides = store.rides.filter((ride) => ride.startedAt !== store.checkpoint?.record.startedAt);
   localStorage.setItem(
     KEY,
-    JSON.stringify({ ...store, checkpoint: encodeCheckpoint(store.checkpoint) }),
+    JSON.stringify({ ...store, rides, checkpoint: encodeCheckpoint(store.checkpoint) }),
   );
 }
 
@@ -355,6 +556,12 @@ function validRideControls(value: Record<string, unknown>): boolean {
       (finite(value.referenceWatts) &&
         value.referenceWatts >= 25 &&
         value.referenceWatts <= 600)) &&
+    (value.effortRating === undefined ||
+      (finite(value.effortRating) &&
+        Number.isInteger(value.effortRating) &&
+        value.effortRating >= 1 &&
+        value.effortRating <= 10)) &&
+    (value.plan === undefined || decodeWorkout(value.plan)?.name === value.name) &&
     validWorkoutIntensity(value.intensity, value.controlMode)
   );
 }
@@ -410,6 +617,7 @@ function validSample(value: unknown): value is RideSample {
     object(value) &&
     nonnegative(value.seconds) &&
     nonnegative(value.target) &&
+    validEffort(value) &&
     (value.signalBreak === undefined || typeof value.signalBreak === "boolean") &&
     (value.intervalIndex === undefined ||
       (nonnegative(value.intervalIndex) &&
@@ -449,13 +657,14 @@ function timestamp(value: unknown): value is string {
   return typeof value === "string" && Number.isFinite(Date.parse(value));
 }
 
-/** Validate the whole backup before one atomic localStorage write. Existing recovery always wins. */
-export function importRideBackup(json: string): {
+/** Validate the whole backup before one atomic write. Existing recovery always wins. */
+export async function importRideBackup(json: string): Promise<{
   imported: number;
   total: number;
   recovered: boolean;
-} {
-  if (json.length > BACKUP_BYTE_LIMIT) throw new Error("Ride backups must be smaller than 20 MB.");
+}> {
+  if (json.length > BACKUP_BYTE_LIMIT || new Blob([json]).size > BACKUP_BYTE_LIMIT)
+    throw new Error("Ride backups must be 128 MB or smaller.");
   const value: unknown = JSON.parse(json);
   if (
     !object(value) ||
@@ -496,16 +705,16 @@ export function importRideBackup(json: string): {
   const imported = store.rides.filter(
     (record) => incoming.includes(record) || (recovered && record === checkpoint?.record),
   ).length;
-  writeStore(store);
+  await writeStore(store);
   return { imported, total: store.rides.length, recovered };
 }
 
-export function deleteRide(startedAt: string): void {
+export async function deleteRide(startedAt: string): Promise<void> {
   const store = readStore();
   if (store.checkpoint?.record.startedAt === startedAt)
     throw new Error("Recover or archive the unfinished ride before deleting it.");
   store.rides = store.rides.filter((record) => record.startedAt !== startedAt);
-  writeStore(store);
+  await writeStore(store);
 }
 
 export function rideStorageInfo(): {
@@ -515,6 +724,8 @@ export function rideStorageInfo(): {
   limit: number;
 } {
   const store = readStore();
+  if (unavailable) throw new Error("Ride storage unavailable.");
+  if (archive) return { ...archive.totals, rides: store.rides.length, limit: RIDE_HISTORY_LIMIT };
   return {
     bytes: new Blob([localStorage.getItem(KEY) ?? ""]).size,
     rides: store.rides.length,

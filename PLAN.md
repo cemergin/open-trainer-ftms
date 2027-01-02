@@ -2,7 +2,16 @@
 
 ## Current priorities · January 2027
 
-This release focuses on the path from choosing a ride to saving it. The changes preserve the trainer command path, power limits and cadence protection.
+This release focuses on the path from choosing a ride to saving it.
+
+### Athlete review follow-up
+
+- **Trainer control** — Replay both split packet orders. Verify an 85 rpm build to 180 W and easing to 50 W at 30 rpm, stale signal holds, same-source timing and explicit resume. Test files include `ride.test.ts` and `ride-signal.spec.mjs`.
+- **First ride** — Use the 30-second demo, both clocks and coaching controls. Check P, D and Escape after toggling cues, filtered selections, visible recovery and a paused restore.
+- **Training** — Check that Spice keeps the Classic hard duration in Five efforts, Hills, Mountain and Tempo. Compare peak, longest effort and zones before applying an optional FTP reference. Verify saved weeks preserve constraints.
+- **Results** — Compare planned, acknowledged and measured watts. Held targets earn no credit. Check lap goals, reduced motion, effort rating, replay preview, FIT laps and CSV in the simulator.
+- **Persistence** — Exercise migration, reload during an edit, a month of traces, conflicting tabs, blocked storage and quota rollback. See `ride-archive.spec.mjs`.
+- **Still to qualify** — Test on physical hardware, including a KICKR CORE, and verify cadence response, control acknowledgements and recovery over a full ride. Chromium simulations only establish app behavior.
 
 ### 1. Ride improvements and regression checks
 

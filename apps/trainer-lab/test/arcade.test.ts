@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { FrameClock } from "../src/ui/animation";
-import { Circuit, type Race, position } from "../src/arcade";
+import { Circuit, type Race, position, rivalGap } from "../src/arcade";
 import type { RideSample } from "../src/ride";
 import { cityForLap } from "../src/ui/circuit-map";
 import { usablePowerRange } from "../src/ride-control";
@@ -31,6 +31,34 @@ describe("Sunset Circuit", () => {
     });
     expect(live.update(samples, 0.1)).toEqual(race);
     expect(new Circuit().update(samples, 0.1)).toEqual(race);
+  });
+  it("gives no streak or boost for a held trainer target, even at the planned watts", () => {
+    for (const watts of [100, 180]) {
+      const samples = Array.from({ length: 15 }, (_, i) =>
+        sample(i + 1, { watts, plannedTarget: 180, ergState: "low-cadence" }),
+      );
+      expect(new Circuit().update(samples, 0)).toMatchObject({
+        streak: 0,
+        best: 0,
+        boostPercent: 0,
+        rhythmBonus: 0,
+      });
+    }
+  });
+  it("keeps the lead contested and earns a fresh consistency goal each lap", () => {
+    const live = new Circuit();
+    const ride: RideSample[] = [];
+    const positions = new Set<number>();
+    for (let i = 1; i <= 1800; i++) {
+      ride.push(sample(i));
+      const race = live.update(ride, 0);
+      if (i > 1500) positions.add(position(i, race.meters));
+      if (i === 60) expect(race).toMatchObject({ goals: 1, lapSeconds: 60 });
+      if (i === 142) expect(race).toMatchObject({ goals: 1, lapSeconds: 1, lap: 2 });
+    }
+    expect([...positions].sort()).toEqual([1, 2]);
+    expect(live.update(ride, 0)).toEqual(new Circuit().update(ride, 0));
+    expect(rivalGap(4, 61, 0)).toBeGreaterThan(rivalGap(4, 60, 0));
   });
   it("breaks streaks after gaps and missed targets, keeping the best", () => {
     const ride = [

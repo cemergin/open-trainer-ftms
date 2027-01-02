@@ -14,6 +14,10 @@ function mockBike() {
   };
   control.writeValueWithResponse = async (buffer) => {
     const opcode = new Uint8Array(buffer)[0];
+    if (opcode === 5)
+      (globalThis.targets ??= []).push(
+        new DataView(new Uint8Array(buffer).buffer).getInt16(1, true),
+      );
     notify(control, data(0x80, opcode, 1));
   };
   const service = {
@@ -49,17 +53,34 @@ test("compact setup keeps the trainer safety notice and Start ride in view", asy
   await expect(page.locator("#start")).toBeInViewport({ ratio: 1 });
 });
 
-async function startFreeRide(page) {
+async function startFreeRide(page, watts = "105") {
   await page.addInitScript(mockBike);
   await page.clock.install({ time: new Date("2026-01-01T00:00:00Z") });
   await page.clock.pauseAt(new Date("2026-01-01T00:00:30Z"));
   await page.goto("./");
   await page.locator("#dashboard-view").click();
   await page.getByText("Free ride", { exact: true }).click();
-  await page.locator("#base-power").fill("105");
+  await page.locator("#base-power").fill(watts);
   await page.locator("#connect-real").click();
   await page.locator("#start").click();
   await expect(page.locator("#ride-state")).toContainText("RIDING");
+}
+
+for (const first of ["cadence", "power"]) {
+  test(`ERG builds and eases with ${first} arriving 20 ms first`, async ({ page }) => {
+    await startFreeRide(page, "180");
+    for (let second = 0; second < 14; second++) {
+      const parts = { cadence: [5, 0, second < 7 ? 170 : 60, 0], power: [65, 0, 100, 0] };
+      for (const name of [first, first === "power" ? "cadence" : "power"]) {
+        await page.evaluate((packet) => globalThis.emitBike(...packet), parts[name]);
+        await page.clock.runFor(name === first ? 20 : 980);
+      }
+    }
+    expect(await page.evaluate(() => globalThis.targets)).toEqual([100, 120, 140, 160, 180, 50]);
+    await expect(page.locator("#cadence")).toHaveText("30");
+    await page.locator("#stop").click();
+    await expect(page.locator("#ride-recap")).toBeVisible();
+  });
 }
 
 test("the power marker stays inside the gauge at both extremes, even while ERG settles", async ({
@@ -172,4 +193,18 @@ test("Speak intervals previews the next effort before the countdown and target s
   await expect(page.locator("#step-name")).toHaveText("Effort 1 of 5");
   expect((await spoken()).slice(-4)).toEqual(["Up next. Effort 1 of 5. 125 watts.", "3", "2", "1"]);
   await page.locator("#stop").click();
+});
+
+test("a held 100 W never earns full credit for a planned 180 W", async ({ page }) => {
+  await startFreeRide(page, "180");
+  await page.clock.runFor(50);
+  await page.evaluate(() => globalThis.emitBike(5, 0, 0, 0));
+  for (let second = 0; second < 15; second++) {
+    await page.evaluate(() => globalThis.emitBike(65, 0, 100, 0));
+    await page.clock.runFor(1000);
+  }
+  expect(await page.evaluate(() => globalThis.targets)).toEqual([100]);
+  await page.locator("#stop").click();
+  await expect(page.locator("#score-coverage")).toHaveText("00:00 scored · 00:15 held or building");
+  await expect(page.locator("#ride-recap")).not.toContainText("100%");
 });

@@ -1,5 +1,6 @@
 import { byId, text } from "./dom";
 import type { Ride } from "../ride";
+import { formatTime } from "../workout";
 import { calorieEstimate } from "./recap";
 import "./immersive.css";
 
@@ -23,6 +24,34 @@ function rideNotice(paused: boolean): string {
   if (!byId("up-next").hidden && byId("up-next").dataset.soon === "true")
     return "Next · " + label("up-next-name") + " · " + label("up-next-detail");
   return "";
+}
+
+function renderReadouts(ride: Ride, paused: boolean, open: boolean, setting: string): void {
+  text("focus-lap", label("race-position") + " · " + label("race-lap").replace(/ · .*/, ""));
+  const lapGoal = label("circuit-tip").replace(" this lap", "");
+  text(
+    "focus-race",
+    paused
+      ? "ON HOLD"
+      : label("race-event") || (Math.floor(ride.elapsed) % 12 >= 9 ? lapGoal : label("race-speed")),
+  );
+  text("focus-band", paused && !open ? label("elapsed") + " elapsed" : label("feedback-label"));
+  text("focus-power", label("power"));
+  text("focus-cadence", label("cadence"));
+  text("focus-heart", String(ride.telemetry?.heartRateBpm ?? "—"));
+  text(
+    "focus-count",
+    (ride.simulator ? "DEMO · " : "") +
+      (paused ? "PAUSED" : open ? "FREE RIDE" : label("step-count")),
+  );
+  text("focus-name", label("step-name"));
+  text("focus-goal", ride.controlMode === "erg" ? label("target-detail") : setting);
+  text("focus-left", open ? label("elapsed") : "Step " + label("remaining") + " left");
+  const total = ride.workout?.seconds;
+  text(
+    "focus-total",
+    total && !open ? "Ride " + formatTime(total - ride.workoutElapsed) + " left" : "Elapsed",
+  );
 }
 
 export function mountImmersive() {
@@ -50,15 +79,20 @@ export function mountImmersive() {
     if (!pinned && !bar.matches(":focus-within")) menu(false);
   };
   bar.addEventListener("focusout", (e) => {
-    if (!bar.contains(e.relatedTarget as Node | null)) menu(false);
+    // Label clicks briefly move focus to the document before toggling their input.
+    if (e.relatedTarget instanceof Node && !bar.contains(e.relatedTarget)) menu(false);
   });
-  circuit.addEventListener("pointerdown", (e) => {
-    if (!bar.contains(e.target as Node)) menu(false);
+  document.addEventListener("pointerdown", (e) => {
+    if (!options.hidden && !bar.contains(e.target as Node)) menu(false);
   });
 
   function focusMode(on: boolean): void {
     menu(false);
     body.classList.toggle("immersive", on);
+    // Move the same checkboxes, including their permission handlers and opt-in state.
+    byId(on ? "menu-coaching" : active ? "details-coaching" : "setup-coaching").append(
+      byId("cue-options"),
+    );
     if (on && body.classList.contains("arcade")) {
       circuit.scrollIntoView();
       button("focus-pause").focus({ preventScroll: true });
@@ -90,14 +124,21 @@ export function mountImmersive() {
       e.altKey ||
       e.metaKey ||
       document.querySelector("dialog[open]") ||
-      (e.target instanceof Element && e.target.closest("input,textarea,select,[contenteditable]"))
+      (e.target instanceof Element &&
+        e.target.closest('input:not([type="checkbox"]),textarea,select,[contenteditable]'))
     )
       return;
     const key = e.key.toLowerCase();
     if (key === "d" && body.classList.contains("arcade"))
       focusMode(!body.classList.contains("immersive"));
-    else if (key === "p") button("focus-pause").click();
-    else if (key === "f") button("fullscreen").click();
+    else if (
+      key === "p" ||
+      (key === "escape" && !document.fullscreenElement && !button("pause").hidden)
+    ) {
+      button("focus-pause").click();
+      const action = body.classList.contains("immersive") ? button("focus-pause") : button("stop");
+      action.scrollIntoView({ block: "nearest" });
+    } else if (key === "f") button("fullscreen").click();
     else if (key === "+" || key === "-") button(key === "+" ? "power-up" : "power-down").click();
     else return;
     e.preventDefault();
@@ -115,20 +156,7 @@ export function mountImmersive() {
     const open = body.classList.contains("open-ride");
     const setting = label("control-label") + " " + label("target") + " " + label("control-unit");
     text("focus-setting", setting);
-    text("focus-lap", label("race-position") + " · " + label("race-lap").replace(/ · .*/, ""));
-    text("focus-race", paused ? "ON HOLD" : label("race-event") || label("race-speed"));
-    text("focus-band", paused ? label("elapsed") + " elapsed" : label("feedback-label"));
-    text("focus-power", label("power"));
-    text("focus-cadence", label("cadence"));
-    text("focus-heart", String(ride.telemetry?.heartRateBpm ?? "—"));
-    text(
-      "focus-count",
-      (ride.simulator ? "DEMO · " : "") +
-        (paused ? "PAUSED" : open ? "FREE RIDE" : label("step-count")),
-    );
-    text("focus-name", label("step-name"));
-    text("focus-goal", ride.controlMode === "erg" ? label("target-detail") : setting);
-    text("focus-left", open ? label("elapsed") : label("remaining") + " left");
+    renderReadouts(ride, paused, open, setting);
     text("focus-pause", paused ? "Resume" : "Pause");
     button("focus-pause").disabled = paused
       ? button("start").disabled

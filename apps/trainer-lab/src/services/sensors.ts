@@ -42,7 +42,7 @@ const METRIC_FIELDS = [
   ["heartRate", "heart-rate", "heartRateBpm"],
 ] as const;
 
-export type RideTelemetry = TrainerTelemetry & { cadenceAt?: number };
+export type RideTelemetry = TrainerTelemetry & { cadenceAt?: number; powerAt?: number };
 
 export interface ResolvedTelemetry {
   powerW: number | null;
@@ -171,10 +171,17 @@ export class SensorManager {
       const value = values[metric];
       if (value !== null && !mixed) packet[field] = value;
     }
-    const cadenceAt = this.#current.sensors.cadence?.telemetry.updatedAt;
-    if (resolved.sources.cadence === "external" && typeof cadenceAt === "number")
-      return { ...packet, cadenceAt };
-    return packet;
+    const { cadence, power } = this.#current.sensors;
+    return {
+      ...packet,
+      ...(resolved.sources.cadence === "external" &&
+      typeof cadence?.telemetry.updatedAt === "number"
+        ? { cadenceAt: cadence.telemetry.updatedAt }
+        : {}),
+      ...(resolved.sources.power === "external" && typeof power?.telemetry.updatedAt === "number"
+        ? { powerAt: power.telemetry.updatedAt }
+        : {}),
+    };
   }
 
   hasMixedSources(simulator: boolean): boolean {

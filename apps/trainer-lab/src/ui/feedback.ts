@@ -35,18 +35,18 @@ export function powerFeedback(
   const delta = power - target;
   const tolerance = pocketTolerance(target);
   const position = Math.max(0, Math.min(100, 50 + (delta / tolerance) * 5));
-  if (Math.abs(delta) <= tolerance)
-    return {
-      band: "pocket",
-      label: "In the pocket",
-      guidance: "Right on target. Keep that smooth rhythm.",
-      position,
-    };
   if (settling)
     return {
       band: "waiting",
       label: "ERG settling",
       guidance: "Hold cadence while resistance adjusts.",
+      position,
+    };
+  if (Math.abs(delta) <= tolerance)
+    return {
+      band: "pocket",
+      label: "In the pocket",
+      guidance: "Right on target. Keep that smooth rhythm.",
       position,
     };
   if (delta < 0)

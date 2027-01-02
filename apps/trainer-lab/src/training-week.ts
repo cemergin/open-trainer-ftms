@@ -43,7 +43,8 @@ export interface TrainingWeek {
   days: Day[];
 }
 
-export function newWeek(goal: Goal, available: readonly Weekday[]): TrainingWeek {
+/** Keep the duration and Spice of existing sessions when suggesting a new focus. */
+export function newWeek(goal: Goal, available: readonly (Weekday | PlannedRide)[]): TrainingWeek {
   const { name, review, preset } = weeklyGoals[goal];
   let first = true;
   return {
@@ -54,15 +55,17 @@ export function newWeek(goal: Goal, available: readonly Weekday[]): TrainingWeek
     goal,
     review,
     days: days.map((day): Day => {
-      if (!available.includes(day)) return { day, type: "rest" };
+      const slot = available.find((item) => (typeof item === "string" ? item : item.day) === day);
+      if (!slot) return { day, type: "rest" };
+      const choice = typeof slot === "string" ? undefined : slot;
       const workout = first || goal === "easy" ? preset : "endurance";
       first = false;
       return {
         day,
         type: "ride",
         preset: workout,
-        minutes: 20,
-        variant: "classic",
+        minutes: choice?.minutes ?? 20,
+        variant: choice?.variant ?? "classic",
         referenceWatts: "auto",
       };
     }),

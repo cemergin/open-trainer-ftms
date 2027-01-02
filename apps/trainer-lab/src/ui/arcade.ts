@@ -3,7 +3,14 @@ import { FrameClock } from "./animation";
 import { streetEffort } from "./street-satire";
 import { loadKit } from "../services";
 import { mountKitEditor } from "./kit-editor";
-import { Circuit, boostSeconds, circuitMeters, position, type Race } from "../arcade";
+import {
+  Circuit,
+  boostSeconds,
+  lapGoalSeconds,
+  circuitMeters,
+  position,
+  type Race,
+} from "../arcade";
 import type { Ride } from "../ride";
 import { currentStep, formatTime } from "../workout";
 import { createScene, type Frame } from "./circuit-art";
@@ -11,6 +18,7 @@ import { addCourses, cityForLap, createMap, namedCourse } from "./circuit-map";
 import { byId } from "./dom";
 
 function bonus(previous: Race, current: Race): string {
+  if (current.goals > previous.goals) return "LAP GOAL ✓";
   if (current.lap > previous.lap) return `LAP ${current.lap}`;
   const rhythm = current.rhythmBonus > previous.rhythmBonus;
   if (Math.floor(current.streak / boostSeconds) > Math.floor(previous.streak / boostSeconds))
@@ -29,7 +37,12 @@ function standings(ride: Ride | undefined, race: Race): void {
   speed.textContent = paused ? "ON HOLD" : `GAME ${race.gameSpeedKph?.toFixed(1) ?? "—"} km/h`;
   byId("race-score").textContent = `${String(race.points).padStart(5, "0")} PTS`;
   byId("lap-progress").style.width = `${(race.meters % circuitMeters) / 10}%`;
-  byId("circuit-tip").textContent = "Follow the lime ring";
+  const objective = ride?.controlMode === "erg" ? "Pocket" : "Boost";
+  byId("circuit-tip").textContent = ride?.active
+    ? race.lapSeconds >= lapGoalSeconds
+      ? "Lap goal ✓"
+      : `${objective} ${race.lapSeconds}/${lapGoalSeconds}s this lap`
+    : "Follow the lime ring";
 }
 
 function bonuses(ride: Ride | undefined, race: Race): void {
@@ -52,7 +65,7 @@ function bonuses(ride: Ride | undefined, race: Race): void {
 function result(ride: Ride | undefined, race: Race, elapsed: number): void {
   byId("race-result").textContent =
     ride?.status === "finished" && elapsed > 0
-      ? `P${position(race.rivalSeconds, race.meters)}/6 · ${race.points} pts · ${(race.meters / 1000).toFixed(2)} km in game · ${formatTime(race.best)} best streak`
+      ? `P${position(race.rivalSeconds, race.meters)}/6 · ${race.points} pts · ${(race.meters / 1000).toFixed(2)} km in game · ${formatTime(race.best)} best streak${race.goals ? ` · ${race.goals} lap goal${race.goals === 1 ? "" : "s"}` : ""}`
       : "";
 }
 
@@ -61,6 +74,7 @@ export function mountArcade(
   onLap?: () => void,
 ): (ride: Ride | undefined) => void {
   const draw = createScene(byId("street", HTMLCanvasElement));
+  let finishPhoto: ReturnType<typeof createScene> | undefined;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const event = byId("race-event");
   const city = byId("city", HTMLSelectElement);
@@ -252,5 +266,22 @@ export function mountArcade(
       return;
     advanceRace(ride, changed);
     schedule(changed || statusChanged, ride?.status === "riding");
+    if (statusChanged && ride?.status === "finished" && ride.elapsed > 0) {
+      finishPhoto ??= createScene(byId("finish-city", HTMLCanvasElement));
+      const cityName = cityForLap(city.value, race.lap);
+      // Commemorative pose at the line, independent of race distance and trainer control.
+      finishPhoto({
+        ...display,
+        meters: 996,
+        city: cityName,
+        boost: false,
+        hard: true,
+        still: true,
+        phase: Math.sin(startAngle),
+        pedalReach: Math.cos(startAngle),
+      });
+      byId("finish-location").textContent =
+        cityName + "  /  " + String(display.kit.number).padStart(2, "0");
+    }
   };
 }

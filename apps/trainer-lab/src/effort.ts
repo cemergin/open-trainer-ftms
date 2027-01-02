@@ -1,3 +1,26 @@
+import type { RideSample } from "./ride";
+import { validWorkoutPower } from "./workout-profile";
+
+export const ergStates = [
+  "building",
+  "low-cadence",
+  "missing-signal",
+  "eased",
+  "settling",
+] as const;
+export type ErgState = (typeof ergStates)[number];
+
+export function validEffort(
+  sample: { plannedTarget?: unknown; ergState?: unknown } | Record<string, unknown>,
+): boolean {
+  return (
+    (sample.plannedTarget === undefined
+      ? sample.ergState === undefined
+      : validWorkoutPower(sample.plannedTarget)) &&
+    (sample.ergState === undefined || ergStates.some((s) => s === sample.ergState))
+  );
+}
+
 export function pocketTolerance(target: number): number {
   return Math.max(8, target * 0.05);
 }
@@ -10,6 +33,15 @@ export function inPocket(watts: number | null, target: number): boolean {
 export class EffortGrace {
   #previous = 0;
   #until = 0;
+
+  // Legacy rides carry only the acknowledged target. New recordings store
+  // the live controller state, including the exact grace window.
+  unscored(sample: RideSample): boolean {
+    const settling = this.update(sample.seconds, sample.plannedTarget ?? sample.target);
+    return sample.plannedTarget === undefined
+      ? settling
+      : sample.ergState !== undefined || sample.plannedTarget !== sample.target;
+  }
 
   update(seconds: number, target: number): boolean {
     if (target <= 0) this.#until = 0;

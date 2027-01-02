@@ -10,6 +10,7 @@ import {
   loadCheckpoint,
   loadRide,
   rideCsv,
+  rateRide,
   RIDE_HISTORY_LIMIT,
   saveCheckpoint,
   saveRide,
@@ -50,33 +51,67 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("saved ride history", () => {
-  it("keeps open-ended rides distinct from unfinished workouts", () => {
-    expect(saveRide({ ...record, openEnded: true })).toBe(true);
+  it("stores validated plans, planned and actual targets and a reversible effort rating", async () => {
+    const plan = checkpoint.workout;
+    const samples = record.samples.map((sample) => ({
+      ...sample,
+      plannedTarget: 180,
+      ergState: "eased" as const,
+      intervalName: '=1,"2"',
+      intervalIndex: 3,
+    }));
+    const activity = { ...record, plan, samples };
+    expect(await rateRide(record.startedAt, 6)).toBe(false);
+    expect(await saveRide(activity)).toBe(true);
+    expect(await rateRide(record.startedAt, 6)).toBe(true);
+    expect(loadRide()).toMatchObject({ ...activity, effortRating: 6 });
+    for (const rating of [0, 11, 1.5, NaN])
+      expect(await rateRide(record.startedAt, rating)).toBe(false);
+    expect(await rateRide(record.startedAt, undefined)).toBe(true);
+    expect(loadRide()).toEqual(activity);
+    const csv = rideCsv(activity);
+    expect(csv).toContain("planned_watts,erg_state,interval_number,interval_name");
+    expect(csv).toContain(`,180,eased,4,"'=1,""2"""`);
+    const backup = await exportAllData();
+    stored.clear();
+    await importRideBackup(backup);
+    expect(loadRide()).toEqual(activity);
+    for (const invalid of [
+      backup.replace('"eased"', '"invalid"'),
+      backup.replace('"plannedTarget":180', '"plannedTarget":601'),
+      backup.replace('"watts":60', '"watts":900'),
+    ]) {
+      expect(invalid).not.toBe(backup);
+      await expect(importRideBackup(invalid)).rejects.toThrow(/valid/);
+    }
+  });
+  it("keeps open-ended rides distinct from unfinished workouts", async () => {
+    expect(await saveRide({ ...record, openEnded: true })).toBe(true);
     expect(loadRide()?.openEnded).toBe(true);
     stored.set(KEY, JSON.stringify([{ ...record, openEnded: "false" }]));
     expect(listRides()).toEqual([]);
   });
 
-  it("round-trips measurements and upserts the same ride instead of duplicating autosaves", () => {
-    expect(saveRide(record)).toBe(true);
+  it("round-trips measurements and upserts the same ride instead of duplicating autosaves", async () => {
+    expect(await saveRide(record)).toBe(true);
     expect(loadRide()).toEqual(record);
     const updated = { ...record, seconds: 2, simulator: true };
-    expect(saveRide(updated)).toBe(true);
+    expect(await saveRide(updated)).toBe(true);
     expect(listRides()).toEqual([updated]);
   });
 
-  it("preserves earlier rides and returns the latest first", () => {
+  it("preserves earlier rides and returns the latest first", async () => {
     const older = { ...record, startedAt: "2026-09-26T12:00:00.000Z", simulator: true };
-    expect(saveRide(record)).toBe(true);
-    expect(saveRide(older)).toBe(true);
+    expect(await saveRide(record)).toBe(true);
+    expect(await saveRide(older)).toBe(true);
     expect(listRides()).toEqual([record, older]);
     expect(loadRide()).toEqual(record);
   });
 
-  it("retains the advertised number of most recent full rides", () => {
+  it("retains the advertised number of most recent full rides", async () => {
     for (let day = 1; day <= RIDE_HISTORY_LIMIT + 1; day++) {
       expect(
-        saveRide({ ...record, startedAt: new Date(Date.UTC(2026, 8, day)).toISOString() }),
+        await saveRide({ ...record, startedAt: new Date(Date.UTC(2026, 8, day)).toISOString() }),
       ).toBe(true);
     }
     const rides = listRides();
@@ -85,7 +120,7 @@ describe("saved ride history", () => {
     expect(rides[0]?.samples).toEqual(record.samples);
   });
 
-  it("migrates the legacy latest ride without changing its data", () => {
+  it("migrates the legacy latest ride without changing its data", async () => {
     stored.set(LEGACY_KEY, JSON.stringify(record));
     expect(loadRide()).toEqual(record);
     expect(JSON.parse(stored.get(KEY) ?? "null")).toEqual({
@@ -94,21 +129,21 @@ describe("saved ride history", () => {
       checkpoint: null,
     });
     expect(stored.has(LEGACY_KEY)).toBe(true);
-    expect(saveRide({ ...record, startedAt: "2026-09-28T12:00:00.000Z" })).toBe(true);
+    expect(await saveRide({ ...record, startedAt: "2026-09-28T12:00:00.000Z" })).toBe(true);
     expect(listRides()).toHaveLength(2);
   });
 
-  it("still reads legacy data if migration is blocked by storage quota", () => {
+  it("still reads legacy data if migration is blocked by storage quota", async () => {
     stored.set(LEGACY_KEY, JSON.stringify(record));
     setItem.mockImplementation(() => {
       throw new Error("Quota exceeded");
     });
     expect(loadRide()).toEqual(record);
-    expect(saveRide({ ...record, seconds: 2 })).toBe(false);
+    expect(await saveRide({ ...record, seconds: 2 })).toBe(false);
     expect(loadRide()).toEqual(record);
   });
 
-  it("returns no ride for absent or invalid JSON", () => {
+  it("returns no ride for absent or invalid JSON", async () => {
     expect(loadRide()).toBeNull();
     stored.set(KEY, "not JSON");
     expect(loadRide()).toBeNull();
@@ -139,7 +174,7 @@ describe("saved ride history", () => {
     { intensity: null },
     { intensity: 110, controlMode: "terrain" },
     { intensity: 90, controlMode: "resistance" },
-  ])("ignores malformed records while keeping valid history: %j", (invalid) => {
+  ])("ignores malformed records while keeping valid history: %j", async (invalid) => {
     stored.set(
       KEY,
       JSON.stringify({ version: 2, rides: [{ ...record, ...invalid }, record], checkpoint: null }),
@@ -147,7 +182,7 @@ describe("saved ride history", () => {
     expect(listRides()).toEqual([record]);
   });
 
-  it("handles disabled storage without throwing or reporting save success", () => {
+  it("handles disabled storage without throwing or reporting save success", async () => {
     vi.stubGlobal("localStorage", {
       getItem: () => {
         throw new Error("Storage blocked");
@@ -156,36 +191,36 @@ describe("saved ride history", () => {
         throw new Error("Quota exceeded");
       },
     });
-    expect(saveRide(record)).toBe(false);
-    expect(saveCheckpoint(checkpoint)).toBe(false);
-    expect(clearCheckpoint()).toBe(false);
+    expect(await saveRide(record)).toBe(false);
+    expect(await saveCheckpoint(checkpoint)).toBe(false);
+    expect(await clearCheckpoint()).toBe(false);
     expect(loadRide()).toBeNull();
     expect(loadCheckpoint()).toBeNull();
   });
 
-  it("preserves stored history when a later save exceeds quota", () => {
-    expect(saveRide(record)).toBe(true);
+  it("preserves stored history when a later save exceeds quota", async () => {
+    expect(await saveRide(record)).toBe(true);
     const before = stored.get(KEY);
     setItem.mockImplementation(() => {
       throw new Error("Quota exceeded");
     });
-    expect(saveRide({ ...record, seconds: 2 })).toBe(false);
+    expect(await saveRide({ ...record, seconds: 2 })).toBe(false);
     expect(stored.get(KEY)).toBe(before);
     expect(loadRide()).toEqual(record);
   });
 
-  it("does not overwrite an unknown future store version", () => {
+  it("does not overwrite an unknown future store version", async () => {
     const future = JSON.stringify({ version: 3, rides: [record] });
     stored.set(KEY, future);
-    expect(saveRide(record)).toBe(false);
-    expect(clearCheckpoint()).toBe(false);
+    expect(await saveRide(record)).toBe(false);
+    expect(await clearCheckpoint()).toBe(false);
     expect(stored.get(KEY)).toBe(future);
   });
 });
 
 describe("ride recovery checkpoints", () => {
-  it("finishes in one write even when the quota cannot fit the new record alongside its checkpoint", () => {
-    expect(saveCheckpoint(checkpoint)).toBe(true);
+  it("finishes in one write even when the quota cannot fit the new record alongside its checkpoint", async () => {
+    expect(await saveCheckpoint(checkpoint)).toBe(true);
     const limit = stored.get(KEY)?.length ?? 0;
     setItem.mockClear().mockImplementation((key: string, value: string) => {
       if (value.length > limit) throw new Error("Quota exceeded");
@@ -196,87 +231,87 @@ describe("ride recovery checkpoints", () => {
       seconds: 2,
       samples: [...record.samples, { seconds: 2, watts: 102, cadence: 82, speed: 36, target: 100 }],
     };
-    expect(saveRide(end, checkpoint.savedAt)).toBe(true);
+    expect(await saveRide(end, checkpoint.savedAt)).toBe(true);
     expect(setItem).toHaveBeenCalledTimes(1);
     expect(loadRide()).toEqual(end);
     expect(loadCheckpoint()).toBeNull();
-    expect(saveCheckpoint(checkpoint)).toBe(false);
+    expect(await saveCheckpoint(checkpoint)).toBe(false);
   });
 
-  it("keeps another tab's checkpoint when an older ride is saved or tries to autosave", () => {
+  it("keeps another tab's checkpoint when an older ride is saved or tries to autosave", async () => {
     const other = { ...record, startedAt: "2026-09-26T12:00:00.000Z" };
-    expect(saveCheckpoint(checkpoint)).toBe(true);
-    expect(saveCheckpoint({ ...checkpoint, record: other })).toBe(false);
-    expect(saveRide(other)).toBe(true);
+    expect(await saveCheckpoint(checkpoint)).toBe(true);
+    expect(await saveCheckpoint({ ...checkpoint, record: other })).toBe(false);
+    expect(await saveRide(other)).toBe(true);
     expect(loadCheckpoint()).toEqual(checkpoint);
     expect(listRides()).toEqual([record, other]);
   });
 
-  it("records a pending stop and upgrades it on acknowledgement without reopening recovery", () => {
-    expect(saveCheckpoint(checkpoint)).toBe(true);
+  it("records a pending stop and upgrades it on acknowledgement without reopening recovery", async () => {
+    expect(await saveCheckpoint(checkpoint)).toBe(true);
     const pending = { ...record, seconds: 1800 };
-    expect(saveRide(pending, checkpoint.savedAt)).toBe(true);
+    expect(await saveRide(pending, checkpoint.savedAt)).toBe(true);
     const finished = { ...pending, completed: true };
-    expect(saveRide(finished)).toBe(true);
-    expect(saveRide(pending)).toBe(false);
-    expect(saveCheckpoint(checkpoint)).toBe(false);
+    expect(await saveRide(finished)).toBe(true);
+    expect(await saveRide(pending)).toBe(false);
+    expect(await saveCheckpoint(checkpoint)).toBe(false);
     expect(loadCheckpoint()).toBeNull();
     expect(listRides()).toEqual([finished]);
   });
 
-  it("rejects stale edits and finishes even when both tabs paused at the same time", () => {
-    expect(saveCheckpoint(checkpoint)).toBe(true);
+  it("rejects stale edits and finishes even when both tabs paused at the same time", async () => {
+    expect(await saveCheckpoint(checkpoint)).toBe(true);
     const edited = { ...checkpoint, adjustment: 10, savedAt: "2026-09-27T12:00:03.000Z" };
-    expect(saveCheckpoint(edited, checkpoint.savedAt)).toBe(true);
-    expect(saveCheckpoint(checkpoint, checkpoint.savedAt)).toBe(false);
-    expect(saveRide(record, checkpoint.savedAt)).toBe(false);
+    expect(await saveCheckpoint(edited, checkpoint.savedAt)).toBe(true);
+    expect(await saveCheckpoint(checkpoint, checkpoint.savedAt)).toBe(false);
+    expect(await saveRide(record, checkpoint.savedAt)).toBe(false);
     expect(loadCheckpoint()).toEqual(edited);
-    expect(saveRide(record, edited.savedAt)).toBe(true);
-    expect(saveCheckpoint(edited, edited.savedAt)).toBe(false);
+    expect(await saveRide(record, edited.savedAt)).toBe(true);
+    expect(await saveCheckpoint(edited, edited.savedAt)).toBe(false);
     expect(loadCheckpoint()).toBeNull();
   });
 
-  it("reserves a history slot for an older recovery through a full backup import and finish", () => {
-    expect(saveCheckpoint(checkpoint)).toBe(true);
+  it("reserves a history slot for an older recovery through a full backup import and finish", async () => {
+    expect(await saveCheckpoint(checkpoint)).toBe(true);
     const rides = Array.from({ length: RIDE_HISTORY_LIMIT }, (_, i) => ({
       ...record,
       startedAt: new Date(Date.parse(record.startedAt) + (i + 1) * 1000).toISOString(),
     }));
-    const result = importRideBackup(JSON.stringify({ version: 2, rides }));
+    const result = await importRideBackup(JSON.stringify({ version: 2, rides }));
     expect(result.imported).toBe(RIDE_HISTORY_LIMIT - 1);
     expect(loadCheckpoint()).toEqual(checkpoint);
     const end = { ...record, seconds: 1800, completed: true };
-    expect(saveRide(end, checkpoint.savedAt)).toBe(true);
+    expect(await saveRide(end, checkpoint.savedAt)).toBe(true);
     expect(listRides()).toHaveLength(RIDE_HISTORY_LIMIT);
     expect(listRides().at(-1)).toEqual(end);
     expect(loadCheckpoint()).toBeNull();
   });
 
-  it("keeps the exact stepped Spice mix in recovery and backups", () => {
+  it("keeps the exact stepped Spice mix in recovery and backups", async () => {
     const workout = spiceWorkout(createWorkout("hills", 20, 120), "hills", 42);
     const spiced = { ...checkpoint, workout, record: { ...record, name: workout.name } };
-    expect(saveCheckpoint(spiced)).toBe(true);
+    expect(await saveCheckpoint(spiced)).toBe(true);
     expect(loadCheckpoint()).toEqual(spiced);
-    expect(JSON.parse(exportAllData()).checkpoint.workout).toEqual(workout);
+    expect(JSON.parse(await exportAllData()).checkpoint.workout).toEqual(workout);
   });
 
-  it("preserves reference power, heat level, and intensity together", () => {
+  it("preserves reference power, heat level, and intensity together", async () => {
     const workout = spiceWorkout(createWorkout("hills", 20, 120), "hills", 42, "hot");
     const saved = {
       ...checkpoint,
       workout,
       record: { ...record, name: workout.name, intensity: 110 },
     };
-    expect(saveCheckpoint(saved)).toBe(true);
+    expect(await saveCheckpoint(saved)).toBe(true);
     expect(loadCheckpoint()).toEqual(saved);
-    expect(JSON.parse(exportAllData()).checkpoint).toEqual(saved);
+    expect(JSON.parse(await exportAllData()).checkpoint).toEqual(saved);
   });
 
-  it("accepts old Spice checkpoints without reference power, heat level, or intensity", () => {
+  it("accepts old Spice checkpoints without reference power, heat level, or intensity", async () => {
     const workout = { ...checkpoint.workout, spice: { mode: "endurance" as const, variation: 2 } };
     delete workout.referenceWatts;
     const legacy = { ...checkpoint, workout };
-    expect(saveCheckpoint(legacy)).toBe(true);
+    expect(await saveCheckpoint(legacy)).toBe(true);
     expect(loadCheckpoint()).toEqual(legacy);
   });
 
@@ -303,7 +338,7 @@ describe("ride recovery checkpoints", () => {
     { mode: "hills", variation: "2" },
     { mode: "hills", variation: 2, level: "extra" },
     { mode: "hills", variation: 2, level: null },
-  ])("rejects invalid Spice metadata without losing ride history: %j", (spice) => {
+  ])("rejects invalid Spice metadata without losing ride history: %j", async (spice) => {
     stored.set(
       KEY,
       JSON.stringify({
@@ -319,33 +354,33 @@ describe("ride recovery checkpoints", () => {
     expect(loadRide()).toEqual(record);
   });
 
-  it("atomically checkpoints progress and history without duplicate rides", () => {
-    expect(saveCheckpoint(checkpoint)).toBe(true);
+  it("atomically checkpoints progress and history without duplicate rides", async () => {
+    expect(await saveCheckpoint(checkpoint)).toBe(true);
     expect(setItem).toHaveBeenCalledTimes(1);
     expect(loadCheckpoint()).toEqual(checkpoint);
     expect(listRides()).toEqual([record]);
     const newer = { ...checkpoint, record: { ...record, seconds: 2 }, adjustment: -5 };
-    expect(saveCheckpoint(newer)).toBe(true);
+    expect(await saveCheckpoint(newer)).toBe(true);
     expect(loadCheckpoint()).toEqual(newer);
     expect(listRides()).toEqual([newer.record]);
   });
 
-  it("restores an open-ended workout's infinite duration from valid JSON", () => {
+  it("restores an open-ended workout's infinite duration from valid JSON", async () => {
     const workout = createWorkout("free", 30, 100);
     const free = {
       ...checkpoint,
       workout,
       record: { ...record, name: workout.name, simulator: true },
     };
-    expect(saveCheckpoint(free)).toBe(true);
+    expect(await saveCheckpoint(free)).toBe(true);
     expect(JSON.parse(stored.get(KEY) ?? "null").checkpoint.workout.steps[0].seconds).toBeNull();
     expect(loadCheckpoint()).toEqual(free);
     expect(loadCheckpoint()?.workout.steps[0]?.seconds).toBe(Infinity);
   });
 
-  it("preserves exact measured duration for average-power recovery", () => {
+  it("preserves exact measured duration for average-power recovery", async () => {
     const measured = { ...checkpoint, record: { ...record, measuredSeconds: 0.9 } };
-    expect(saveCheckpoint(measured)).toBe(true);
+    expect(await saveCheckpoint(measured)).toBe(true);
     expect(loadCheckpoint()?.record).toEqual(measured.record);
   });
 
@@ -373,42 +408,42 @@ describe("ride recovery checkpoints", () => {
       },
     },
     { ...checkpoint, workout: { ...checkpoint.workout, seconds: 20 } },
-  ])("ignores malformed or completed recovery without losing history: %j", (invalid) => {
+  ])("ignores malformed or completed recovery without losing history: %j", async (invalid) => {
     stored.set(KEY, JSON.stringify({ version: 2, rides: [record], checkpoint: invalid }));
     expect(loadCheckpoint()).toBeNull();
     expect(loadRide()).toEqual(record);
   });
 
-  it("rejects invalid checkpoints without altering saved progress", () => {
-    expect(saveCheckpoint(checkpoint)).toBe(true);
-    expect(saveCheckpoint({ ...checkpoint, adjustment: Infinity })).toBe(false);
-    expect(saveCheckpoint({ ...checkpoint, workout: null } as unknown as RideCheckpoint)).toBe(
-      false,
-    );
+  it("rejects invalid checkpoints without altering saved progress", async () => {
+    expect(await saveCheckpoint(checkpoint)).toBe(true);
+    expect(await saveCheckpoint({ ...checkpoint, adjustment: Infinity })).toBe(false);
+    expect(
+      await saveCheckpoint({ ...checkpoint, workout: null } as unknown as RideCheckpoint),
+    ).toBe(false);
     expect(loadCheckpoint()).toEqual(checkpoint);
   });
 
-  it("keeps the previous checkpoint when a save exceeds quota", () => {
-    expect(saveCheckpoint(checkpoint)).toBe(true);
+  it("keeps the previous checkpoint when a save exceeds quota", async () => {
+    expect(await saveCheckpoint(checkpoint)).toBe(true);
     const before = stored.get(KEY);
     setItem.mockImplementation(() => {
       throw new Error("Quota exceeded");
     });
-    expect(saveCheckpoint({ ...checkpoint, record: { ...record, seconds: 2 } })).toBe(false);
+    expect(await saveCheckpoint({ ...checkpoint, record: { ...record, seconds: 2 } })).toBe(false);
     expect(stored.get(KEY)).toBe(before);
     expect(loadCheckpoint()).toEqual(checkpoint);
   });
 
-  it("clears recovery without deleting history", () => {
-    expect(saveCheckpoint(checkpoint)).toBe(true);
-    expect(clearCheckpoint()).toBe(true);
+  it("clears recovery without deleting history", async () => {
+    expect(await saveCheckpoint(checkpoint)).toBe(true);
+    expect(await clearCheckpoint()).toBe(true);
     expect(loadCheckpoint()).toBeNull();
     expect(listRides()).toEqual([record]);
   });
 });
 
 describe("ride data exports", () => {
-  it("exports missing measurements as blanks and identifies real versus simulated data", () => {
+  it("exports missing measurements as blanks and identifies real versus simulated data", async () => {
     const rows = rideCsv(record).split("\n");
     expect(rows[0]).toBe(
       "elapsed_seconds,power_watts,cadence_rpm,speed_kph,target_watts,data_source,ride_started_at",
@@ -417,9 +452,9 @@ describe("ride data exports", () => {
     expect(rideCsv({ ...record, simulator: true })).toContain(",simulator,");
   });
 
-  it("exports retained rides, recovery, version, and retention metadata as JSON", () => {
-    expect(saveCheckpoint(checkpoint)).toBe(true);
-    const exported = JSON.parse(exportAllData());
+  it("exports retained rides, recovery, version, and retention metadata as JSON", async () => {
+    expect(await saveCheckpoint(checkpoint)).toBe(true);
+    const exported = JSON.parse(await exportAllData());
     expect(exported).toMatchObject({
       version: 2,
       rides: [record],
@@ -429,16 +464,16 @@ describe("ride data exports", () => {
     expect(Number.isFinite(Date.parse(exported.exportedAt))).toBe(true);
   });
 
-  it("reports unreadable storage instead of exporting an apparently empty archive", () => {
+  it("reports unreadable storage instead of exporting an apparently empty archive", async () => {
     vi.stubGlobal("localStorage", {
       getItem: () => {
         throw new Error("Storage blocked");
       },
     });
-    expect(() => exportAllData()).toThrow("Storage blocked");
+    await expect(exportAllData()).rejects.toThrow("Storage blocked");
   });
 });
 
-it("rejects distances too large to represent in metres", () => {
-  expect(saveRide({ ...record, distanceKm: Number.MAX_VALUE })).toBe(false);
+it("rejects distances too large to represent in metres", async () => {
+  expect(await saveRide({ ...record, distanceKm: Number.MAX_VALUE })).toBe(false);
 });

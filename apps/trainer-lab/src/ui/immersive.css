@@ -108,8 +108,11 @@ body.riding.arcade.immersive {
   #focus-race {
     color: var(--color-text);
   }
+  #focus-total {
+    text-align: right;
+    color: var(--color-text-secondary);
+  }
   #focus-band {
-    grid-column: 1/-1;
     color: var(--edge-light, var(--color-text-secondary));
     font-size: var(--text-caption);
   }
@@ -246,7 +249,7 @@ body.riding.arcade.immersive {
       font-size: min(11vw, 44px);
     }
     .interval-strip {
-      width: 46vw;
+      width: min(55vw, 382px);
       padding: var(--space-2) var(--space-2-5);
       gap: var(--space-1);
     }

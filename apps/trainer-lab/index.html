@@ -103,7 +103,13 @@
       </header>
       <main>
         <h1 class="sr-only">Open Trainer</h1>
-        <section id="recovery" class="recovery-card" hidden aria-label="Saved ride recovery">
+        <section
+          id="recovery"
+          class="recovery-card"
+          tabindex="-1"
+          hidden
+          aria-label="Saved ride recovery"
+        >
           <div>
             <p class="eyebrow">PICK UP WHERE YOU LEFT OFF</p>
             <h2>Your ride is still here.</h2>
@@ -124,6 +130,7 @@
           </div>
           <div class="connection-actions">
             <span id="demo-badge" class="demo-badge" hidden>SIMULATOR · NO BIKE CONTROL</span
+            ><button id="guided-demo" class="text-button" hidden>30 s guided demo</button
             ><button id="connect-simulator" class="button subtle">Try a demo</button
             ><button id="connect-real" class="button primary">
               Connect trainer <span aria-hidden="true">↗</span></button
@@ -185,6 +192,7 @@
                       ><button id="focus-up" aria-label="Increase">+</button>
                     </div>
                     <button id="focus-extend" disabled>+5 min <small>Extend ride</small></button>
+                    <div id="menu-coaching"></div>
                     <small id="focus-energy"></small>
                     <button id="details-view">Ride details <kbd>D</kbd></button>
                     <button id="focus-full">Fullscreen <kbd>F</kbd></button>
@@ -198,6 +206,7 @@
                     <span id="focus-goal"></span><strong id="focus-left"></strong>
                   </div>
                   <span id="focus-band"></span>
+                  <span id="focus-total"></span>
                   <div id="focus-profile" aria-hidden="true"></div>
                 </div>
               </div>
@@ -410,6 +419,15 @@
               ><button id="pause" class="button subtle" hidden>Pause ride</button
               ><button id="stop" class="button stop-button" hidden>■ End ride</button
               ><span id="action-hint">Connect your trainer to begin.</span>
+              <a id="recovery-link" class="text-button" href="#recovery" hidden
+                >Review your unfinished ride ↑</a
+              >
+              <div id="setup-coaching">
+                <div id="cue-options" role="group" aria-label="Coaching">
+                  <label><input type="checkbox" id="audio-cues" />Audio cues</label>
+                  <label><input type="checkbox" id="spoken-cues" />Speak intervals</label>
+                </div>
+              </div>
             </div>
             <div class="coaching-strip">
               <button id="skip-interval" class="button subtle" disabled>Skip interval →</button>
@@ -418,8 +436,7 @@
               </button>
               <button id="extend-ride" class="button subtle" disabled>+5 min ride</button>
               <span id="extension-status" role="status"></span>
-              <label><input type="checkbox" id="audio-cues" />Audio cues</label>
-              <label><input type="checkbox" id="spoken-cues" />Speak intervals</label>
+              <div id="details-coaching"></div>
             </div>
             <span id="wake-status" role="status">Screen wake lock starts with your ride</span>
           </section>
@@ -428,6 +445,7 @@
             <div class="setup-heading">
               <h2>Choose a ride</h2>
               <div class="setup-actions">
+                <button type="button" id="week-preview" class="text-button" hidden>Today</button>
                 <button type="button" id="find-ride" class="text-button" aria-haspopup="dialog">
                   <svg
                     viewBox="0 0 20 20"
@@ -573,6 +591,8 @@
               </div>
               <p id="spice-help" aria-live="polite"></p>
             </div>
+            <p id="effort-preview" class="setup-note" hidden></p>
+            <p id="planned-zones" class="setup-note" hidden></p>
             <div class="mode-controls">
               <label
                 >Ride control
@@ -605,7 +625,8 @@
         <div class="training-tools">
           <details id="week-panel" class="panel tool-panel">
             <summary>
-              Training week · <span id="week-total">Plan your rides</span> ·
+              <span id="week-label">Example week</span> ·
+              <span id="week-total">Plan your rides</span> ·
               <span id="week-today"></span>
             </summary>
             <div class="tool-content">
@@ -618,9 +639,9 @@
                 <button class="button primary" id="week-save">Save week</button>
               </div>
               <p>
-                Choose a ride on each available day. Suggestions replace those rides with 20-minute
-                presets. Rest days stay free. Preview loads Auto power and keeps your ride control.
-                Spice applies in ERG.
+                Choose a ride for each available day. Suggestions keep your durations, Spice and
+                rest days. Preview loads Auto power and keeps your ride control. Spice applies in
+                ERG.
               </p>
               <div id="week-days"></div>
               <p id="week-review"></p>
@@ -648,15 +669,24 @@
                     placeholder="Optional"
                 /></label>
                 <button id="save-ftp" type="button" class="button subtle">Save FTP</button>
-                <button id="use-ftp" type="button" class="button subtle" disabled>
-                  Use FTP as ride reference
-                </button>
               </div>
               <p id="ftp-note" role="status"></p>
               <p>
-                Stored on this device for analysis. Clear the field and save to remove it. Using FTP
-                as your reference applies to this setup only. Check peak watts before starting.
+                Save FTP on this device for analysis and planned zones. Clear it and save to remove.
+                Applying a suggestion fills Reference power for this setup. Clear that field for
+                Auto.
               </p>
+              <p id="ftp-proposal" hidden></p>
+              <button
+                id="use-ftp"
+                type="button"
+                class="button subtle"
+                aria-describedby="ftp-proposal"
+                hidden
+                disabled
+              >
+                Apply suggested reference
+              </button>
               <div class="analysis-controls">
                 <label
                   >Heart rate reminder (bpm)<input
@@ -733,14 +763,28 @@
         </section>
 
         <section id="summary" class="summary" hidden aria-labelledby="summary-title">
-          <div>
+          <div class="finish-copy">
             <p class="eyebrow" id="summary-label">SAVED ON THIS DEVICE</p>
-            <h2 id="summary-title">A ride worth showing up for.</h2>
+            <h2 id="summary-title" tabindex="-1">A ride worth showing up for.</h2>
+            <strong id="finish-cheer" hidden></strong>
             <p id="summary-detail"></p>
             <div id="ride-recap"></div>
+            <p id="score-coverage"></p>
             <p id="race-result"></p>
           </div>
+          <div id="finish-photo" hidden aria-hidden="true">
+            <canvas id="finish-city"></canvas>
+            <span id="finish-location"></span>
+            <div id="finish-confetti"></div>
+          </div>
           <div class="summary-actions">
+            <label id="effort-rating" hidden
+              >How did it feel?
+              <select id="effort-value">
+                <option value="">Rate effort (optional)</option>
+              </select>
+              <small id="effort-saved" role="status"></small>
+            </label>
             <button id="review-result" class="button subtle">Analyze</button>
             <button id="download" class="button subtle">CSV ↓</button
             ><button id="new-ride" class="button primary" hidden>Another ride →</button>

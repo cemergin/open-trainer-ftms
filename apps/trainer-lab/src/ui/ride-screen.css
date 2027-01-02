@@ -146,6 +146,29 @@ h2,
 }
 .start-button {
   min-width: 200px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+@media (min-width: 921px) and (max-width: 1160px) {
+  body:not(.riding) #action-hint {
+    flex: 1 0 11ch;
+  }
+  .start-button {
+    min-width: 148px;
+  }
+}
+#setup-coaching {
+  margin-inline-start: auto;
+}
+#setup-coaching:empty,
+#details-coaching:empty {
+  display: none;
+}
+#menu-coaching #cue-options {
+  justify-content: center;
+}
+#recovery-link {
+  color: var(--color-accent);
 }
 body:not(.riding)
   :is(.secondary-metrics, .live-chart-panel, .coaching-strip, #wake-status, .up-next),
@@ -1212,6 +1235,7 @@ body.arcade:not(.riding, .ended) .ride-panel .workout-profile {
   max-height: var(--space-16);
 }
 body:not(.riding, .ended) .ride-actions {
+  flex-wrap: wrap;
   margin-top: auto;
   padding-top: var(--space-3);
 }

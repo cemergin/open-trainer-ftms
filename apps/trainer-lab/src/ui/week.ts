@@ -97,21 +97,43 @@ export function mountWeek(preview: (ride: PlannedRide) => void): void {
   const file = byId("week-file", HTMLInputElement);
   const status = (message: string): void => text("week-status", message);
   let plan: TrainingWeek;
+  let state: "example" | "draft" | "saved" = "example";
+  const todayButton = byId("week-preview", HTMLButtonElement);
   try {
-    plan = loadWeek() ?? newWeek("aerobic-endurance", ["tue", "thu", "sat"]);
+    const stored = loadWeek();
+    if (stored) state = "saved";
+    plan = stored ?? newWeek("aerobic-endurance", ["tue", "thu", "sat"]);
   } catch {
     plan = newWeek("easy", []);
     status("Saved week unavailable. Import a backup or create a new week.");
   }
+  const today = (): string => days[(new Date().getDay() + 6) % 7] ?? "";
   function summarize(): void {
+    const saved = state === "saved";
+    text(
+      "week-label",
+      { example: "Example week", draft: "Draft week", saved: "Training week" }[state],
+    );
     const rides = plan.days.filter((day) => day.type === "ride");
     const total = rides.reduce((sum, day) => sum + day.minutes, 0);
     text("week-total", `${rides.length} ${rides.length === 1 ? "ride" : "rides"} · ${total} min`);
     text("week-review", plan.name + " · " + plan.review);
-    const today = days[(new Date().getDay() + 6) % 7];
-    const session = rides.find((ride) => ride.day === today);
+    const session = rides.find((ride) => ride.day === today());
     const name = WORKOUT_OPTIONS.find((item) => item.id === session?.preset)?.name;
-    text("week-today", session ? `Today · ${name} · ${session.minutes} min` : "Today · Rest");
+    text(
+      "week-today",
+      saved
+        ? session
+          ? `Today · ${name} · ${session.minutes} min`
+          : "Today · Rest"
+        : "Preview only",
+    );
+    todayButton.hidden = !saved || !session;
+    todayButton.title = session ? `Preview today’s ${name} · ${session.minutes} min` : "";
+    todayButton.onclick = () => {
+      if (saved && session?.day === today()) preview(session);
+      else summarize();
+    };
   }
   function render(): void {
     goal.value = plan.goal;
@@ -121,6 +143,7 @@ export function mountWeek(preview: (ride: PlannedRide) => void): void {
           day,
           (next) => {
             plan.days[i] = next;
+            state = "draft";
             summarize();
             status("Draft changed. Save week to keep it on this device.");
           },
@@ -131,17 +154,19 @@ export function mountWeek(preview: (ride: PlannedRide) => void): void {
     summarize();
   }
   goal.onchange = () => {
+    state = "draft";
     const next = goal.value as TrainingWeek["goal"];
     plan = { ...plan, goal: next, name: weeklyGoals[next].name, review: weeklyGoals[next].review };
     summarize();
     status("Goal changed. Suggest rides to update your available days, or edit them yourself.");
   };
   byId("week-draft").onclick = () => {
-    const available = plan.days.filter((day) => day.type === "ride").map((day) => day.day);
+    const available = plan.days.filter((day) => day.type === "ride");
     if (!available.length) {
       status("Choose a workout on at least one available day.");
       return;
     }
+    state = "draft";
     plan = newWeek(plan.goal, available);
     render();
     status("Draft ready. Check your days and save to keep this week.");
@@ -149,6 +174,8 @@ export function mountWeek(preview: (ride: PlannedRide) => void): void {
   byId("week-save").onclick = () => {
     try {
       saveWeek(plan);
+      state = "saved";
+      summarize();
       status("Week saved on this device.");
     } catch {
       status("Could not save on this device. Export your week to keep it.");
@@ -164,6 +191,7 @@ export function mountWeek(preview: (ride: PlannedRide) => void): void {
     void readWeek(upload)
       .then((week) => {
         plan = week;
+        state = "draft";
         render();
         status("Imported as a draft. Review it before saving.");
       })
@@ -171,5 +199,6 @@ export function mountWeek(preview: (ride: PlannedRide) => void): void {
         status("Could not import that week. Use a valid seven-day Open Trainer JSON under 32 KB."),
       );
   };
+  window.addEventListener("focus", summarize);
   render();
 }

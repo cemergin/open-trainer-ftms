@@ -1,0 +1,173 @@
+.summary.celebrate {
+  position: relative;
+  background: var(--color-surface);
+  border-color: var(--color-border);
+  display: grid;
+  grid-template-columns: 1fr 46%;
+  padding: 0;
+  overflow: clip;
+  gap: 0;
+  align-items: stretch;
+}
+.celebrate .finish-copy {
+  min-width: 0;
+  padding: clamp(var(--space-4), 2vw, var(--space-8));
+  overflow-wrap: anywhere;
+}
+.summary.celebrate h2 {
+  margin: var(--space-5) 0 var(--space-1);
+  font-size: var(--text-brand);
+  font-weight: var(--weight-semibold);
+  letter-spacing: -0.025em;
+}
+#finish-cheer {
+  display: block;
+  font: italic var(--weight-heavy) clamp(36px, 4vw, 70px)/1 var(--font-body);
+  letter-spacing: -0.055em;
+  color: var(--color-accent);
+  margin-bottom: var(--space-4);
+  transform: skew(-9deg);
+  transform-origin: left bottom;
+  text-wrap: balance;
+}
+.summary.celebrate #summary-detail {
+  font-size: var(--text-body);
+  color: var(--color-text);
+}
+.summary #score-coverage {
+  color: var(--color-text-muted);
+  margin-bottom: var(--space-2);
+}
+.summary #score-coverage:empty {
+  display: none;
+}
+.celebrate .summary-actions {
+  border-top: 1px solid var(--color-border);
+  grid-column: 1/-1;
+  align-items: center;
+  justify-content: flex-end;
+  padding: var(--space-4) var(--space-6);
+  background: var(--color-surface-inset);
+}
+#effort-rating {
+  display: flex;
+  align-items: center;
+  margin-right: auto;
+  gap: var(--space-3);
+  font-size: var(--text-body);
+  flex-wrap: wrap;
+}
+#effort-saved {
+  color: var(--color-text-muted);
+}
+#finish-photo {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: var(--color-track);
+  min-height: 230px;
+}
+#finish-city {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 70%;
+  image-rendering: pixelated;
+}
+#finish-location {
+  position: absolute;
+  top: var(--space-4);
+  right: var(--space-4);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  text-transform: uppercase;
+  padding: var(--space-2) var(--space-3);
+  color: var(--color-text);
+  background: var(--color-glass);
+  font: var(--weight-bold) var(--text-small) var(--font-mono);
+  letter-spacing: 0.07em;
+  border-radius: var(--radius-control);
+}
+#finish-location::before {
+  content: "";
+  width: 24px;
+  height: 16px;
+  background: repeating-conic-gradient(var(--color-paper) 0 25%, var(--color-track) 25% 50%) 0 0 /
+    8px 8px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .celebrate #finish-cheer {
+    animation: salute 0.55s var(--ease-standard) both;
+  }
+  .celebrate #finish-city {
+    animation: arrival var(--motion-live) var(--ease-standard) both;
+  }
+  .celebrate #ride-recap {
+    animation: reveal 0.55s 0.12s var(--ease-standard) both;
+  }
+  #finish-confetti i {
+    position: absolute;
+    top: -8%;
+    width: 8px;
+    height: 14px;
+    background: var(--color-accent);
+    animation: confetti 2.4s ease-in both;
+  }
+  #finish-confetti i:nth-child(2n) {
+    background: var(--color-cyan);
+    animation-duration: 1.8s;
+  }
+  #finish-confetti i:nth-child(3n) {
+    background: var(--color-ribbon);
+    width: 11px;
+    animation-duration: 2.7s;
+  }
+  #finish-confetti i:nth-child(5n) {
+    background: var(--color-race-gold);
+    animation-duration: 2s;
+  }
+}
+@keyframes salute {
+  from {
+    opacity: 0;
+    transform: translateX(-8%) skew(-14deg);
+  }
+}
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+@keyframes arrival {
+  from {
+    transform: scale(1.12);
+  }
+}
+@keyframes confetti {
+  0% {
+    transform: translateX(-30px) rotate(0deg);
+  }
+  55% {
+    transform: translateX(25px) rotate(210deg) rotateY(200deg);
+  }
+  100% {
+    top: 110%;
+    transform: translateX(-10px) rotate(520deg) rotateY(580deg);
+  }
+}
+@media (max-width: 840px) {
+  .summary.celebrate {
+    grid-template-columns: 1fr;
+  }
+  #finish-photo {
+    grid-row: 1;
+    height: clamp(184px, 39vw, 260px);
+    min-height: 0;
+  }
+  .celebrate .summary-actions {
+    padding: var(--space-3);
+  }
+}

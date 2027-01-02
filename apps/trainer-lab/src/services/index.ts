@@ -15,6 +15,12 @@ export type {
 export {
   loadRide,
   saveRide,
+  saveRideExit,
+  fullRide,
+  rateRide,
+  hasRideDistance,
+  initializeRideArchive,
+  checkRideArchive,
   rideCsv,
   listRides,
   loadCheckpoint,

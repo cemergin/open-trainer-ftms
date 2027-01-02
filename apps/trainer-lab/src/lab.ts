@@ -1,3 +1,4 @@
+import { RideSignal } from "./ride-signal";
 import { byId, text } from "./ui/dom";
 import {
   bluetoothSupported,
@@ -117,7 +118,9 @@ function recordPacket(source: string, bytes: Uint8Array, description: string): v
   byId("packet-empty").hidden = true;
 }
 
+const bikeFields = new RideSignal();
 function clearTelemetry(): void {
+  bikeFields.reset();
   lastTelemetryAt = undefined;
   samples.splice(0);
   heldSamples = undefined;
@@ -172,7 +175,8 @@ function bind(next: Trainer): void {
     next.telemetry.subscribe((value) => {
       if (value) {
         lastTelemetryAt = Date.now();
-        renderTelemetry(value);
+        bikeFields.receive(value, lastTelemetryAt);
+        renderTelemetry(bikeFields.readings(lastTelemetryAt, value), value);
         qualification.telemetry(real);
         if (real) updateChecks();
       } else clearTelemetry();
@@ -355,7 +359,8 @@ for (const action of Object.keys(scenarios) as Scenario[]) {
   item.addEventListener("click", () => {
     const simulation = labConnection?.scenarios;
     if (!simulation || scenarioPanel.disabled || replaying) return;
-    const current = trainer?.telemetry.current;
+    const packet = trainer?.telemetry.current;
+    const current = packet && bikeFields.readings(Date.now(), packet);
     simulation.apply(
       action,
       current?.instantaneousPowerWatts ?? 0,
@@ -485,7 +490,7 @@ function number(value: number | undefined, decimals = 0): string {
   return value === undefined || !Number.isFinite(value) ? "—" : value.toFixed(decimals);
 }
 
-function renderTelemetry(value: TrainerTelemetry): void {
+function renderTelemetry(value: TrainerTelemetry, raw: TrainerTelemetry): void {
   const values = [
     number(value.instantaneousPowerWatts),
     number(value.instantaneousCadenceRpm),
@@ -502,7 +507,7 @@ function renderTelemetry(value: TrainerTelemetry): void {
   telemetryIds.forEach((id, i) => text(id, values[i] ?? "—"));
   samples.push({ power: value.instantaneousPowerWatts, cadence: value.instantaneousCadenceRpm });
   if (samples.length > 60) samples.shift();
-  renderExtraTelemetry(value);
+  renderExtraTelemetry(raw);
   renderFreshness();
   if (!heldSamples) drawChart();
 }

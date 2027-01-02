@@ -55,6 +55,9 @@ it("edits a draft independently from the saved plan and previews it only on requ
   document.documentElement.innerHTML = readFileSync("index.html", "utf8");
   const preview = vi.fn();
   mountWeek(preview);
+  expect(byId("week-label").textContent).toBe("Example week");
+  expect(byId("week-today").textContent).not.toContain("Today");
+  expect(byId("week-preview").hidden).toBe(true);
   function change(label: string, value: string): void {
     const node = document.querySelector<HTMLSelectElement>(label);
     if (!node) throw new Error(label);
@@ -75,7 +78,20 @@ it("edits a draft independently from the saved plan and previews it only on requ
   byId("week-draft").click();
   expect(loadWeek()?.days[0]).toMatchObject({ preset: "tempo" });
   byId("week-save").click();
-  expect(loadWeek()?.days[0]).toMatchObject({ preset: "hills" });
+  expect(loadWeek()?.days[0]).toMatchObject({ preset: "hills", minutes: 40, variant: "hot" });
+  expect(byId("week-label").textContent).toBe("Training week");
+  const day = vi.spyOn(Date.prototype, "getDay").mockReturnValue(1);
+  window.dispatchEvent(new Event("focus"));
+  expect(byId("week-preview").hidden).toBe(false);
+  byId("week-preview").click();
+  expect(preview).toHaveBeenLastCalledWith(
+    expect.objectContaining({ preset: "hills", minutes: 40, variant: "hot" }),
+  );
+  day.mockReturnValue(0);
+  byId("week-preview").click();
+  expect(preview).toHaveBeenCalledTimes(2);
+  expect(byId("week-preview").hidden).toBe(true);
+  expect(byId("week-today").textContent).toBe("Today · Rest");
   vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
     throw new Error("Full");
   });

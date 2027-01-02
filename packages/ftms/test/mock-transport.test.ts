@@ -34,6 +34,34 @@ describe("MockFtmsTransport protocol behavior", () => {
     }
   });
 
+  it.each(["powerFirst", "cadenceFirst"] as const)(
+    "splits the %s field from the remaining metrics",
+    async (split) => {
+      vi.useFakeTimers();
+      const transport = new MockFtmsTransport({
+        sample: () => ({ split, powerWatts: 270, cadenceRpm: 78 }),
+      });
+      const packets: DataView[] = [];
+      try {
+        await transport.connect();
+        await transport.subscribe(FTMS_UUIDS.indoorBikeData, (view) => packets.push(view));
+        await transport.write(
+          FTMS_UUIDS.controlPoint,
+          Uint8Array.of(CONTROL_OPCODE.requestControl),
+        );
+        await transport.write(FTMS_UUIDS.controlPoint, Uint8Array.of(CONTROL_OPCODE.startResume));
+        await vi.advanceTimersByTimeAsync(250);
+        expect(packets.map((p) => p.byteLength)).toEqual([4, 13]);
+        const power = split === "powerFirst";
+        expect(packets[0]?.getUint16(0, true)).toBe(power ? 65 : 5);
+        expect(packets[0]?.getUint16(2, true)).toBe(power ? 270 : 156);
+        expect(packets[1]?.getUint16(power ? 4 : 9, true)).toBe(power ? 156 : 270);
+      } finally {
+        await transport.disconnect();
+        vi.useRealTimers();
+      }
+    },
+  );
   it("enforces connection and characteristic access", async () => {
     const transport = new MockFtmsTransport();
     await expect(transport.read(FTMS_UUIDS.feature)).rejects.toThrow(/disconnected/);

@@ -53,6 +53,36 @@ describe("ride analysis", () => {
     expect(analysis.cadenceDeviation).toBeCloseTo(Math.sqrt(34500 / 6 - (370 / 6) ** 2));
   });
 
+  it("reports measured power but no pocket score while ERG is held", () => {
+    const held = Array.from({ length: 15 }, (_, i) => ({
+      ...sample(i + 1, 100, 85),
+      plannedTarget: 180,
+      ergState: "missing-signal" as const,
+    }));
+    expect(analyzeRide(record(held))).toMatchObject({
+      heldSeconds: 15,
+      targetSeconds: 0,
+      onTargetSeconds: 0,
+      targetError: null,
+      peakPower: 100,
+      measuredSeconds: 15,
+    });
+    expect(
+      analyzeRide(
+        record([
+          ...held,
+          { ...sample(16, 180, 85, 180), plannedTarget: 180, ergState: "settling" },
+          { ...sample(17, 177, 85, 180), plannedTarget: 180 },
+        ]),
+      ),
+    ).toMatchObject({
+      heldSeconds: 15,
+      settlingSeconds: 1,
+      targetSeconds: 1,
+      onTargetSeconds: 1,
+      targetError: 3,
+    });
+  });
   it("uses FTP boundaries for all seven power zones", () => {
     expect(zoneRange(0, 201)).toBe("0–110 W");
     expect(zoneRange(1, 201)).toBe("111–150 W");
@@ -134,6 +164,22 @@ describe("power estimates and interval splits", () => {
       { index: 0, watts: 150, heart: 100, cadence: 80, measured: 600 },
       { index: 1, watts: 150, heart: 125, cadence: 80, measured: 600 },
     ]);
+  });
+  it("keeps power analytics when only the heart-rate source changes", () => {
+    const trainer = { source: "trainer" as const, sensorName: null, simulator: false };
+    const sources = { power: trainer, heartRate: trainer, cadence: trainer };
+    const sensor = { ...trainer, source: "external" as const, sensorName: "Meter" };
+    const switched = (metric: keyof typeof sources): RideRecord => ({
+      ...ride,
+      sourceChanges: [
+        { seconds: 0, sources },
+        { seconds: 600, sources: { ...sources, [metric]: sensor } },
+      ],
+    });
+    expect(powerSummary(switched("heartRate"), 200)).toEqual(powerSummary(ride, 200));
+    expect(efficiencyChange(switched("heartRate"))).toBeNull();
+    expect(powerSummary(switched("power"), 200)).toBeNull();
+    expect(efficiencyChange(switched("cadence"))).toBeCloseTo(20);
   });
   it("does not report training load for missing data or short rides", () => {
     for (const data of [

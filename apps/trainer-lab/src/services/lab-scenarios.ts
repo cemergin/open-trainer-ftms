@@ -4,6 +4,7 @@ interface Reading {
   powerWatts?: number;
   cadenceRpm?: number;
   drop?: boolean;
+  split?: "powerFirst" | "cadenceFirst";
 }
 
 const steps = [80, 90, 100, 180, 60];
@@ -19,6 +20,9 @@ export const scenarios = {
   coast: "Coast",
   recover: "Recover 60 W",
   gap: "6 s dropout",
+  powerFirst: "Watts → rpm",
+  cadenceFirst: "rpm → watts",
+  combined: "Together",
   workout: "Run 25 s workout",
   reset: "Follow targets",
 };
@@ -33,11 +37,13 @@ const presets = {
 
 export class LabScenarios {
   #held: Reading = {};
+  #split: Reading["split"];
   #started: number | undefined;
   #gapUntil = 0;
 
   reset(): void {
     this.#held = {};
+    this.#split = undefined;
     this.#started = undefined;
     this.#gapUntil = 0;
   }
@@ -47,10 +53,15 @@ export class LabScenarios {
       this.#gapUntil = performance.now() + 6000;
       return;
     }
+    if (action === "powerFirst" || action === "cadenceFirst" || action === "combined") {
+      this.#split = action === "combined" ? undefined : action;
+      return;
+    }
     const current = this.sample();
     const power = current.powerWatts ?? watts;
     const cadence = current.cadenceRpm ?? rpm;
     this.reset();
+    if (action !== "reset") this.#split = current.split;
     switch (action) {
       case "workout":
         this.#started = performance.now();
@@ -86,11 +97,16 @@ export class LabScenarios {
     const now = performance.now();
     const index = this.#started === undefined ? -1 : Math.floor((now - this.#started) / stepMs);
     const watts = steps[index];
-    const reading = watts === undefined ? this.#held : { powerWatts: watts };
+    const values = watts === undefined ? this.#held : { powerWatts: watts };
+    const reading = this.#split ? { ...values, split: this.#split } : values;
     return now < this.#gapUntil ? { ...reading, drop: true } : reading;
   }
 
   get status(): string {
+    return this.#split ? scenarios[this.#split] + " · " + this.#status() : this.#status();
+  }
+
+  #status(): string {
     const { powerWatts, cadenceRpm, drop } = this.sample();
     if (drop) return "Bike data muted · resumes automatically after 6 s";
     if (powerWatts === undefined) return "Following simulator targets · no sensor overrides";

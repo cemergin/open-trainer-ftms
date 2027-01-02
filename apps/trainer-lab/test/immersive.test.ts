@@ -21,14 +21,28 @@ it("uses the workout clock for the final three seconds and suppresses paused and
       expect(count.hidden).toBe(false);
       expect(count.textContent).toBe(String(Math.ceil(remaining)));
     }
+    byId("circuit-tip").textContent = "Pocket 12/60s this lap";
+    session.elapsed = 9;
+    update(session, 4);
+    expect(byId("focus-race").textContent).toBe("Pocket 12/60s");
     session.status = "paused";
+    session.workout = { name: "Clock", seconds: 900, steps: [] };
+    session.workoutElapsed = 300;
+    session.elapsed = 10;
+    byId("remaining").textContent = "00:01";
     update(session, 1);
+    expect(byId("focus-total").textContent).toBe("Ride 10:00 left");
+    expect(byId("focus-left").textContent).toBe("Step 00:01 left");
+    session.workout.seconds = 1200;
+    update(session, 1);
+    expect(byId("focus-total").textContent).toBe("Ride 15:00 left");
     expect(count.hidden).toBe(true);
     document.body.classList.add("open-ride");
     session.status = "riding";
     update(session, Infinity);
     expect(count.hidden).toBe(true);
     expect(byId("focus-extend").hidden).toBe(true);
+    expect(byId("focus-total").textContent).toBe("Elapsed");
     update(undefined, 0);
   } finally {
     session.dispose();
@@ -43,6 +57,8 @@ it("keeps shortcuts out of forms and dialogs and forwards valid keys to the ride
   const session = new Ride(createMockTrainer(), true);
   const circuit = byId("circuit");
   circuit.scrollIntoView = vi.fn();
+  byId("focus-pause").scrollIntoView = vi.fn();
+  byId("stop").scrollIntoView = vi.fn();
   const update = mountImmersive();
   const key = (
     value: string,
@@ -76,7 +92,13 @@ it("keeps shortcuts out of forms and dialogs and forwards valid keys to the ride
     expect(calls[0]).not.toHaveBeenCalled();
     for (const value of ["p", "f", "+", "-"]) key(value);
     for (const call of calls) expect(call).toHaveBeenCalledOnce();
-    key("d");
+    for (const cue of [byId("spoken-cues"), byId("audio-cues")]) {
+      key("p", cue);
+      key("Escape", cue);
+      key(" ", cue);
+    }
+    expect(calls[0]).toHaveBeenCalledTimes(5);
+    key("d", byId("audio-cues"));
     expect(document.body.classList.contains("immersive")).toBe(false);
     key("d");
     expect(document.body.classList.contains("immersive")).toBe(true);
@@ -92,7 +114,7 @@ it("keeps shortcuts out of forms and dialogs and forwards valid keys to the ride
     expect(byId("focus-notice").textContent).toBe("Check effort");
     update(undefined, 0);
     key("p");
-    expect(calls[0]).toHaveBeenCalledOnce();
+    expect(calls[0]).toHaveBeenCalledTimes(5);
   } finally {
     session.dispose();
     vi.restoreAllMocks();

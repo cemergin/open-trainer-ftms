@@ -78,7 +78,7 @@ function backup(rides: unknown[], recovery: unknown = null): string {
 }
 
 describe("transactional ride backup imports", () => {
-  it("round trips a checkpoint's mixed sensor source history", () => {
+  it("round trips a checkpoint's mixed sensor source history", async () => {
     const recovery: RideCheckpoint = {
       ...checkpoint,
       record: {
@@ -89,10 +89,10 @@ describe("transactional ride backup imports", () => {
         ],
       },
     };
-    expect(saveCheckpoint(recovery)).toBe(true);
-    const exported = exportAllData();
+    expect(await saveCheckpoint(recovery)).toBe(true);
+    const exported = await exportAllData();
     stored.clear();
-    expect(importRideBackup(exported).recovered).toBe(true);
+    expect((await importRideBackup(exported)).recovered).toBe(true);
     expect(loadCheckpoint()).toEqual(recovery);
   });
 
@@ -111,23 +111,23 @@ describe("transactional ride backup imports", () => {
     },
     { seconds: 3, sources: externalSources },
     { seconds: -1, sources: externalSources },
-  ])("rejects an invalid source mixed into otherwise valid backup history", (invalid) => {
-    saveCheckpoint(checkpoint);
+  ])("rejects an invalid source mixed into otherwise valid backup history", async (invalid) => {
+    await saveCheckpoint(checkpoint);
     const before = stored.get(KEY);
     setItem.mockClear();
-    expect(() =>
+    await expect(
       importRideBackup(
         backup([{ ...record, sourceChanges: [{ seconds: 0, sources: trainerSources }, invalid] }]),
       ),
-    ).toThrow();
+    ).rejects.toThrow();
     expect(setItem).not.toHaveBeenCalled();
     expect(stored.get(KEY)).toBe(before);
   });
 
-  it("rejects out-of-order source changes transactionally", () => {
-    saveCheckpoint(checkpoint);
+  it("rejects out-of-order source changes transactionally", async () => {
+    await saveCheckpoint(checkpoint);
     const before = stored.get(KEY);
-    expect(() =>
+    await expect(
       importRideBackup(
         backup([
           {
@@ -139,11 +139,11 @@ describe("transactional ride backup imports", () => {
           },
         ]),
       ),
-    ).toThrow();
+    ).rejects.toThrow();
     expect(stored.get(KEY)).toBe(before);
   });
 
-  it("exports sensor selection changes, HR and grade with truthful non-ERG target values", () => {
+  it("exports sensor selection changes, HR and grade with truthful non-ERG target values", async () => {
     const csv = rideCsv({
       ...record,
       controlMode: "terrain",
@@ -188,7 +188,7 @@ describe("transactional ride backup imports", () => {
     expect(resistanceCsv.split("\n")[1]?.split(",")[10]).toBe("7");
   });
 
-  it("includes extended measurements even when an imported record has no source history", () => {
+  it("includes extended measurements even when an imported record has no source history", async () => {
     const csv = rideCsv({
       ...record,
       controlMode: "resistance",
@@ -197,7 +197,7 @@ describe("transactional ride backup imports", () => {
     expect(csv.split("\n")[0]).toContain("resistance_level");
   });
 
-  it("only attributes imported samples to source changes already in effect", () => {
+  it("only attributes imported samples to source changes already in effect", async () => {
     const imported = {
       ...record,
       seconds: 5,
@@ -213,7 +213,7 @@ describe("transactional ride backup imports", () => {
         target: 100,
       })),
     };
-    expect(importRideBackup(backup([imported])).imported).toBe(1);
+    expect((await importRideBackup(backup([imported]))).imported).toBe(1);
     const saved = listRides()[0];
     if (!saved) throw new Error("Imported ride is required.");
     const sources = rideCsv(saved)
@@ -229,17 +229,17 @@ describe("transactional ride backup imports", () => {
     ]);
   });
 
-  it("merges new rides while preserving a longer local recording of the same activity", () => {
-    expect(saveRide({ ...record, seconds: 20 })).toBe(true);
+  it("merges new rides while preserving a longer local recording of the same activity", async () => {
+    expect(await saveRide({ ...record, seconds: 20 })).toBe(true);
     const other = { ...record, startedAt: "2026-09-28T12:00:00.000Z" };
-    expect(importRideBackup(backup([record, other]))).toEqual({
+    expect(await importRideBackup(backup([record, other]))).toEqual({
       imported: 1,
       total: 2,
       recovered: false,
     });
     expect(listRides().find((ride) => ride.startedAt === record.startedAt)?.seconds).toBe(20);
     expect(listRides()[0]).toEqual(other);
-    expect(importRideBackup(backup([{ ...record, seconds: 30 }]))).toEqual({
+    expect(await importRideBackup(backup([{ ...record, seconds: 30 }]))).toEqual({
       imported: 1,
       total: 2,
       recovered: false,
@@ -247,21 +247,21 @@ describe("transactional ride backup imports", () => {
     expect(listRides().find((ride) => ride.startedAt === record.startedAt)?.seconds).toBe(30);
   });
 
-  it("prefers a completed equal-duration record and never downgrades it to unfinished", () => {
-    saveRide(record);
-    expect(importRideBackup(backup([{ ...record, completed: true }])).imported).toBe(1);
-    expect(importRideBackup(backup([record])).imported).toBe(0);
+  it("prefers a completed equal-duration record and never downgrades it to unfinished", async () => {
+    await saveRide(record);
+    expect((await importRideBackup(backup([{ ...record, completed: true }]))).imported).toBe(1);
+    expect((await importRideBackup(backup([record]))).imported).toBe(0);
     expect(listRides()[0]?.completed).toBe(true);
   });
 
-  it("keeps an active local checkpoint and its history record ahead of incoming replacements", () => {
-    expect(saveCheckpoint(checkpoint)).toBe(true);
+  it("keeps an active local checkpoint and its history record ahead of incoming replacements", async () => {
+    expect(await saveCheckpoint(checkpoint)).toBe(true);
     const before = loadCheckpoint();
     const incomingCheckpoint = {
       ...checkpoint,
       record: { ...checkpoint.record, startedAt: "2026-09-28T12:00:00.000Z" },
     };
-    const result = importRideBackup(
+    const result = await importRideBackup(
       backup([{ ...record, seconds: 200, completed: true }], incomingCheckpoint),
     );
     expect(result.recovered).toBe(false);
@@ -269,14 +269,14 @@ describe("transactional ride backup imports", () => {
     expect(listRides().find((ride) => ride.startedAt === record.startedAt)).toEqual(
       checkpoint.record,
     );
-    expect(() => deleteRide(record.startedAt)).toThrow(/unfinished/);
+    await expect(deleteRide(record.startedAt)).rejects.toThrow(/unfinished/);
   });
 
-  it("restores ramps, cadence, control mode, and separate workout position from a valid export", () => {
-    expect(saveCheckpoint(checkpoint)).toBe(true);
-    const exported = exportAllData();
+  it("restores ramps, cadence, control mode, and separate workout position from a valid export", async () => {
+    expect(await saveCheckpoint(checkpoint)).toBe(true);
+    const exported = await exportAllData();
     stored.clear();
-    const result = importRideBackup(exported);
+    const result = await importRideBackup(exported);
     expect(result.recovered).toBe(true);
     expect(loadCheckpoint()).toEqual(checkpoint);
     expect(listRides()[0]).toEqual(checkpoint.record);
@@ -286,7 +286,7 @@ describe("transactional ride backup imports", () => {
     { count: WORKOUT_LIMITS.steps, seconds: WORKOUT_LIMITS.steps },
     { count: 1, seconds: WORKOUT_LIMITS.seconds },
     { count: WORKOUT_LIMITS.steps, seconds: WORKOUT_LIMITS.seconds },
-  ])("accepts recovery at the expanded workout limits: %j", ({ count, seconds }) => {
+  ])("accepts recovery at the expanded workout limits: %j", async ({ count, seconds }) => {
     const recovery = {
       ...checkpoint,
       workout: {
@@ -300,11 +300,11 @@ describe("transactional ride backup imports", () => {
         })),
       },
     };
-    expect(importRideBackup(backup([], recovery)).recovered).toBe(true);
+    expect((await importRideBackup(backup([], recovery))).recovered).toBe(true);
     expect(loadCheckpoint()).toEqual(recovery);
   });
 
-  it("imports open-ended free rides without imposing the timed workout limit", () => {
+  it("imports open-ended free rides without imposing the timed workout limit", async () => {
     const recovery = {
       ...checkpoint,
       workout: {
@@ -313,7 +313,7 @@ describe("transactional ride backup imports", () => {
         steps: [{ name: "Free ride", seconds: null, watts: 100, effort: "steady" }],
       },
     };
-    expect(importRideBackup(backup([], recovery)).recovered).toBe(true);
+    expect((await importRideBackup(backup([], recovery))).recovered).toBe(true);
     expect(loadCheckpoint()?.workout.seconds).toBeNull();
     expect(loadCheckpoint()?.workout.steps[0]?.seconds).toBe(Infinity);
   });
@@ -329,8 +329,8 @@ describe("transactional ride backup imports", () => {
     { cadenceRpm: 0.5 },
     { cadenceRpm: 250.01 },
     { cadenceRpm: 251 },
-  ])("rejects out-of-range workout targets without replacing local data: %j", (targets) => {
-    expect(saveCheckpoint(checkpoint)).toBe(true);
+  ])("rejects out-of-range workout targets without replacing local data: %j", async (targets) => {
+    expect(await saveCheckpoint(checkpoint)).toBe(true);
     const before = stored.get(KEY);
     const recovery = {
       ...checkpoint,
@@ -342,10 +342,10 @@ describe("transactional ride backup imports", () => {
       },
     };
     setItem.mockClear();
-    expect(() =>
+    await expect(
       importRideBackup(backup([{ ...record, startedAt: "2026-09-28T12:00:00.000Z" }], recovery)),
-    ).toThrow(/invalid recovery checkpoint/);
-    expect(saveCheckpoint(recovery)).toBe(false);
+    ).rejects.toThrow(/invalid recovery checkpoint/);
+    expect(await saveCheckpoint(recovery)).toBe(false);
     expect(setItem).not.toHaveBeenCalled();
     expect(stored.get(KEY)).toBe(before);
     expect(loadCheckpoint()).toEqual(checkpoint);
@@ -354,7 +354,7 @@ describe("transactional ride backup imports", () => {
   it.each([
     { watts: 0, endWatts: 600, cadenceRpm: 1 },
     { watts: 600, endWatts: 0, cadenceRpm: 250 },
-  ])("preserves exact imported workout target boundaries: %j", (targets) => {
+  ])("preserves exact imported workout target boundaries: %j", async (targets) => {
     const recovery = {
       ...checkpoint,
       workout: {
@@ -362,9 +362,9 @@ describe("transactional ride backup imports", () => {
         steps: checkpoint.workout.steps.map((step) => ({ ...step, ...targets })),
       },
     };
-    expect(importRideBackup(backup([], recovery)).recovered).toBe(true);
+    expect((await importRideBackup(backup([], recovery))).recovered).toBe(true);
     expect(loadCheckpoint()).toEqual(recovery);
-    expect(JSON.parse(exportAllData()).checkpoint.workout).toEqual(recovery.workout);
+    expect(JSON.parse(await exportAllData()).checkpoint.workout).toEqual(recovery.workout);
   });
 
   it.each([
@@ -373,8 +373,8 @@ describe("transactional ride backup imports", () => {
     { count: 1, seconds: WORKOUT_LIMITS.seconds, extraSeconds: 0.0005 },
   ])(
     "rejects oversized recovery without changing local data: %j",
-    ({ count, seconds, extraSeconds }) => {
-      expect(saveCheckpoint(checkpoint)).toBe(true);
+    async ({ count, seconds, extraSeconds }) => {
+      expect(await saveCheckpoint(checkpoint)).toBe(true);
       const before = stored.get(KEY);
       const recovery = {
         ...checkpoint,
@@ -390,23 +390,23 @@ describe("transactional ride backup imports", () => {
         },
       };
       setItem.mockClear();
-      expect(() =>
+      await expect(
         importRideBackup(backup([{ ...record, startedAt: "2026-09-28T12:00:00.000Z" }], recovery)),
-      ).toThrow(/invalid recovery checkpoint/);
-      expect(saveCheckpoint(recovery)).toBe(false);
+      ).rejects.toThrow(/invalid recovery checkpoint/);
+      expect(await saveCheckpoint(recovery)).toBe(false);
       expect(setItem).not.toHaveBeenCalled();
       expect(stored.get(KEY)).toBe(before);
       expect(loadCheckpoint()).toEqual(checkpoint);
     },
   );
 
-  it("does not revive a recovery older than a completed or longer local activity", () => {
-    saveRide({ ...record, completed: true });
-    expect(importRideBackup(backup([], checkpoint)).recovered).toBe(false);
+  it("does not revive a recovery older than a completed or longer local activity", async () => {
+    await saveRide({ ...record, completed: true });
+    expect((await importRideBackup(backup([], checkpoint))).recovered).toBe(false);
     expect(loadCheckpoint()).toBeNull();
     stored.clear();
-    saveRide({ ...record, seconds: 30 });
-    expect(importRideBackup(backup([], checkpoint)).recovered).toBe(false);
+    await saveRide({ ...record, seconds: 30 });
+    expect((await importRideBackup(backup([], checkpoint))).recovered).toBe(false);
     expect(listRides()[0]?.seconds).toBe(30);
   });
 
@@ -428,36 +428,36 @@ describe("transactional ride backup imports", () => {
       },
     ]),
     backup(Array.from({ length: 101 }, () => record)),
-  ])("rejects the entire malformed backup before writing anything", (json) => {
-    saveCheckpoint(checkpoint);
+  ])("rejects the entire malformed backup before writing anything", async (json) => {
+    await saveCheckpoint(checkpoint);
     const before = stored.get(KEY);
     setItem.mockClear();
-    expect(() => importRideBackup(json)).toThrow();
+    await expect(importRideBackup(json)).rejects.toThrow();
     expect(setItem).not.toHaveBeenCalled();
     expect(stored.get(KEY)).toBe(before);
     expect(loadCheckpoint()).toEqual(checkpoint);
   });
 
-  it("rejects oversized data before parsing and preserves existing data on quota failure", () => {
-    saveCheckpoint(checkpoint);
+  it("rejects oversized data before parsing and preserves existing data on quota failure", async () => {
+    await saveCheckpoint(checkpoint);
     const before = stored.get(KEY);
-    expect(() => importRideBackup(" ".repeat(BACKUP_BYTE_LIMIT + 1))).toThrow(/20 MB/);
+    await expect(importRideBackup(" ".repeat(BACKUP_BYTE_LIMIT + 1))).rejects.toThrow(/128 MB/);
     setItem.mockImplementation(() => {
       throw new Error("Quota exceeded");
     });
     const incoming = { ...record, startedAt: "2026-09-28T12:00:00.000Z" };
-    expect(() => importRideBackup(backup([incoming]))).toThrow(/Quota/);
+    await expect(importRideBackup(backup([incoming]))).rejects.toThrow(/Quota/);
     expect(stored.get(KEY)).toBe(before);
     expect(loadCheckpoint()).toEqual(checkpoint);
     expect(listRides()).toEqual([checkpoint.record]);
   });
 
-  it("imports a legacy-shaped record without requiring new sensor or mode fields", () => {
+  it("imports a legacy-shaped record without requiring new sensor or mode fields", async () => {
     const legacy = {
       ...record,
       samples: [{ seconds: 1, watts: 0, cadence: null, speed: null, target: 100 }],
     };
-    expect(importRideBackup(backup([legacy])).imported).toBe(1);
+    expect((await importRideBackup(backup([legacy]))).imported).toBe(1);
     expect(listRides()[0]).toEqual(legacy);
   });
 });

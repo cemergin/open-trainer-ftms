@@ -10,6 +10,7 @@ import {
   type SessionMesg,
   type ActivityMesg,
 } from "@garmin/fitsdk";
+import { intervals } from "../ride-insights";
 import type { RideRecord, RideSample } from "../ride";
 
 /** Garmin's encoder owns FIT field scaling, message definitions, and CRC generation. */
@@ -73,14 +74,14 @@ export function rideFit(ride: RideRecord): Uint8Array<ArrayBuffer> {
     ...optionalMetric("avgPower", ride.averagePower, 0, 65534),
     ...optionalMetric("maxPower", maximum(ride.samples.map((sample) => sample.watts)), 0, 65534),
   };
-  const lap: LapMesg = { ...summary, event: "lap", eventType: "stop", lapTrigger: "sessionEnd" };
-  encoder.onMesg(messageNumber("LAP"), lap);
+  const laps = intervalLaps(ride, summary, timestamp);
+  for (const lap of laps) encoder.onMesg(messageNumber("LAP"), lap);
   const session: SessionMesg = {
     ...summary,
     event: "session",
     eventType: "stop",
     firstLapIndex: 0,
-    numLaps: 1,
+    numLaps: laps.length,
     trigger: "activityEnd",
     sportProfileName: ride.name.slice(0, 100),
   };
@@ -95,6 +96,48 @@ export function rideFit(ride: RideRecord): Uint8Array<ArrayBuffer> {
   };
   encoder.onMesg(messageNumber("ACTIVITY"), activity);
   return new Uint8Array(encoder.close());
+}
+
+// A gap or an older record without interval markers gets a single session lap.
+// Avoid attributing unrecorded spans or skipped intervals to a later effort.
+function intervalLaps(
+  ride: RideRecord,
+  summary: LapMesg,
+  timestamp: (seconds: number) => Date,
+): LapMesg[] {
+  const rows = intervals(ride);
+  const end = rows.at(-1)?.end ?? 0;
+  if (
+    rows.length < 2 ||
+    rows.length > 65534 ||
+    ride.seconds - end >= 1 ||
+    rows.some((row, i) => row.start !== (rows[i - 1]?.end ?? 0)) ||
+    ride.samples.some(
+      (sample, i) =>
+        sample.intervalIndex === undefined ||
+        sample.seconds - (ride.samples[i - 1]?.seconds ?? 0) > 5,
+    )
+  )
+    return [{ ...summary, event: "lap", eventType: "stop", lapTrigger: "sessionEnd" }];
+  return rows.map((row, i) => {
+    const last = i === rows.length - 1;
+    const stop = last ? ride.seconds : row.end;
+    return {
+      messageIndex: i,
+      event: "lap",
+      eventType: "stop",
+      lapTrigger: last ? "sessionEnd" : "time",
+      sport: "cycling",
+      subSport: "indoorCycling",
+      startTime: timestamp(row.start),
+      timestamp: timestamp(stop),
+      totalElapsedTime: stop - row.start,
+      totalTimerTime: stop - row.start,
+      ...optionalMetric("avgPower", row.watts, 0, 65534),
+      ...optionalMetric("avgCadence", row.cadence, 0, 254),
+      ...optionalMetric("avgHeartRate", row.heart, 1, 254),
+    };
+  });
 }
 
 function sampleMessage(sample: RideSample, timestamp: Date): RecordMesg {

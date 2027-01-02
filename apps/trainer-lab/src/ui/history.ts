@@ -11,6 +11,7 @@ export function renderRideHistory(
     exportFit: (record: RideRecord) => void;
     remove: (record: RideRecord) => void;
   },
+  rideAgain?: (record: RideRecord) => void,
 ): void {
   const expanded = new Set(
     Array.from(
@@ -60,6 +61,14 @@ export function renderRideHistory(
     button.addEventListener("click", () => download(record));
     const buttons = document.createElement("div");
     buttons.className = "history-actions";
+    if (rideAgain && record.plan && !(record.simulator && record.name === "Guided demo")) {
+      const repeat = document.createElement("button");
+      repeat.className = "button subtle";
+      repeat.textContent = "Ride again";
+      repeat.title = "Preview this workout at its original intensity";
+      repeat.onclick = () => rideAgain(record);
+      buttons.append(repeat);
+    }
     buttons.append(button);
     if (actions) {
       for (const [label, action] of [
@@ -101,6 +110,7 @@ export function renderRideHistory(
     stats.textContent = [
       record.controlMode?.toUpperCase(),
       record.routeId,
+      record.effortRating ? `Effort ${record.effortRating}/10` : null,
       record.intensity !== undefined && record.controlMode === "erg"
         ? `${record.intensity}% intensity`
         : null,

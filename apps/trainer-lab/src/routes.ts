@@ -37,13 +37,15 @@ export function compatibleGhosts(
   records: RideRecord[],
   routeId: string,
   simulator: boolean,
+  hasDistance: (record: RideRecord) => boolean = (record) =>
+    record.samples.some((sample) => sample.distanceKm !== undefined),
 ): RideRecord[] {
   return records.filter(
     (record) =>
       record.controlMode === "terrain" &&
       record.routeId === routeId &&
       record.simulator === simulator &&
-      record.samples.some((sample) => sample.distanceKm !== undefined),
+      hasDistance(record),
   );
 }
 export function ghostDistance(record: RideRecord, seconds: number): number | null {

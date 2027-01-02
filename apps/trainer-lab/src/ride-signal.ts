@@ -1,7 +1,7 @@
 import type { SensorSourceSnapshot, TrainerTelemetry } from "./services";
 
 // Indoor Bike Data can arrive in pieces. Track arrival time for each field,
-// separately from the connection watchdog and the raw ERG control packet.
+// separately from the connection watchdog. No smoothing is applied here.
 const fields = [
   "instantaneousPowerWatts",
   "instantaneousCadenceRpm",
@@ -9,7 +9,7 @@ const fields = [
   "heartRateBpm",
 ] as const;
 type Field = (typeof fields)[number];
-const SIGNAL_WINDOW_MS = 2500;
+export const SIGNAL_WINDOW_MS = 2500;
 
 export class RideSignal {
   readonly #latest = new Map<Field, { packet: TrainerTelemetry; at: number }>();
@@ -22,6 +22,10 @@ export class RideSignal {
 
   reset(): void {
     this.#latest.clear();
+  }
+
+  get powerAt(): number | undefined {
+    return this.#latest.get("instantaneousPowerWatts")?.at;
   }
 
   get cadenceAt(): number | undefined {

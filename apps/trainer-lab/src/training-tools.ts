@@ -13,6 +13,8 @@ import {
   RideCoach,
   screenAwakeStatus,
   importRideBackup,
+  fullRide,
+  hasRideDistance,
   rideStorageInfo,
   BACKUP_BYTE_LIMIT,
   deleteRide,
@@ -49,6 +51,7 @@ export function mountTrainingTools(callbacks: {
   let records: RideRecord[] = [];
   let custom: Workout | undefined;
   let ghostKey = "";
+  let selectedGhost: RideRecord | undefined;
   const mode = byId("ride-mode", HTMLSelectElement);
   const route = byId("route-select", HTMLSelectElement);
   const ghost = byId("ghost-select", HTMLSelectElement);
@@ -129,22 +132,29 @@ export function mountTrainingTools(callbacks: {
   );
   const sound = byId("audio-cues", HTMLInputElement);
   const speech = byId("spoken-cues", HTMLInputElement);
-  for (const checkbox of [sound, speech])
+  // Keep focus on the checkbox while the browser grants audio access.
+  // Disabling a focused input would blur it and close the Arcade menu.
+  const cues = byId("cue-options");
+  for (const checkbox of [sound, speech]) {
+    checkbox.addEventListener("click", (event) => {
+      if (cues.ariaBusy === "true") event.preventDefault();
+    });
     checkbox.addEventListener(
       "change",
       () =>
         void callbacks.run(async () => {
-          sound.disabled = speech.disabled = true;
+          cues.ariaBusy = "true";
           try {
             await coach.enable(sound.checked, speech.checked);
           } catch (error) {
             sound.checked = speech.checked = false;
             throw error;
           } finally {
-            sound.disabled = speech.disabled = false;
+            cues.ariaBusy = "false";
           }
         }),
     );
+  }
   byId("import-backup", HTMLInputElement).addEventListener("change", (event) => {
     const input = event.currentTarget as HTMLInputElement;
     const file = input.files?.[0];
@@ -152,22 +162,36 @@ export function mountTrainingTools(callbacks: {
     if (!file) return;
     void callbacks.run(async () => {
       if (currentRide?.active) throw new Error("End your ride before importing a backup.");
-      if (file.size > BACKUP_BYTE_LIMIT)
-        throw new Error("Choose a ride backup smaller than 20 MB.");
+      if (file.size > BACKUP_BYTE_LIMIT) throw new Error("Choose a ride backup of 128 MB or less.");
       const json = await file.text();
       if (currentRide?.active) throw new Error("End your ride before importing a backup.");
-      const result = importRideBackup(json);
+      const result = await importRideBackup(json);
       byId("data-status").textContent =
         `Merged ${result.imported} rides. ${result.total} saved.${result.recovered ? " An unfinished ride is available to recover." : ""}`;
       callbacks.reload();
     });
   });
+  ghost.addEventListener(
+    "change",
+    () =>
+      void callbacks.run(async () => {
+        selectedGhost = undefined;
+        const selected = records.find((record) => record.startedAt === ghost.value);
+        if (selected) {
+          const full = await fullRide(selected);
+          if (ghost.value === full.startedAt) selectedGhost = full;
+        }
+      }),
+  );
   function updateTerrain(ride: Ride | undefined, history: RideRecord[]): void {
     const selectedRoute = findRoute(route.value);
     renderTerrain(selectedRoute, ride?.distanceKm ?? 0);
-    const comparable = compatibleGhosts(history, selectedRoute.id, ride?.simulator ?? false).filter(
-      (record) => record.startedAt !== ride?.startedAt,
-    );
+    const comparable = compatibleGhosts(
+      history,
+      selectedRoute.id,
+      ride?.simulator ?? false,
+      hasRideDistance,
+    ).filter((record) => record.startedAt !== ride?.startedAt);
     const key = JSON.stringify(comparable.map((record) => [record.startedAt, record.seconds]));
     if (key !== ghostKey) {
       ghostKey = key;
@@ -182,7 +206,7 @@ export function mountTrainingTools(callbacks: {
         );
       if (comparable.some((record) => record.startedAt === chosen)) ghost.value = chosen;
     }
-    const ghostRide = comparable.find((record) => record.startedAt === ghost.value);
+    const ghostRide = selectedGhost?.startedAt === ghost.value ? selectedGhost : undefined;
     const ghostKm = ghostRide ? ghostDistance(ghostRide, ride?.elapsed ?? 0) : null;
     const lead = (ride?.distanceKm ?? 0) - (ghostKm ?? 0);
     byId("ghost-status").textContent = ghostRide
@@ -208,21 +232,21 @@ export function mountTrainingTools(callbacks: {
       return { controlMode: mode.value as RideControlMode, routeId: route.value };
     },
     analyze(record: RideRecord): void {
-      showAnalysis(record, records);
+      void callbacks.run(async () => showAnalysis(await fullRide(record), records));
     },
     exportFit(record: RideRecord): void {
       void callbacks.run(async () =>
         downloadBytes(
-          await rideFit(record),
+          await rideFit(await fullRide(record)),
           `open-trainer-${record.simulator ? "demo-" : ""}${record.startedAt.replaceAll(":", "-")}.fit`,
           "application/octet-stream",
         ),
       );
     },
     remove(record: RideRecord): void {
-      void callbacks.run(() => {
+      void callbacks.run(async () => {
         if (currentRide?.active) throw new Error("End your ride before managing history.");
-        deleteRide(record.startedAt);
+        await deleteRide(record.startedAt);
         callbacks.reload();
       });
     },

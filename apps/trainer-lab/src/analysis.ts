@@ -3,6 +3,11 @@ import type { RideRecord } from "./ride";
 // Upper bounds are inclusive. The final zone has no ceiling.
 export const zoneLimits = [55, 75, 90, 105, 120, 150] as const;
 
+export function powerZone(watts: number, ftp: number): number {
+  const index = zoneLimits.findIndex((limit) => watts * 100 <= ftp * limit);
+  return index < 0 ? zoneLimits.length : index;
+}
+
 export function zoneRange(index: number, ftp: number): string {
   const previous = zoneLimits[index - 1],
     upper = zoneLimits[index];
@@ -12,6 +17,8 @@ export function zoneRange(index: number, ftp: number): string {
 export interface RideAnalysis {
   measuredSeconds: number;
   targetSeconds: number;
+  heldSeconds: number;
+  settlingSeconds: number;
   onTargetSeconds: number;
   zones: number[];
   cadenceMean: number | null;
@@ -26,6 +33,8 @@ export function analyzeRide(record: RideRecord, ftp = 200): RideAnalysis {
   const result: RideAnalysis = {
     measuredSeconds: 0,
     targetSeconds: 0,
+    heldSeconds: 0,
+    settlingSeconds: 0,
     onTargetSeconds: 0,
     zones: [0, 0, 0, 0, 0, 0, 0],
     cadenceMean: null,
@@ -43,18 +52,23 @@ export function analyzeRide(record: RideRecord, ftp = 200): RideAnalysis {
     const delta = sample.seconds - previous;
     previous = sample.seconds;
     if (delta <= 0 || delta > 5) continue;
-    const settling = grace.update(sample.seconds, sample.target);
+    const unscored = grace.unscored(sample);
+    const target = sample.plannedTarget ?? sample.target;
+    const erg = (record.controlMode ?? "erg") === "erg";
+    if (erg && unscored) {
+      if (target !== sample.target) result.heldSeconds += delta;
+      else result.settlingSeconds += delta;
+    }
     if (sample.watts !== null) {
       const watts = Math.max(0, sample.watts);
       result.measuredSeconds += delta;
       result.peakPower = Math.max(result.peakPower ?? 0, watts);
-      const zone = zoneLimits.findIndex((limit) => watts * 100 <= ftp * limit);
-      const zoneIndex = zone === -1 ? zoneLimits.length : zone;
+      const zoneIndex = powerZone(watts, ftp);
       result.zones[zoneIndex] = (result.zones[zoneIndex] ?? 0) + delta;
-      if ((record.controlMode ?? "erg") === "erg" && sample.target > 0 && !settling) {
+      if (erg && target > 0 && !unscored) {
         result.targetSeconds += delta;
-        errorSum += Math.abs(watts - sample.target) * delta;
-        if (inPocket(watts, sample.target)) result.onTargetSeconds += delta;
+        errorSum += Math.abs(watts - target) * delta;
+        if (inPocket(watts, target)) result.onTargetSeconds += delta;
       }
     }
     if (sample.cadence !== null && sample.cadence >= 0) {

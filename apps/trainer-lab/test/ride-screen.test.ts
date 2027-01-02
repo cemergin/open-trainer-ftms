@@ -77,9 +77,38 @@ it("validates setup, records active time across interval edits and resets for an
       { seconds: activeSeconds, simulator: true, completed: false },
     ]);
     expect(byId("summary-title").textContent).toBe("Demo results");
+    const rating = byId("effort-value", HTMLSelectElement);
+    expect(rating.disabled).toBe(false);
+    for (const value of ["4", "", "7"]) {
+      rating.value = value;
+      rating.dispatchEvent(new Event("change"));
+      await vi.advanceTimersByTimeAsync(250);
+      expect(listRides()[0]?.effortRating).toBe(value ? Number(value) : undefined);
+    }
+    expect(byId("ride-history").textContent).toContain("Effort 7/10");
+    expect(byId("finish-photo").hidden).toBe(false);
     byId("new-ride").click();
     expect(start.disabled).toBe(false);
     expect(byId("summary-title").textContent).toBe("Your last saved ride");
+    expect(byId("finish-photo").hidden).toBe(true);
+    const again = [...byId("ride-history").querySelectorAll("button")].find(
+      (button) => button.textContent === "Ride again",
+    );
+    expect(again).toBeDefined();
+    again?.click();
+    expect(byId("custom-workout").textContent).toContain("Steady ride");
+    expect(byId("ride-state").textContent).not.toContain("RIDING");
+    start.click();
+    await vi.advanceTimersByTimeAsync(500);
+    expect(byId("total-time").textContent).toContain("31:00");
+    byId("stop").click();
+    await vi.advanceTimersByTimeAsync(500);
+    byId("disconnect").click();
+    await vi.advanceTimersByTimeAsync(500);
+    byId("guided-demo").click();
+    await vi.advanceTimersByTimeAsync(750);
+    expect(byId("ride-state").textContent).toContain("RIDING");
+    expect(byId("step-name").textContent).toContain("Green means on target");
   } finally {
     vi.clearAllTimers();
     vi.useRealTimers();

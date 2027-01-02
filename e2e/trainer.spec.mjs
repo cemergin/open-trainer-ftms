@@ -181,6 +181,8 @@ test("visual review draws each cheering section including the cinematic assets",
 
 test("storage exhaustion offers a usable CSV and never claims success", async ({ page }) => {
   await page.addInitScript(() => {
+    // Exercise the localStorage fallback on browsers without IndexedDB.
+    Object.defineProperty(globalThis, "indexedDB", { value: undefined });
     Storage.prototype.setItem = () => {
       throw new DOMException("Storage full", "QuotaExceededError");
     };

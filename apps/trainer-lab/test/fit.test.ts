@@ -64,6 +64,36 @@ describe("FIT activity export", () => {
     expect(messages.activityMesgs?.[0]).toMatchObject({ numSessions: 1, totalTimerTime: 60 });
     expect(messages.eventMesgs?.map((event) => event.eventType)).toEqual(["start", "stopAll"]);
   });
+  it("writes only recorded intervals as laps, preserving the active duration and real measurements", () => {
+    const samples = Array.from({ length: 10 }, (_, i) => ({
+      seconds: i + 1,
+      intervalIndex: i < 5 ? 0 : 2,
+      watts: i < 5 ? 105 : 185,
+      heartRate: 141,
+      cadence: 85,
+      target: 200,
+      speed: 21,
+    }));
+    const messages = decode({ ...ride, seconds: 10.25, samples });
+    expect(messages.lapMesgs).toMatchObject([
+      {
+        messageIndex: 0,
+        avgPower: 105,
+        avgCadence: 85,
+        avgHeartRate: 141,
+        totalTimerTime: 5,
+        lapTrigger: "time",
+      },
+      { messageIndex: 1, avgPower: 185, totalTimerTime: 5.25, lapTrigger: "sessionEnd" },
+    ]);
+    expect(messages.sessionMesgs?.[0]).toMatchObject({ numLaps: 2, totalTimerTime: 10.25 });
+    expect(decode({ ...ride, samples }).lapMesgs).toHaveLength(1);
+    const gap = samples.map((sample, i) => ({
+      ...sample,
+      seconds: sample.seconds + (i >= 2 ? 6 : 0),
+    }));
+    expect(decode({ ...ride, seconds: 16, samples: gap }).lapMesgs).toHaveLength(1);
+  });
   it("omits unavailable metrics and target power rather than exporting them as measurements", () => {
     const messages = decode(ride);
     const missing = messages.recordMesgs?.[1];

@@ -44,7 +44,7 @@ export function spiceWorkout(
   const middle =
     mode === "city"
       ? citySprints(seconds, peak, level, random)
-      : spiceProfile(mode, seconds, peak, level, random);
+      : spiceProfile(mode, original, seconds, peak, level, random);
   return {
     ...workout,
     name: `${workout.name} · ${SPICE_LEVEL_LABELS[level]} mix ${variation}`,
@@ -55,6 +55,7 @@ export function spiceWorkout(
 
 function spiceProfile(
   mode: Exclude<WorkoutMode, "free" | "city">,
+  original: WorkoutStep[],
   middleSeconds: number,
   peak: number,
   level: SpiceLevel,
@@ -76,6 +77,7 @@ function spiceProfile(
     return Math.min(ceiling, Math.max(0, Math.round(peak * shaped)));
   };
 
+  const hard = original.reduce((sum, step) => sum + (step.effort === "hard" ? step.seconds : 0), 0);
   const plans: Plan[] = [];
   const add = (name: string, factor: number, effort: WorkoutStep["effort"], weight = 1): void => {
     plans.push({
@@ -88,45 +90,28 @@ function spiceProfile(
     case "recovery":
       for (let i = 1; i <= 8; i++) add(`Easy spin ${i}`, random(0.9, 0.98), "easy");
       break;
-    case "endurance":
-    case "tempo": {
-      const tempo = mode === "tempo";
+    case "endurance": {
       const count = Math.max(3, Math.ceil(middleSeconds / 300));
       for (let i = 1; i <= count; i++) {
         add(`Build momentum ${i}`, random(0.82, 0.87), "steady");
         candidates.push(plans.length);
-        add(
-          tempo ? `Tempo cruise ${i}` : `Find your rhythm ${i}`,
-          random(0.93, 0.98),
-          tempo ? "hard" : "steady",
-          2,
-        );
+        add(`Find your rhythm ${i}`, random(0.93, 0.98), "steady", 2);
         add(`Settle in ${i}`, random(0.84, 0.9), "steady");
       }
       break;
     }
     case "intervals":
-      for (let i = 1; i <= 5; i++) {
-        candidates.push(plans.length);
-        add(`Effort ${i} of 5`, random(0.9, 0.98), "hard");
-        add(`Recovery ${i} of 5`, random(0.44, 0.5), "easy");
-      }
-      break;
     case "hills":
-      for (let i = 1; i <= 3; i++) {
-        add(`Rise ${i}`, random(0.66, 0.76), "steady");
-        candidates.push(plans.length);
-        add(`Peak ${i}`, random(0.88, 0.98), "hard");
-        add(`Valley ${i}`, random(0.46, 0.54), "easy");
-      }
-      break;
+    case "tempo":
+      return effortPairs(mode, middleSeconds, hard, peak, level, random, power);
     case "mountain":
       add("Foothills", random(0.65, 0.69), "steady");
       add("Climbing", random(0.74, 0.78), "steady");
-      add("High slopes", random(0.83, 0.86), "hard");
+      add("High slopes", random(0.88, 0.92), "hard");
       candidates.push(plans.length);
       add("The summit", random(0.96, 1), "hard");
-      add("Over the top", random(0.75, 0.79), "steady");
+      // The shortest climb needs the full minute after a sprint from the easier budget.
+      add("Over the top", random(0.83, 0.86), hard < 140 ? "steady" : "hard");
       add("Descending", random(0.65, 0.69), "steady");
       add("Back to earth", random(0.52, 0.56), "easy");
       break;
@@ -139,8 +124,97 @@ function spiceProfile(
     peak,
     level,
     random,
-    mode === "tempo" || mode === "endurance",
+    mode === "endurance",
+    hard,
   );
+}
+
+// A sprint finishes an effort, so selecting all slots never hands unused
+// work to recovery. Split each budget proportionally across the same pairs.
+function effortPairs(
+  mode: "intervals" | "hills" | "tempo",
+  seconds: number,
+  budget: number,
+  peak: number,
+  level: SpiceLevel,
+  random: (low: number, high: number) => number,
+  power: (factor: number) => number,
+): WorkoutStep[] {
+  const count =
+    mode === "intervals" ? 5 : mode === "hills" ? 3 : Math.max(3, Math.ceil(seconds / 300));
+  const slots = sprintSlots(count, seconds, level, random, count);
+  const durations = effortDurations(count, budget, slots, level, random);
+  const steps: WorkoutStep[] = [];
+  let hard = 0;
+  let rest = 0;
+  const peakName = { intervals: "Effort", hills: "Peak", tempo: "Tempo cruise" }[mode];
+  const recoveryName = { intervals: "Recovery", hills: "Valley", tempo: "Settle in" }[mode];
+  for (const [i, duration] of durations.entries()) {
+    const sprint = slots.has(i);
+    const label = `${i + 1} of ${count}`;
+    const leadName = mode === "hills" && sprint ? "Rise" : peakName;
+    const lead = sprint ? duration - 60 : duration;
+    if (lead > 0) {
+      const factor = !sprint
+        ? random(0.9, 0.97)
+        : mode === "tempo"
+          ? random(0.88, 0.93)
+          : random(0.82, 0.88);
+      steps.push({
+        name: `${leadName} ${label}`,
+        seconds: lead,
+        watts: power(factor),
+        effort: "hard",
+      });
+    }
+    if (sprint)
+      steps.push({
+        name: `Sprint · ${peakName} ${label}`,
+        seconds: 60,
+        watts: peak,
+        effort: "hard",
+      });
+    hard += duration;
+    const end = Math.round((hard * (seconds - budget)) / budget);
+    steps.push({
+      name: `${recoveryName} ${label}`,
+      seconds: end - rest,
+      watts: power(mode === "tempo" ? random(0.75, 0.85) : random(0.44, 0.5)),
+      effort: mode === "tempo" ? "steady" : "easy",
+    });
+    rest = end;
+  }
+  return steps;
+}
+
+function effortDurations(
+  count: number,
+  budget: number,
+  slots: Set<number>,
+  level: SpiceLevel,
+  random: (low: number, high: number) => number,
+): number[] {
+  // At short durations a sprint takes the whole effort. Otherwise leave
+  // at least 20 s for a lead-in before the final minute.
+  const short = budget < count * 80;
+  const fixed = short ? slots.size : 0;
+  const mean = (budget - fixed * 60) / (count - fixed);
+  const swing = { mild: 0.1, spicy: 0.16, hot: 0.25 }[level];
+  const jitter = Math.min(mean * swing, mean - (short ? 20 : 80)) / 2;
+
+  let used = 0;
+  let flexible = 0;
+  return Array.from({ length: count }, (_, i) => {
+    if (short && slots.has(i)) return 60;
+    flexible++;
+    const end =
+      flexible === count - fixed
+        ? budget - fixed * 60
+        : Math.round(flexible * mean + random(-jitter, jitter));
+    const duration = end - used;
+    used = end;
+    return duration;
+  });
 }
 
 interface Plan {
@@ -156,6 +230,7 @@ function timeEfforts(
   level: SpiceLevel,
   random: (low: number, high: number) => number,
   easySpin: boolean,
+  hard: number,
 ): WorkoutStep[] {
   // Every interval gets 20 seconds. A sprint pair needs 80 more seconds
   // to make both blocks at least one minute. Never stretch the sprint.
@@ -186,15 +261,24 @@ function timeEfforts(
     }
   }
 
-  const flexible = extra - slots.size * 80;
+  if (hard) {
+    const work = plans.filter(({ step }) => step.effort === "hard");
+    const rest = plans.filter(({ step }) => step.effort !== "hard");
+    distribute(work, hard);
+    distribute(rest, middleSeconds - hard);
+  } else distribute(plans, middleSeconds);
+  return plans.map(({ step }) => step);
+}
+
+function distribute(plans: Plan[], seconds: number): void {
+  const flexible = seconds - plans.reduce((sum, plan) => sum + plan.step.seconds, 0);
   const weightSum = plans.reduce((sum, plan) => sum + plan.weight, 0);
   let weightUsed = 0;
   let used = 0;
-  return plans.map(({ step, weight }) => {
+  for (const { step, weight } of plans) {
     weightUsed += weight;
     const end = Math.round((flexible * weightUsed) / weightSum);
-    const seconds = step.seconds + (end - used);
+    step.seconds += end - used;
     used = end;
-    return { ...step, seconds };
-  });
+  }
 }

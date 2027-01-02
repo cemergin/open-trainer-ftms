@@ -8,7 +8,7 @@ Ride indoor workouts on your own smart trainer, race through 20 cities, and keep
 
 [![A simulated Tokyo ride with live power, cadence, heart rate and an interval profile](./apps/trainer-lab/public/guide/arcade.png)](https://opentrainer.me/?city=Tokyo)
 
-**Start with Try a demo.** It works without hardware. For a real ride, use desktop Chrome or Edge and a Bluetooth FTMS trainer. Physical qualification is pending, including KICKR CORE. See the [compatibility record](./hardware/compatibility.json).
+**Try the 30 s guided demo** for a simulator tour of the power pocket, intensity and pause controls. Choose **Try a demo** to preview a full workout without hardware. For a real ride, use desktop Chrome or Edge and a Bluetooth FTMS trainer. Physical qualification is pending, including KICKR CORE. See the [compatibility record](./hardware/compatibility.json).
 
 ## Your first ride
 
@@ -24,7 +24,7 @@ For a physical trainer, use HTTPS or localhost and a device that advertises Blue
 
 Under **Choose a ride**, filter the eight presets by goal and compare the effort profiles. Pick a ride and set the duration to preview the workout. **Search** also matches names and shapes like “ramp”. **Saved** lists favorites from Workout studio and keeps each workout’s own duration.
 
-Expand **Training week** below setup. Choose a workout or rest for each day. **Suggest rides for my days** fills only the available days with 20-minute presets. Customize each duration and Spice level, then **Save week** in this browser. **Preview** uses Auto power and keeps your current ride control. Spice applies in ERG. Check the profile before pressing **Start ride**.
+Expand **Example week** below setup. Choose a workout or rest for each day. **Suggest rides for my days** keeps your durations, Spice levels and rest days. **Save week** keeps the template in this browser. On a scheduled day, choose **Today** beside **Search** to preview your saved ride. Like each day’s **Preview** button, this uses Auto power and keeps your ride control. Spice applies in ERG. Check the profile before pressing **Start ride**.
 
 [Download an example training week](https://opentrainer.me/endurance-week.example.json). Import opens a draft for review. Export your week separately from ride backups. Nothing syncs to an account.
 
@@ -32,7 +32,7 @@ Expand **Training week** below setup. Choose a workout or rest for each day. **S
 
 **Arcade** starts rides in immersive view. After connecting your trainer, choose **Pair & use heart monitor** to pair a Bluetooth heart-rate sensor and select its readings. For a demo, choose **Use demo heart rate**. A dash means no reading is available. The map tracks your position on the kilometre lap. The bottom profile tracks workout time, with the current interval highlighted and a white marker for progress.
 
-Hover over or tap **Menu** for adjustments, fullscreen, ride details and ending the ride. Press **P** to pause or resume, **+** or **−** to adjust the current mode, **F** for fullscreen and **D** to switch between immersive view and ride details. You can also scroll down to see the charts. The map shows lap, position and game speed. Optional Audio cues mark a new lap and a timed finish.
+Read **Step** for time left in this interval and **Ride** for time to the finish. Enable **Audio cues** or **Speak intervals** before starting or in Arcade’s **Menu**. Hover over or tap **Menu** for adjustments, fullscreen, ride details and ending the ride. Press **P** to pause or resume, **+** or **−** to adjust the current mode, **F** for fullscreen and **D** to switch between immersive view and ride details. You can also scroll down to see the charts. The map shows lap, position and game speed. Optional Audio cues mark a new lap and a timed finish.
 
 **Arcade** opens a pixel bike race. **Dashboard** shows the workout without the game. Switch views during a ride without pausing or changing the trainer target. Try **City surges** with Spice on for short pushes and recovery bends. A 30-minute City surges ride has 6 Mild, 10 Spicy or 15 Hot pushes.
 
@@ -44,6 +44,7 @@ Hover over or tap **Menu** for adjustments, fullscreen, ride details and ending 
 - Race five virtual riders around 1 km laps. Earn one point per metre. In ERG, every 10 consecutive seconds in the power pocket earns 100 more. After 10 seconds, hold the target for a 20% virtual speed boost. After a target change greater than 10%, you have five seconds to settle without losing the streak while pedaling with power. Maintain cadence within 5 rpm of the start of your in-pocket streak for 25 additional points every ten seconds. In Resistance and Terrain, steady cadence earns the boost and 100 points every ten seconds. When cadence is unavailable the game uses positive power to detect pedaling.
 - ERG game speed scales to the current target and tops out at 21.6 km/h before bonuses. Going over target adds no speed. Missing power falls back to capped trainer speed. Other modes use trainer speed or an estimate from power and pace the pack to your unboosted progress. Game bonuses never change trainer commands or recorded workout distance.
 - Each city has its own pavement, roadside landmarks, bends and rises. These are visual changes. Only your ride controls and workout determine resistance. In **Terrain**, the selected training route sets the grade independently of the skyline.
+- Each kilometre gives you a fresh goal. Collect 60 seconds in the pocket in ERG or 60 seconds of boosted riding in Resistance or Terrain. The seconds can come from separate efforts. The lead rider surges periodically.
 - Active time drives the race. Pausing freezes it. Checkpoints preserve the samples used to rebuild the score. The finish screen shows the result.
 
 See the [upgrade plan and hardware ride checklist](./UPGRADE.md).
@@ -67,9 +68,13 @@ Choose **15, 20, 30, 40, 45, or 60 minutes**, or take an open-ended **Free ride*
 
 Set reference watts once, then adjust the workout using **50–150% intensity**, in five-point steps. Intensity scales the whole ERG workout, including ramps; the current watt target stays visible. For example, a 100 W reference × a 125% effort × 110% intensity requests about **138 W**. Trainer ranges and increments still apply, with an app ceiling of **600 W**.
 
-**Rider settings** saves optional FTP locally for analysis. Only **Use FTP as ride reference** applies it to your setup, rounded down to 5 W. Review the peak first. The optional heart rate reminder only displays a message in this tab when fresh readings reach your chosen value. It cannot evaluate your health or stop the bike.
+**Rider settings** saves optional FTP locally. Saving it leaves reference power unchanged. Before a timed ERG ride, compare the planned time in each power zone with the suggestion in Rider settings. Only **Apply … W reference** changes the current preset. Switch presets to return to Auto, or type a manual reference to keep across presets.
 
-**ERG transitions** start at up to 100 W and resume at up to 50 W, subject to trainer steps. If a reported range has no target between 0 and 50 W, ERG stays unavailable. Large increases build in stages. Reported cadence below 50 rpm holds increases and eases the target after three seconds. Without cadence, increases require power. These are software heuristics pending hardware testing. Confirm a warm-up skip or a rise from 120% to 125% with a second click within five seconds.
+Suggestions use 65% of FTP for Steady ride and Recovery spin, 75% for Tempo cruise and both climbing presets, and 80% for Five efforts and City surges. The reference rounds down to a 5 W step before the preset applies its multipliers. For example, with 250 W FTP, Tempo cruise offers 185 W and peaks at 204 W before trainer limits. Review the peak and choose a reference that suits you. Targets on imported ramps use one-second estimates for the zone preview.
+
+The optional heart rate reminder only displays a message in this tab when fresh readings reach your chosen value. It cannot evaluate your health or stop the bike.
+
+**ERG transitions** start at up to 100 W and resume at up to 50 W, subject to trainer steps. If a reported range has no target between 0 and 50 W, ERG stays unavailable. Large increases build in stages. Cadence below 50 rpm holds increases. Three seconds of fresh low readings from the same source cause the target to ease. Each increase needs a new cadence reading and recent bike data, even if packets arrive in separate bursts. A trainer that has never supplied cadence can use fresh positive power. If a selected cadence signal drops out, ERG holds increases until it returns. These are software heuristics pending hardware testing. Confirm a warm-up skip or a rise from 120% to 125% with a second click within five seconds.
 
 **Auto** looks for the last real ERG ride you completed on this preset without skips. It uses the reference watts recorded for that ride. It remembers reductions and caps the suggestion at the preset default. It ignores warm-up averages and simulator rides. It does not measure or estimate FTP. With no ride history, the default 30-minute steady ride starts at 60 W, settles at 100 W, and cools down at 50 W. Presets are general workout patterns, not personalized training prescriptions.
 
@@ -84,6 +89,8 @@ Select **Classic** for the standard profile or choose a pepper in **Spice**.
 - **Hot** adds sharper changes and more sprints where time permits. The preset peak stays the same.
 
 For example, a 30-minute City surges ride has two minute-long sprints on Spicy and four on Hot. The other pushes are 20–30 seconds. **Recovery spin** never adds sprints.
+
+Five efforts, Rolling hills, Mountain climb and Tempo cruise keep the same total hard time as Classic across all three Spice levels. In **Five efforts**, a minute sprint finishes a selected effort. The setup preview counts its lead-in and sprint as one continuous effort. For example, the 60-minute workout has 25 minutes of hard blocks and 25 minutes of recovery between the warm-up and cooldown. The hard label describes the profile, while FTP zones reflect the actual targets.
 
 **Shuffle** chooses another repeatable mix. Duration, warm-up, and cool-down stay intact, and recovery rides remain gentle. The profile stays fixed once the ride begins and is preserved in recovery checkpoints. Each preset remembers its mix while the page is open; use **Edit workout → Save favorite** to keep it. Spice applies to timed ERG presets; free rides, custom workouts, resistance, and terrain use their own controls.
 
@@ -116,17 +123,21 @@ Rolling hills and Mountain climb are power profiles. Choose **Terrain** under **
 
 ## Sensors, saved rides, and recovery
 
-Expand **Past rides** to see your saved sessions. Open a ride for its training details, analysis, FIT and CSV exports, or deletion. Multiple rides can stay open together.
+After a ride, your rider crosses the line in the last city. A brief burst of confetti celebrates the finish. Reduced motion keeps the scene still. Add an optional **1–10 effort rating** after the ride saves. Change it or clear it on the same screen.
+
+![Guided demo finish with a Tokyo finish line, ride metrics and an optional effort rating](./apps/trainer-lab/public/guide/finish.png)
+
+Expand **Past rides** to see your saved sessions. Open a ride for its training details, analysis, FIT and CSV exports, or deletion. Multiple rides can stay open together. For new recordings, **Ride again** previews the saved steps, including extensions, at their original 100% intensity. Adjustments and skips from the previous ride do not repeat. Review the targets and start when ready. Older rides without a saved plan and the guided demo have no replay button.
 
 Pair separate standard Bluetooth **Heart Rate**, **Cycling Speed and Cadence** (crank cadence), or **Cycling Power** sensors. Choose trainer, external, or no source independently for each metric. Stale external values remain missing instead of silently switching sources. Demo and physical sources cannot be mixed within a session.
 
-Rides and recovery data stay in this browser through the app's storage service. **No cookies or cloud uploads are used.** Different browsers and site addresses have separate histories, including localhost and the hosted app.
+The app stores ride history and recovery in this browser’s IndexedDB. It imports existing history on first use and verifies it before freeing local storage. Use one tab to ride. If another tab changes your history, reload before starting. **No cookies or cloud uploads are used.** Different browsers and site addresses have separate histories, including localhost and the hosted app.
 
 - **Resume after an interruption:** checkpoints save every five seconds of recorded riding and on lifecycle/page-exit events. Return to the same browser and site, reconnect through the recovery card, then choose **Resume ride**. The workout, intensity, Spice mix, mode, source choices, samples, and interval edits return paused; time away is excluded. Pair external sensors again when needed.
 - **Past rides:** keep the latest **100 rides**, including partial rides. Analyze, compare, export, or delete them. Recover or archive an active checkpoint before deleting its ride. Demo records are labelled separately.
-- **Ride analysis:** review interval averages, peak power, cadence variation and ERG time on target. Accuracy excludes five seconds after target changes over 10%. Complete power recordings of at least ten minutes show weighted power from rolling 30-second averages. FTP enables intensity factor and estimated load. After 20 minutes with power and pulse, similar average power in both halves allows a descriptive comparison of power per beat. Use these estimates for context only. Enter your own FTP to see each zone’s watt range and time in zone. Missing samples and gaps are excluded. Distance is estimated from trainer speed; work is mechanical kJ, not dietary calories.
-- **Activity exports:** download CSV or FIT. FIT uses the [official Garmin JavaScript SDK](https://github.com/garmin/fit-javascript-sdk), includes measurements and lap/session/activity summaries, and uses active ride time; pause wall time is not reconstructed. Direct uploads to activity services and FIT workout exchange are not included.
-- **Backups:** **Export ride backup** saves versioned JSON with the recovery checkpoint. **Merge ride backup** validates the complete file before writing, preserves longer local records and an existing checkpoint, and reports failures without replacing saved data. Imports allow up to **20 MB and 100 rides**, subject to browser storage limits. Workout favorites are separate; export them from the studio.
+- **Ride analysis:** review interval averages, peak power, cadence variation and ERG time on target. New ERG rides record planned watts, the target the trainer acknowledged and measured power separately. The recap, analysis and Arcade exclude held or building targets from scoring and allow five seconds to settle after planned changes over 10%. For example, holding 100 W while ERG waits to build to 180 W earns no pocket credit. The measurements still count toward work. Changing only a heart monitor keeps continuous power analysis available. Complete power recordings of at least ten minutes show weighted power from rolling 30-second averages. FTP enables intensity factor and estimated load. After 20 minutes with power and pulse, similar average power in both halves allows a descriptive comparison of power per beat. Use these estimates for context only. Enter your own FTP to see each zone’s watt range and time in zone. Missing samples and gaps are excluded. Distance is estimated from trainer speed; work is mechanical kJ, not dietary calories.
+- **Activity exports:** download CSV or FIT. CSV includes planned and acknowledged ERG watts, control state and recorded intervals when available. FIT writes a lap per recorded interval, with a single lap for older data or gaps in the timeline. FIT uses the [official Garmin JavaScript SDK](https://github.com/garmin/fit-javascript-sdk), includes measurements and lap/session/activity summaries, and uses active ride time; pause wall time is not reconstructed. Direct uploads to activity services and FIT workout exchange are not included.
+- **Backups:** **Export ride backup** saves versioned JSON with the recovery checkpoint. **Merge ride backup** validates the complete file before writing, preserves longer local records and an existing checkpoint, and reports failures without replacing saved data. Imports allow up to **128 MB and 100 rides**, subject to browser storage limits. Workout favorites are separate; export them from the studio.
 
 **Moving to [opentrainer.me](https://opentrainer.me/)?** Open **Past rides → Manage local ride data → Merge ride backup** and select your exported JSON file. Pair the trainer again and import saved workouts separately in Workout studio. Clearing site data removes local records, so keep a backup.
 
@@ -148,6 +159,7 @@ Rides and recovery data stay in this browser through the app's storage service. 
 - Exercise individual trainer controls and download snapshots or session logs.
 - Record raw transport traces and replay complete recordings offline while disconnected.
 - Choose **Use simulator → Run 80 W demo test**. Under **Live response**, try ±10 W or ±10 rpm, hold 105 W, sprint at 180 W, or recover at 60 W. **0 rpm** drops cadence while keeping power. **Coast** zeros both. **6 s dropout** briefly stops bike data and then restores it.
+- Try **rpm → watts** or **Watts → rpm** to split the simulated bike notifications. Select **Together** to return to one packet. Check the raw trace while the display combines fresh readings.
 - **Run 25 s workout** steps through 80, 90, 100, 180 and 60 W for five seconds each. **Follow targets** clears overrides. Pause, Stop and manual target changes clear them too. These buttons change only the Lab simulator’s readings. The chart, packet age and exported trace reflect them. They never send trainer commands or affect a ride in another tab.
 - Follow the 12-step physical device qualification flow, keep draft notes, and export a sanitized report.
 

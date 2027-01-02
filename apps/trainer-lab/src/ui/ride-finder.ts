@@ -124,9 +124,13 @@ export function mountInlineFinder(
   duration: HTMLSelectElement,
   preset: Preset,
   chooseSaved: (workout: Workout) => void,
+  refresh?: () => void,
 ) {
   const saved = byId("saved-rides");
-  const filters = mountGoals(byId("setup-goals"), true, filter);
+  const filters = mountGoals(byId("setup-goals"), true, () => {
+    filter();
+    refresh?.();
+  });
   const cards = presets.map((item) => {
     const input = options.querySelector<HTMLInputElement>(`input[value="${item.id}"]`);
     if (!input?.parentElement) throw new Error("Missing workout choice");
@@ -150,7 +154,7 @@ export function mountInlineFinder(
     const hint = current
       ? "Previewing " + current.item.name + " until you choose another ride."
       : "";
-    text("setup-status", status || hint);
+    text("setup-status", [status, hint].filter(Boolean).join(" "));
     byId("setup-status").hidden = !status && !hint;
   }
   // Keep the native radio and focus stable during the ride screen's periodic renders.

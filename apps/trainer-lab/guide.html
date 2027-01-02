@@ -45,8 +45,8 @@
     <main>
       <h1>Your first ride<span>.</span></h1>
       <p class="intro">
-        Start with the simulator. You can try every ride control, pause and recover a session, and
-        download your results without pairing a bike.
+        Try the 30 s guided demo to practice adjusting power, pausing and resuming without a bike.
+        For a longer simulator ride, follow these steps.
       </p>
       <nav aria-label="On this page">
         <a href="#setup">Setup</a><a href="#planning">Plan your week</a
@@ -76,7 +76,7 @@
             ><img
               src="./guide/setup.png"
               width="1360"
-              height="884"
+              height="924"
               alt="Setup in Tokyo with City surges, 20 minutes, Auto power and Spicy selected."
           /></a>
           <figcaption>
@@ -125,9 +125,9 @@
           </figcaption>
         </figure>
         <p>
-          Expand <strong>Training week</strong>. Leave unavailable days on Rest, then pick a preset
-          on each riding day. <strong>Suggest rides for my days</strong> replaces those rides with
-          20-minute examples for your goal. Adjust the duration and Spice to suit you.
+          Expand <strong>Example week</strong>. Pick your riding days, durations and Spice levels.
+          <strong>Suggest rides for my days</strong> keeps these choices and rest days as it matches
+          workouts to your goal.
         </p>
         <figure>
           <a href="./guide/week.png"
@@ -135,7 +135,7 @@
               loading="lazy"
               src="./guide/week.png"
               width="1280"
-              height="635"
+              height="634"
               alt="Weekly template with rides on Tuesday, Thursday and Saturday, and four rest days."
           /></a>
           <figcaption>
@@ -143,8 +143,8 @@
           </figcaption>
         </figure>
         <p>
-          <strong>Save week</strong> keeps a repeating template on this device. Export it separately
-          from ride backups.
+          <strong>Save week</strong> keeps a local template. Use <strong>Today</strong> to preview a
+          scheduled ride. Export weeks separately.
           <a href="./endurance-week.example.json" download>Download an example</a> to try Import
           week. Imports stay as drafts until you save.
         </p>
@@ -178,9 +178,9 @@
         </p>
         <p>
           Presets hold power in steps. <strong>Spice</strong> remixes them. Mild keeps changes
-          gentle. Spicy and Hot add one-minute sprints with recovery, except on Recovery spin.
-          <strong>Shuffle</strong> previews another mix. For custom ramps, choose
-          <strong>Edit workout</strong>, edit the steps and select
+          gentle. Spicy and Hot add one-minute sprints with recovery, except on Recovery spin. Five
+          efforts keeps its total hard time. <strong>Shuffle</strong> previews another mix. For
+          custom ramps, choose <strong>Edit workout</strong>, edit the steps and select
           <strong>Use this workout</strong>.
         </p>
         <figure>
@@ -206,8 +206,8 @@
           and red above. It fades out during transitions.
         </p>
         <p>
-          Turn on <strong>Speak intervals</strong> during a ride for an eight-second preview and a
-          spoken 3, 2, 1. Press <strong>D</strong> in Arcade for ride details.
+          Enable <strong>Speak intervals</strong> before Start or in Menu for an eight-second
+          preview and a spoken 3, 2, 1. Press <strong>D</strong> for ride details.
           <strong>+5 min ride</strong> adds a spin before cooldown. <strong>+1 min</strong> extends
           this step. Skipping shortens the ride clock. The demo skips five minutes of warm-up,
           leaving 15 minutes on a 20-minute plan. Free ride has no finish time.
@@ -229,8 +229,8 @@
           Arcade starts in immersive view. Follow the lime ring. Steering is automatic. Press
           <strong>P</strong> to pause or resume, <strong>− / +</strong> to adjust,
           <strong>F</strong> for fullscreen or <strong>D</strong> for ride details and Dashboard
-          access. The map shows your rank, lap and game speed. Spectators gather at harder efforts
-          and the lap line.
+          access. The map shows your rank, lap and game speed. Each kilometre, collect 60 seconds on
+          target in ERG or boosted in other modes.
         </p>
         <figure>
           <a href="./guide/arcade.png"
@@ -274,10 +274,11 @@
       <section id="recovery">
         <h2>05 / Pause or pick up where you left off</h2>
         <p>
-          <strong>Pause ride</strong> stops the clock. Escape pauses outside fullscreen and form
-          fields. Auto-pause needs 20 seconds of readings below 20 rpm. The timer appears for the
-          final 10 seconds. Reaching 20 W or 20 rpm cancels it. Missing cadence alone cannot trigger
-          it. Trainer silence or browser sleep pauses the ride separately. Keep the tab visible.
+          <strong>Pause ride</strong> stops the clock. Escape pauses outside fullscreen, dialogs and
+          text fields. Auto-pause needs 20 seconds of readings below 20 rpm. The timer appears for
+          the final 10 seconds. Reaching 20 W or 20 rpm cancels it. Missing cadence alone cannot
+          trigger it. Trainer silence or browser sleep pauses the ride separately. Keep the tab
+          visible.
         </p>
         <figure>
           <a href="./guide/recover.png"
@@ -312,9 +313,9 @@
         </figure>
         <h3>Personal settings</h3>
         <p>
-          Save a known FTP in <strong>Rider settings</strong> for analysis. Only
-          <strong>Use FTP as ride reference</strong> applies it to setup. Check the peak before
-          starting. To go from 120% to 125% during a ride press + twice within five seconds.
+          Save FTP in <strong>Rider settings</strong> to preview planned zones. Check the suggested
+          peak before selecting <strong>Apply … W reference</strong> for this preset. To go from
+          120% to 125% during a ride press + twice within five seconds.
         </p>
         <p>
           A heart rate reminder is optional for this tab. It needs fresh data and only displays a
@@ -326,7 +327,7 @@
         <p>
           Timed rides finish automatically. Choose <strong>End ride</strong> to finish early or end
           an open ride. Check for <strong>Saved on this device</strong>. If saving fails, download
-          the CSV before leaving.
+          the CSV before leaving. Rate the effort from 1 to 10 if you like.
         </p>
         <figure>
           <a href="./guide/history.png"
@@ -335,17 +336,16 @@
               src="./guide/history.png"
               width="1280"
               height="309"
-              alt="Expanded Past rides entry showing CSV, Analyze, FIT, Delete and Export ride backup."
+              alt="Past rides with a 4 out of 10 effort rating, Ride again, Analyze, CSV and FIT."
           /></a>
         </figure>
         <p>
-          Expand <strong>Past rides</strong> and open a ride. Use <strong>CSV</strong> for a
+          Open a ride in <strong>Past rides</strong>. <strong>Ride again</strong> previews a saved
+          plan at 100% intensity. It waits for you to start. Use <strong>CSV</strong> for a
           spreadsheet or <strong>FIT</strong> for a compatible activity app.
-          <strong>Analyze</strong> shows your power history. Enter a known functional threshold
-          power (FTP) to see time in each watt range. This changes analysis only. You can leave it
-          blank. New rides also show averages for each recorded interval. With continuous readings,
-          weighted power appears after ten minutes and a power-to-pulse comparison can appear after
-          twenty.
+          <strong>Analyze</strong> compares measured watts with trainer and planned targets. Holds,
+          builds and settling time are excluded from accuracy. Enter a known FTP to see time in each
+          zone. This affects analysis only.
         </p>
         <figure>
           <a href="./guide/analysis.png"
@@ -353,7 +353,7 @@
               loading="lazy"
               src="./guide/analysis.png"
               width="1280"
-              height="1004"
+              height="1024"
               alt="Ride analysis with recorded power and target, time in seven zones and an example FTP of 180 watts."
           /></a>
           <figcaption>
@@ -375,9 +375,10 @@
           End your ride and disconnect first. In <a href="./lab.html">Trainer Lab</a>, select
           <strong>Use simulator → Run 80 W demo test</strong>. Under the chart try ±10 W, ±10 rpm or
           <strong>Run 25 s workout</strong>. Coast zeros power and cadence.
-          <strong>6 s dropout</strong> silences bike data briefly.
-          <strong>Follow targets</strong> clears simulated readings. Finish with
-          <strong>Stop → Disconnect</strong>.
+          <strong>6 s dropout</strong> silences bike data briefly. Try
+          <strong>rpm → watts</strong> or <strong>Watts → rpm</strong> for split packets.
+          <strong>Together</strong> restores one packet. <strong>Follow targets</strong> clears
+          simulated readings. Finish with <strong>Stop → Disconnect</strong>.
         </p>
         <figure>
           <a href="./guide/lab.png"

@@ -56,6 +56,19 @@ export function intervals(record: RideRecord): IntervalResult[] {
   return rows;
 }
 
+function changed(record: RideRecord, metric: "heartRate" | "power"): boolean {
+  const changes = record.sourceChanges ?? [];
+  const first = changes[0]?.sources[metric];
+  return changes.some(({ sources }) => {
+    const value = sources[metric];
+    return (
+      first?.source !== value.source ||
+      first.sensorName !== value.sensorName ||
+      first.simulator !== value.simulator
+    );
+  });
+}
+
 // Whole-second means from irregular samples. Never bridge missing readings or
 // backfill a recording gap. Short or incomplete rides get no load estimate.
 export function powerSummary(
@@ -63,12 +76,7 @@ export function powerSummary(
   ftp?: number,
 ): { weighted: number; factor?: number; load?: number } | null {
   const duration = Math.floor(record.seconds);
-  if (
-    duration < 600 ||
-    duration > 86400 ||
-    (record.sourceChanges && record.sourceChanges.length > 1)
-  )
-    return null;
+  if (duration < 600 || duration > 86400 || changed(record, "power")) return null;
   const watts = new Float64Array(duration);
   let start = 0;
   for (const sample of record.samples) {
@@ -97,7 +105,8 @@ export function powerSummary(
 
 // Only compare two complete halves of the same steady effort.
 export function efficiencyChange(record: RideRecord): number | null {
-  if (record.seconds < 1200 || (record.sourceChanges?.length ?? 0) > 1) return null;
+  if (record.seconds < 1200 || changed(record, "power") || changed(record, "heartRate"))
+    return null;
   const split = record.seconds / 2;
   let start = 0,
     firstWatts = 0,

@@ -19,7 +19,14 @@ interface MockCommandResponse {
 
 export interface MockFtmsTransportOptions {
   /** Optional per-tick readings while running. Silence only affects bike data, never control replies. */
-  sample?: () => { powerWatts?: number; cadenceRpm?: number; drop?: boolean } | undefined;
+  sample?: () =>
+    | {
+        powerWatts?: number;
+        cadenceRpm?: number;
+        drop?: boolean;
+        split?: "powerFirst" | "cadenceFirst";
+      }
+    | undefined;
   controlResponseDelayMs?: number;
   resistanceControlFormat?: "sint16" | "uint8";
   supportsTargetCadence?: boolean;
@@ -316,6 +323,21 @@ export class MockFtmsTransport implements FtmsTransport {
     view.setInt16(9, Math.round(this.#resistance * 10), true);
     view.setInt16(11, Math.round(this.#power), true);
     view.setUint16(13, Math.round(this.#elapsed), true);
-    this.#emit(FTMS_UUIDS.indoorBikeData, bytes);
+    if (!sample?.split) {
+      this.#emit(FTMS_UUIDS.indoorBikeData, bytes);
+      return;
+    }
+    // Send the first field in a More Data packet, then finish the update
+    // with speed, remaining metrics and the other field.
+    const powerFirst = sample.split === "powerFirst";
+    const offset = powerFirst ? 11 : 4;
+    const flag = powerFirst ? 1 << 6 : 1 << 2;
+    this.#emit(
+      FTMS_UUIDS.indoorBikeData,
+      Uint8Array.of(1 | flag, 0, view.getUint8(offset), view.getUint8(offset + 1)),
+    );
+    view.setUint16(0, flags & ~flag, true);
+    bytes.copyWithin(offset, offset + 2);
+    this.#emit(FTMS_UUIDS.indoorBikeData, bytes.subarray(0, 13));
   }
 }

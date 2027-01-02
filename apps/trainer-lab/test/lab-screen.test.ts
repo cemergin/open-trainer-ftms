@@ -54,6 +54,12 @@ it("clears telemetry and locks commands on simulator disconnect, then reconnects
     await vi.advanceTimersByTimeAsync(250);
     expect(byId("power").textContent).toBe("115");
     expect(byId("cadence").textContent).toBe("75");
+    for (const order of ["rpm → watts", "Watts → rpm", "Together"]) {
+      simulate(order);
+      await vi.advanceTimersByTimeAsync(250);
+      expect(byId("power").textContent).toBe("115");
+      expect(byId("cadence").textContent).toBe("75");
+    }
     simulate("6 s dropout");
     await vi.advanceTimersByTimeAsync(5750);
     expect(byId("freshness").textContent).toBe("STALE DATA");

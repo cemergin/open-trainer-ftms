@@ -13,8 +13,9 @@ import {
   type RideControlMode,
   type RideOptions,
 } from "./ride-control";
+import { EffortGrace, type ErgState, validEffort } from "./effort";
 import { extendWithSpin } from "./ride-plan";
-import { ErgTransition } from "./erg-transition";
+import { ErgTransition, type ErgReading } from "./erg-transition";
 import { findRoute } from "./routes";
 import { currentStep, trainerWatts, type Workout } from "./workout";
 import {
@@ -25,7 +26,7 @@ import {
   workoutTarget,
 } from "./workout-intensity";
 import { validWorkoutCadence, validWorkoutPower, WORKOUT_LIMITS } from "./workout-profile";
-import { PedalPause, RideSignal } from "./ride-signal";
+import { PedalPause, RideSignal, SIGNAL_WINDOW_MS } from "./ride-signal";
 
 export type RideStatus =
   "ready" | "starting" | "riding" | "paused" | "stopping" | "finished" | "interrupted";
@@ -34,7 +35,10 @@ export interface RideSample {
   watts: number | null;
   cadence: number | null;
   speed: number | null;
+  /** Trainer-acknowledged target. */
   target: number;
+  plannedTarget?: number;
+  ergState?: ErgState;
   signalBreak?: boolean;
   intervalIndex?: number;
   intervalName?: string;
@@ -56,6 +60,8 @@ export interface RideRecord {
   completed: boolean;
   openEnded?: boolean;
   samples: RideSample[];
+  plan?: Workout;
+  effortRating?: number;
   controlMode?: RideControlMode;
   routeId?: string;
   workoutElapsed?: number;
@@ -87,8 +93,10 @@ export class Ride {
   #measuredSeconds = 0;
   #lastTick = 0;
   #lastTelemetry = -Infinity;
-  #packets = 0;
+
   readonly #erg = new ErgTransition();
+  readonly #grace = new EffortGrace();
+  #settling = false;
   #lastSample = -1;
   #signalBreak = false;
   readonly #pedalPause = new PedalPause();
@@ -112,7 +120,6 @@ export class Ride {
       trainer.telemetry.subscribe((value) => {
         if (value) {
           this.#lastTelemetry = this.now();
-          this.#packets++;
           this.#signal.receive(value, this.#lastTelemetry);
         } else this.#signal.reset();
       }),
@@ -151,6 +158,14 @@ export class Ride {
   get plannedTarget(): number {
     return this.controlMode === "erg" ? this.#desiredTarget() : 0;
   }
+  get ergState(): ErgState | undefined {
+    return this.#stateFor(this.plannedTarget);
+  }
+  #stateFor(planned: number): ErgState | undefined {
+    if (this.controlMode !== "erg") return;
+    if (planned !== this.target) return this.#erg.state ?? "building";
+    return this.#settling ? "settling" : undefined;
+  }
   get ergGuidance(): string {
     return this.status === "riding" ? this.#erg.guidance : "";
   }
@@ -175,19 +190,44 @@ export class Ride {
       ? Math.round((this.workKj * 1000) / this.#measuredSeconds)
       : null;
   }
-  // ERG uses the latest packet and selected sources, never held or smoothed display values.
-  get #controlTelemetry(): TrainerTelemetry | null {
-    const packet = this.trainer.telemetry.current;
-    if (!packet || this.now() - this.#lastTelemetry > 5000) return null;
-    const resolved = this.resolveTelemetry(packet);
-    // A separate cadence notification may have arrived between ticks. Remember
-    // that cadence exists to prevent a power-only fallback, even on a manual edit.
+  // Identify the raw observation by its own arrival time. A speed, power or
+  // heart-rate packet must never refresh a selected cadence reading.
+  get #controlReading(): ErgReading | undefined {
+    const data = this.telemetry;
+    const sources = this.sourceSnapshot?.();
+    const now = this.now();
+    const rpm = data?.instantaneousCadenceRpm;
+    const external = sources?.cadence.source === "external" || data?.cadenceAt !== undefined;
     if (
-      resolved.instantaneousCadenceRpm === undefined &&
-      this.telemetry?.instantaneousCadenceRpm !== undefined
+      external ||
+      rpm !== undefined ||
+      (sources?.cadence.source !== "none" &&
+        this.#signal.cadenceAt !== undefined &&
+        now - this.#signal.cadenceAt > SIGNAL_WINDOW_MS)
     )
       this.#erg.observeCadence();
-    return resolved;
+    if (
+      !data ||
+      this.#lastTelemetry <= this.#resumedAt ||
+      now - this.#lastTelemetry > SIGNAL_WINDOW_MS
+    )
+      return;
+    const cadence = rpm !== undefined;
+    const at = cadence
+      ? external
+        ? data.cadenceAt
+        : this.#signal.cadenceAt
+      : sources?.power.source === "external"
+        ? data.powerAt
+        : (data.powerAt ?? this.#signal.powerAt);
+    if (at === undefined || at <= this.#resumedAt || at > now || now - at > SIGNAL_WINDOW_MS)
+      return;
+    return {
+      at,
+      source: JSON.stringify((cadence ? sources?.cadence : sources?.power) ?? "trainer"),
+      rpm,
+      watts: data.instantaneousPowerWatts,
+    };
   }
 
   get telemetry(): RideTelemetry | null {
@@ -373,6 +413,7 @@ export class Ride {
 
   async #applyAdjustment(): Promise<void> {
     const planned = this.#desiredTarget();
+    this.#settling = this.#grace.update(this.elapsed, planned);
     if (this.status === "paused") {
       this.controlTarget = planned;
       this.target = this.controlMode === "erg" ? planned : 0;
@@ -385,8 +426,7 @@ export class Ride {
             this.controlTarget,
             this.trainer.capabilities.current?.powerRange,
             this.elapsed,
-            this.#packets,
-            this.#controlTelemetry,
+            this.#controlReading,
           )
         : planned;
     if (target !== this.controlTarget)
@@ -514,6 +554,7 @@ export class Ride {
         this.workout?.seconds !== null &&
         this.workoutElapsed >= (this.workout?.seconds ?? Infinity),
       samples: [...this.samples],
+      ...(this.status === "finished" && this.workout ? { plan: this.workout } : {}),
       ...(this.#sourceChanges.length ? { sourceChanges: [...this.#sourceChanges] } : {}),
     };
   }
@@ -524,6 +565,7 @@ export class Ride {
 
   #resumeClock(): void {
     this.#lastTick = this.#resumedAt = this.now();
+    this.#settling = this.#grace.update(this.elapsed, this.plannedTarget);
     this.#suspensionDetected = false;
     this.#signalBreak = this.samples.length > 0;
     this.#pedalPause.reset();
@@ -553,7 +595,6 @@ export class Ride {
           planned,
           this.trainer.capabilities.current?.powerRange,
           this.elapsed,
-          this.#packets,
           resume,
         )
       : planned;
@@ -629,6 +670,16 @@ export class Ride {
     this.#lastSample = second;
     // A sample at an interval boundary describes the effort that just ended.
     const { index, step } = currentStep(workout, this.workoutElapsed - delta);
+    const plannedTarget =
+      this.controlMode === "erg"
+        ? workoutTarget(
+            step.watts,
+            this.intensity,
+            this.adjustment,
+            this.trainer.capabilities.current?.powerRange,
+          )
+        : 0;
+    const ergState = this.#stateFor(plannedTarget);
     this.samples.push({
       ...(this.#signalBreak && watts !== undefined ? { signalBreak: true } : {}),
       intervalIndex: index,
@@ -638,6 +689,8 @@ export class Ride {
       cadence: telemetry?.instantaneousCadenceRpm ?? null,
       speed: speed ?? null,
       target: this.target,
+      ...(this.controlMode === "erg" ? { plannedTarget } : {}),
+      ...(ergState ? { ergState } : {}),
       heartRate: telemetry?.heartRateBpm ?? null,
       distanceKm: this.distanceKm,
       ...(this.controlMode === "terrain" ? { grade: this.controlTarget } : {}),
@@ -722,6 +775,7 @@ function assertCheckpointSamples(samples: RideSample[], seconds: number): void {
       sample.seconds < previous ||
       sample.seconds > seconds ||
       !nonnegative(sample.target) ||
+      !validEffort(sample) ||
       ![sample.watts, sample.cadence, sample.speed].every(
         (value) => value === null || Number.isFinite(value),
       )

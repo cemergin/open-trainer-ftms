@@ -1,6 +1,6 @@
 import { analyzeRide, zoneRange } from "../analysis";
 import { intervals, powerSummary, efficiencyChange, type IntervalResult } from "../ride-insights";
-import { savedFtp } from "../services";
+import { savedFtp, fullRide } from "../services";
 import type { RideRecord } from "../ride";
 import { formatTime } from "../workout";
 import { byId } from "./dom";
@@ -19,12 +19,30 @@ export function showAnalysis(record: RideRecord, records: RideRecord[]): void {
     );
   }
   byId("analysis-ftp", HTMLInputElement).value = savedFtp()?.toString() ?? "";
-  const render = (): void =>
-    renderAnalysis(
-      record,
-      records.find((other) => other.startedAt === select.value),
-    );
-  select.onchange = render;
+  let compare: RideRecord | undefined;
+  const render = (): void => renderAnalysis(record, compare);
+  select.onchange = () => {
+    const selected = records.find((other) => other.startedAt === select.value);
+    compare = selected;
+    render();
+    if (selected && !selected.samples.length)
+      void fullRide(selected)
+        .then((full) => {
+          if (
+            compare === selected &&
+            select.value === full.startedAt &&
+            select.onchange === onSelect
+          ) {
+            compare = full;
+            render();
+          }
+        })
+        .catch(() => {
+          byId("analysis-note").textContent =
+            "Could not load the comparison. Reload and try again.";
+        });
+  };
+  const onSelect = select.onchange;
   byId("analysis-ftp", HTMLInputElement).oninput = render;
   panel.open = true;
   render();
@@ -52,6 +70,12 @@ function renderAnalysis(record: RideRecord, compare?: RideRecord): void {
     ],
     ["Peak power", analysis.peakPower !== null ? `${Math.round(analysis.peakPower)} W` : "—"],
   ];
+  if ((record.controlMode ?? "erg") === "erg")
+    values.push(
+      ["Scored time", formatTime(Math.round(analysis.targetSeconds))],
+      ["ERG held or building", formatTime(Math.round(analysis.heldSeconds))],
+      ["Settling", formatTime(Math.round(analysis.settlingSeconds))],
+    );
   const power = powerSummary(record, hasFtp ? ftp.valueAsNumber : undefined);
   if (power) values.push(["Weighted power", String(Math.round(power.weighted)) + " W"]);
   if (power?.factor !== undefined && power.load !== undefined)
@@ -97,9 +121,14 @@ function renderAnalysis(record: RideRecord, compare?: RideRecord): void {
   renderIntervals(rows);
   drawChart(record, rows, compare);
   byId("analysis-note").textContent =
-    `${record.samples.length} samples · gaps stay empty · target accuracy excludes 5 s after changes over 10% · ${record.controlMode ?? "erg"} mode. ${hasFtp ? `Zones based on ${ftp.value} W FTP.` : ""}${compare ? ` Comparison: ${compare.name}, ${compare.averagePower ?? "—"} W average vs ${record.averagePower ?? "—"} W, ${formatTime(Math.floor(compare.seconds))} vs ${formatTime(Math.floor(record.seconds))}.` : ""}`;
+    `${record.samples.length} samples · gaps stay empty · target accuracy excludes ERG holds, builds and 5 s after planned changes over 10% · ${record.controlMode ?? "erg"} mode. ${hasFtp ? `Zones based on ${ftp.value} W FTP.` : ""}${compare ? ` Comparison: ${compare.name}, ${compare.averagePower ?? "—"} W average vs ${record.averagePower ?? "—"} W, ${formatTime(Math.floor(compare.seconds))} vs ${formatTime(Math.floor(record.seconds))}.` : ""}`;
 }
-function chartLegend(erg: boolean, comparison: boolean, maximum: number): HTMLElement {
+function chartLegend(
+  erg: boolean,
+  comparison: boolean,
+  maximum: number,
+  showPlan: boolean,
+): HTMLElement {
   const legend = document.createElement("div");
   legend.className = "analysis-legend";
   function key(label: string, color: string): void {
@@ -109,7 +138,8 @@ function chartLegend(erg: boolean, comparison: boolean, maximum: number): HTMLEl
     legend.append(item);
   }
   key("━ Power", "var(--color-accent)");
-  if (erg) key("┄ ERG target", "var(--color-text-muted)");
+  if (erg) key(showPlan ? "┄ Trainer target" : "┄ ERG target", "var(--color-text-muted)");
+  if (showPlan) key("┅ Planned target", "var(--color-lilac)");
   if (comparison) key("··· Comparison", "var(--color-power-below)");
   key(`0–${maximum} W`, "var(--color-text-secondary)");
   return legend;
@@ -181,14 +211,21 @@ function drawChart(record: RideRecord, rows: IntervalResult[], compare?: RideRec
   let maximum = 100;
   for (const item of [record, compare])
     for (const sample of item?.samples ?? [])
-      maximum = Math.max(maximum, sample.watts ?? 0, item === record && erg ? sample.target : 0);
+      maximum = Math.max(
+        maximum,
+        sample.watts ?? 0,
+        item === record && erg ? Math.max(sample.target, sample.plannedTarget ?? 0) : 0,
+      );
   const duration = Math.max(1, record.seconds, compare?.seconds ?? 0);
   const time = formatTime(Math.floor(duration));
   svg.setAttribute(
     "aria-label",
     `Power over active time, 0 to ${maximum} W over ${time}. Gaps indicate missing readings.`,
   );
-  const legend = chartLegend(erg, Boolean(compare), maximum);
+  const showPlan =
+    erg &&
+    record.samples.some((s) => s.plannedTarget !== undefined && s.plannedTarget !== s.target);
+  const legend = chartLegend(erg, Boolean(compare), maximum, showPlan);
   for (const [i, row] of rows.entries()) {
     if (i % 2) continue;
     const band = document.createElementNS(NS, "rect");
@@ -200,11 +237,16 @@ function drawChart(record: RideRecord, rows: IntervalResult[], compare?: RideRec
     svg.append(band);
   }
   const scale = chartAxes(svg, maximum, time);
-  const add = (item: RideRecord, target: boolean, color: string, dash: string): void => {
+  const add = (
+    item: RideRecord,
+    metric: "watts" | "target" | "plannedTarget",
+    color: string,
+    dash: string,
+  ): void => {
     let path = "",
       previous = -Infinity;
     for (const sample of item.samples) {
-      const watts = target ? sample.target : sample.watts;
+      const watts = sample[metric] ?? null;
       if (watts === null) {
         previous = -Infinity;
         continue;
@@ -220,8 +262,9 @@ function drawChart(record: RideRecord, rows: IntervalResult[], compare?: RideRec
     if (dash) line.setAttribute("stroke-dasharray", dash);
     svg.append(line);
   };
-  if (erg) add(record, true, "var(--color-text-muted)", "6 4");
-  if (compare) add(compare, false, "var(--color-power-below)", "2 3");
-  add(record, false, "var(--color-accent)", "");
+  if (showPlan) add(record, "plannedTarget", "var(--color-lilac)", "12 6");
+  if (erg) add(record, "target", "var(--color-text-muted)", "6 4");
+  if (compare) add(compare, "watts", "var(--color-power-below)", "2 3");
+  add(record, "watts", "var(--color-accent)", "");
   container.append(legend, svg, scale);
 }
