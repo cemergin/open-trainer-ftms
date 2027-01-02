@@ -51,6 +51,8 @@ History and recovery describe browser-local storage plainly. The last 100 rides 
 
 Dashboard previews the effort profile. Arcade shows the course. Weekly plan gives the seven days their own page. A single Load ride action returns to setup and keeps the selected day visible. Workout profiles use the same visual language across the planner, ride picker and setup. Live gauges and standings appear once the session starts.
 
+The editor puts a paper template list beside dated schedule rows. Template bar height shows minutes on a common one-hour scale. The colored profiles in the schedule show the planned intervals. The saved calendar lines up all seven dates, workout shapes and actions. Select an unfinished day to load the workout or a completed day to open its recording. Ride again and Undo completion have separate targets. Rest dates have no action. The completion line shows the fraction of scheduled rides finished, independently of the workout log’s recorded time.
+
 `ui/disclosure.css` gives native details and summary elements a shared chevron, open state and short entrance animation. Tool headings keep icons on the left and context on the right, with a second line on narrow screens. Past rides nests these disclosures and keeps key stats visible while collapsed. Reduced motion removes the transitions and profile animations.
 
 Setup uses a compact masthead so the connection controls and workout dashboard appear sooner. Desktop places workout selection beside the dashboard. Active riding hides setup and uses two columns for power and guidance at widths of over 920 px, keeping interval progress and ride controls visible. The responsive fallback stacks panels on narrow screens; it is not a claim of phone Bluetooth support or completed mobile validation.

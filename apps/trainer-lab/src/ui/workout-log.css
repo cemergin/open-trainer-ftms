@@ -33,11 +33,10 @@
 }
 #log-total,
 .log-row span:last-child {
-  color: var(--color-cyan);
+  color: var(--color-text-secondary);
 }
 #log-rows {
   display: grid;
-  gap: var(--space-1);
   margin-top: var(--space-2);
 }
 .log-row {
@@ -47,11 +46,11 @@
   text-align: left;
   color: var(--color-text);
   align-items: center;
-  background: var(--color-surface-inset);
-  border-radius: var(--radius-control);
-  border: 1px solid transparent;
-  padding: var(--space-3);
-  font-size: var(--text-small);
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--color-border);
+  padding: var(--space-4) var(--space-2);
+  font-size: var(--text-body);
   overflow-wrap: anywhere;
 }
 .log-row small,
@@ -61,7 +60,7 @@
 }
 .log-row:hover,
 .log-row:focus-visible {
-  background: var(--color-surface-hover);
+  background: var(--color-surface);
   border-color: var(--color-border-strong);
 }
 .log-row:hover span:last-child {
@@ -69,6 +68,7 @@
 }
 .history-links {
   flex-basis: 100%;
+  padding-bottom: var(--space-3);
   display: flex;
   align-items: center;
   flex-wrap: wrap;

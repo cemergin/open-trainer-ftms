@@ -22,6 +22,32 @@ export function rideLabel(day: Day | undefined): string {
   return day?.type === "ride" ? `${rideName(day)} · ${day.minutes} min` : "Rest";
 }
 
+export function dayStamp(day: Day, date: string, today: boolean): HTMLElement {
+  const stamp = document.createElement("time");
+  stamp.dateTime = date;
+  stamp.title = new Date(date + "T12:00:00").toLocaleDateString(undefined, { dateStyle: "full" });
+  const number = document.createElement("span");
+  number.textContent = date.slice(-2);
+  stamp.append(number, " " + day.day.toUpperCase());
+  if (today) {
+    const marker = document.createElement("b");
+    marker.textContent = "Today";
+    stamp.append(marker);
+  }
+  return stamp;
+}
+
+export function dayProfile(day: PlannedRide): HTMLElement {
+  const profile = isSessionId(day.preset)
+    ? createSession(day.preset)
+    : createWorkout(day.preset, day.minutes, 100);
+  const mix =
+    day.variant !== "classic" && !isSessionId(day.preset)
+      ? spiceWorkout(profile, day.preset, 1, day.variant)
+      : profile;
+  return miniProfile(mix);
+}
+
 function dayCard(
   day: Day,
   date: string,
@@ -29,10 +55,8 @@ function dayCard(
   setup: (day: PlannedRide) => void,
 ): HTMLElement {
   const card = document.createElement("article");
-  card.className = "ride-card";
-  const label = document.createElement("small");
-  label.textContent =
-    day.day.toUpperCase() + " " + date.slice(-2).replace(/^0/, "") + (today ? " · TODAY" : "");
+  card.className = "calendar-day";
+  const label = dayStamp(day, date, today);
   if (today) card.setAttribute("aria-current", "date");
   const name = document.createElement("strong");
   card.append(label, name);
@@ -52,20 +76,13 @@ function dayCard(
     (isSessionId(day.preset)
       ? sessionById(day.preset).cue
       : (WORKOUT_OPTIONS.find((o) => o.id === day.preset)?.description ?? ""));
-  const profile = isSessionId(day.preset)
-    ? createSession(day.preset)
-    : createWorkout(day.preset, day.minutes, 100);
-  const mix =
-    day.variant !== "classic" && !isSessionId(day.preset)
-      ? spiceWorkout(profile, day.preset, 1, day.variant)
-      : profile;
   const load = document.createElement("button");
   load.type = "button";
-  load.className = "button " + (today ? "primary" : "subtle");
+  load.className = "button load-day " + (today ? "primary" : "subtle");
   load.textContent = "Load ride";
   load.setAttribute("aria-label", "Load ride · " + day.day.toUpperCase() + " · " + rideName(day));
   load.onclick = () => setup(day);
-  card.append(time, miniProfile(mix), cue, load);
+  card.append(time, dayProfile(day), cue, load);
   return card;
 }
 
@@ -89,7 +106,16 @@ function showCompletion(
   if (openRecord) {
     const link = document.createElement("button");
     link.type = "button";
-    link.className = "text-button";
+    link.className = "text-button view-day";
+    const load = card.querySelector(".load-day");
+    if (load) {
+      load.classList.replace("primary", "subtle");
+      load.textContent = "Ride again";
+      load.setAttribute(
+        "aria-label",
+        "Ride again · " + day.day.toUpperCase() + " · " + rideName(day),
+      );
+    }
     link.textContent = label + " ↗";
     link.setAttribute(
       "aria-label",
@@ -185,6 +211,7 @@ export function showAgenda(
     return card;
   });
   byId("week-strip").replaceChildren(...cards);
+  byId("week-progress").style.setProperty("--completion", String(total ? complete / total : 0));
   text("week-progress", total ? `${complete} of ${total} rides complete` : "Rest week");
   let cue = "Edit your week to schedule a ride.";
   if (total && complete === total) cue = plan.review;
@@ -193,7 +220,7 @@ export function showAgenda(
   else if (next) {
     cue =
       plan.days[today] === next
-        ? "Load a ride to check your targets before starting."
+        ? "Load today’s ride to review your targets."
         : "Next ride · " + next.day.toUpperCase() + " · " + rideLabel(next);
   }
   text("week-cue", cue);

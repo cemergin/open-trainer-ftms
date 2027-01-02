@@ -134,9 +134,13 @@ it("loads examples only as drafts and loads saved sessions directly from Today",
   const club = cards[1];
   expect(club?.textContent).toContain("4 rides · 150 min");
   expect(club?.querySelectorAll(".week-strip b")).toHaveLength(7);
+  expect(club?.getAttribute("aria-pressed")).toBe("false");
   club?.click();
   expect(byId("week-label").textContent).toBe("Draft week");
   expect(byId("week-today").textContent).toContain("Club week");
+  expect(club?.getAttribute("aria-pressed")).toBe("true");
+  expect(byId("week-days").querySelectorAll("time")).toHaveLength(7);
+  expect(byId("week-days").querySelectorAll(".workout-profile")).toHaveLength(4);
   byId("week-draft").click();
   expect(byId("week-status").textContent).toContain("All rides are fixed");
   expect(loadRide).not.toHaveBeenCalled();

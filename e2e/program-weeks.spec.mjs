@@ -13,12 +13,16 @@ test("a week can be explored, edited, saved and loaded without starting a ride",
   const club = gallery.getByRole("button", { name: /^Club week/ });
   await expect(club).toContainText("4 rides · 150 min");
   await club.press("Enter");
+  await expect(club).toHaveAttribute("aria-pressed", "true");
+  await expect(panel.locator("#schedule-tue")).toHaveAttribute("datetime", "2026-03-03");
+  await expect(panel.locator("#week-days .workout-profile")).toHaveCount(4);
   await expect(panel.locator("#week-label")).toHaveText("Draft week");
   await expect(panel.getByLabel("tue workout")).toHaveValue("tempo-blocks");
   await expect(panel.getByLabel("tue duration")).toBeHidden();
   await expect(panel.getByLabel("tue spice")).toBeHidden();
   await expect(page.locator("#load-today")).toBeHidden();
   await panel.getByLabel("fri workout").selectOption("recovery-ride");
+  await expect(club).toHaveAttribute("aria-pressed", "false");
   await expect(panel.locator("#week-total")).toHaveText("4 rides · 140 min");
   await panel.locator("#week-save").click();
   await expect(panel.locator("#week-editor")).toBeHidden();
@@ -117,4 +121,31 @@ test("dated weeks preserve edits, apply repeats only to unscheduled weeks and ke
   await click("return-week");
   await expect(page.locator("#week-progress")).toHaveText("0 of 4 rides complete");
   await expect(page.locator(".pin-ride")).toHaveCount(0);
+});
+
+test("a calendar day loads its ride from the profile, with room to edit on smaller screens", async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date("2026-03-03T12:00:00"));
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("./#plan");
+  const panel = page.locator("#week-panel");
+  const checkWidths = async () => {
+    for (const width of [390, 720, 1001, 1120, 1366]) {
+      await page.setViewportSize({ width, height: 768 });
+      expect(await panel.evaluate((p) => p.scrollWidth - p.clientWidth)).toBeLessThanOrEqual(1);
+    }
+  };
+  await panel.getByRole("button", { name: /^Race prep/ }).click();
+  await checkWidths();
+  await panel.locator("#week-save").click();
+  await checkWidths();
+  const day = panel.locator("#week-strip [aria-current]");
+  const profile = day.locator(".workout-profile");
+  await expect(profile).toBeVisible();
+  const rect = await profile.boundingBox();
+  await page.mouse.click(rect.x + rect.width / 2, rect.y + rect.height / 2);
+  await expect(panel).toBeHidden();
+  await expect(page.locator("#session-title")).toHaveText("Over-unders");
+  await expect(page.locator("#ride-state")).toHaveText("STANDBY");
 });

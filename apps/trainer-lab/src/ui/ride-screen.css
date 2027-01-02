@@ -55,7 +55,7 @@
   padding: 0 var(--space-4);
   background: transparent;
   color: var(--color-text-secondary);
-  font: var(--weight-semibold) var(--text-compact) var(--font-body);
+  font: var(--weight-medium) var(--text-compact) var(--font-body);
 }
 .switch button:hover,
 .race-tools button {
@@ -94,11 +94,9 @@ body.riding .connection-bar {
   margin: var(--space-half) 0 var(--space-3);
   align-items: center;
 }
-h2,
-.ride-heading h2 {
+body.riding .ride-heading h2 {
   font-weight: var(--weight-bold);
   font-stretch: 105%;
-  letter-spacing: -0.055em;
 }
 .ride-heading h2 {
   font-size: var(--text-display);
@@ -210,7 +208,7 @@ body:not(.riding) .minimap {
 }
 .workout-outline strong {
   display: block;
-  font: var(--weight-bold) clamp(24px, 4vw, 60px) var(--font-instrument);
+  font: var(--weight-medium) clamp(24px, 4vw, 60px) var(--font-instrument);
   letter-spacing: -0.05em;
 }
 .workout-outline div:last-child strong {
@@ -513,7 +511,7 @@ body:not(.riding) #rider-bib {
   #spice-shuffle:hover svg {
     transform: rotate(-12deg);
   }
-  body:not(.riding) .profile-block {
+  body:not(.riding) #ride-page .profile-block {
     transform-origin: bottom;
     animation: profile-rise 0.25s ease-out;
   }
@@ -552,9 +550,32 @@ body:not(.riding) #rider-bib {
   padding: var(--space-4) var(--space-5);
 }
 .training-tools {
-  margin: var(--space-3-5) 0;
-  gap: var(--space-2-5);
+  margin: var(--space-5) 0 0;
+  gap: 0;
+  border-top: 1px solid var(--color-border);
 }
+:is(.training-tools > .tool-panel, .history-panel.tool-panel) {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+}
+.training-tools > .tool-panel + .tool-panel {
+  border-top: 1px solid var(--color-border);
+}
+.history-panel.tool-panel {
+  border-block: 1px solid var(--color-border);
+  margin: 0;
+}
+:is(.training-tools > .tool-panel, .history-panel.tool-panel):is([open], :has(> summary:hover)) {
+  background: var(--color-surface);
+}
+:is(.training-tools > .tool-panel, .history-panel.tool-panel) > summary {
+  font-weight: var(--weight-medium);
+}
+:is(.training-tools, .history-panel) .tool-icon {
+  color: var(--color-text-muted);
+}
+
 /* Place the live instrumentation alongside the scene. */
 body.riding .ride-grid {
   display: block;
@@ -1313,13 +1334,28 @@ body:not(.riding, .ended) .circuit {
   flex: 1;
   padding: var(--space-1-5) var(--space-1);
   min-height: var(--space-8);
-  font-size: var(--text-caption);
+  font-size: var(--text-small);
+  background: transparent;
+  color: var(--color-text-muted);
+  border: 0;
+  border-bottom: var(--space-half) solid transparent;
+  border-radius: 0;
+  font-weight: var(--weight-medium);
+}
+#setup-goals button:is(:hover, [aria-pressed="true"]) {
+  color: var(--color-text);
+  border-color: currentColor;
+  filter: none;
+}
+#setup-goals button[aria-pressed="true"] {
+  font-weight: var(--weight-semibold);
 }
 #setup-finder .ride-card {
   padding: var(--space-2) var(--space-2-5);
   gap: var(--space-1) var(--space-1-5);
 }
 #setup-finder .ride-card strong {
+  font-weight: var(--weight-medium);
   font-size: var(--text-body);
 }
 #setup-finder .workout-profile {

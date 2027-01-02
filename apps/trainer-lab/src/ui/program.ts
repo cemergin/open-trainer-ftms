@@ -37,6 +37,7 @@ export function mountProgram(
     }
     try {
       const weeks = programWeeks(first.value, goal.value as TrainingWeek["goal"], chosen);
+      const longest = Math.max(...weeks.map(({ week }) => minutesIn(week)));
       for (const row of weeks) {
         const { week, monday, phase } = row;
         const keep = hasDraft(monday) || hasDatedWeek(monday);
@@ -57,6 +58,12 @@ export function mountProgram(
               )
               .join("  ·  ");
         card.append(summary, effort, steps);
+        if (!keep) {
+          const bar = document.createElement("i");
+          bar.setAttribute("aria-hidden", "true");
+          bar.style.width = String((minutesIn(week) / longest) * 100) + "%";
+          card.append(bar);
+        }
         rows.append(card);
         if (!keep) available.push(row);
       }

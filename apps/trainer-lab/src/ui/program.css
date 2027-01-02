@@ -38,7 +38,7 @@
   position: absolute;
   opacity: 0;
 }
-#program-days label:focus-within {
+#program-days label:has(:focus-visible) {
   outline: 2px solid var(--color-text);
   outline-offset: var(--space-half);
 }
@@ -57,9 +57,20 @@
   padding: var(--space-3) 0;
   border-bottom: 1px solid var(--color-border);
 }
+.program-row strong {
+  font-weight: var(--weight-medium);
+  font-size: var(--text-action);
+}
+.program-row i {
+  display: block;
+  height: var(--space-1);
+  grid-column: 1/-1;
+  margin-top: var(--space-1);
+  background: var(--color-profile-steady);
+}
 .program-row span {
-  color: var(--color-accent);
-  font-weight: var(--weight-bold);
+  color: var(--color-text);
+  font: var(--text-compact) var(--font-mono);
 }
 .program-row small {
   grid-column: 1/-1;
@@ -67,7 +78,7 @@
   font-size: var(--text-compact);
 }
 #program-notice {
-  color: var(--color-cyan);
+  color: var(--color-text-secondary);
   margin-block: var(--space-3);
 }
 .suggestion {

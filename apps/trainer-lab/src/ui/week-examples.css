@@ -1,59 +1,7 @@
-.ride-cards.week-examples {
-  margin-block: var(--space-2) var(--space-5);
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.week-examples .ride-card {
-  grid-template-rows: auto auto 1fr auto;
-}
-
-.week-examples .ride-detail {
-  align-self: start;
-}
-
-.week-strip {
-  display: grid;
-  grid-column: 1 / -1;
-  grid-template-columns: repeat(7, 1fr);
-  gap: var(--space-1);
-  margin-top: var(--space-2);
-  text-align: center;
-  font: var(--text-label) var(--font-mono);
-  color: var(--color-text-muted);
-}
-
-.week-strip span {
-  padding-block: var(--space-1);
-  border-radius: var(--radius-small);
-  background: var(--color-surface-inset);
-}
-
-.week-strip b {
-  display: block;
-  margin-top: var(--space-1);
-  font-size: var(--text-body);
-}
-
-.week-strip .scheduled {
-  color: var(--color-accent);
-  background: var(--color-accent-halo);
-}
-
-.week-fixed {
-  grid-column: 3 / 5;
-  color: var(--color-text-secondary);
-  font-size: var(--text-body);
-}
-
-@media (max-width: 700px) {
-  .week-row:has(.week-fixed:not([hidden])) select:first-of-type {
-    grid-column: 2 / -1;
-  }
-}
-
 :is(#loaded-plan, #planned-ride),
 .week-bar,
-.week-nav {
+.week-nav,
+.week-summary {
   display: flex;
   align-items: center;
   gap: var(--space-3);
@@ -66,243 +14,545 @@
   border-bottom: 1px solid var(--color-border);
 }
 :is(#loaded-plan, #planned-ride) .text-button {
-  font-weight: var(--weight-bold);
+  font-weight: var(--weight-semibold);
   padding-block: var(--space-2);
 }
 #week-panel {
-  padding: clamp(var(--space-4), 2vw, var(--space-8));
+  padding: 0;
   overflow-wrap: anywhere;
 }
-.week-bar:first-child {
-  margin-bottom: var(--space-2);
+.week-links {
+  gap: var(--space-5);
+  border-block: 1px solid var(--color-border);
 }
-#week-source {
+#back-to-ride {
+  margin-right: auto;
+}
+.week-links .text-button,
+.week-options .text-button {
+  text-decoration: none;
+  font-size: var(--text-compact);
+}
+.week-links .text-button,
+.week-options .text-button,
+.week-nav .icon-button {
+  min-height: var(--control-height);
+}
+.calendar-heading {
+  margin-block: var(--space-6);
+}
+.calendar-heading .eyebrow {
+  gap: var(--space-3);
+  text-transform: uppercase;
+  font-weight: var(--weight-medium);
+}
+#week-source,
+#week-today {
   color: var(--color-text-muted);
 }
+#week-source {
+  border-left: 1px solid var(--color-border-strong);
+  padding-left: var(--space-3);
+}
 #week-title {
-  font-size: clamp(var(--text-heading), 3vw, var(--space-10));
-  font-weight: var(--weight-heavy);
+  font-size: clamp(var(--text-metric), 3.5vw, var(--text-stat-large));
+  font-weight: var(--weight-medium);
   letter-spacing: -0.045em;
-  margin: var(--space-1) 0;
+  margin: var(--space-2) 0;
 }
-#week-label,
-#week-progress {
-  color: var(--color-accent);
-}
-#week-total,
-#week-today {
-  font: var(--text-small) var(--font-mono);
-}
-#week-today:not(:empty)::before {
-  content: " · ";
+.week-summary {
+  justify-content: start;
+  font-size: var(--text-body);
+  column-gap: var(--space-5);
+  row-gap: var(--space-1);
 }
 .week-nav {
-  gap: var(--space-2);
+  gap: var(--space-1);
 }
 .week-nav .icon-button {
   min-width: var(--control-height);
-  min-height: var(--control-height);
 }
-#week-editor {
-  display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
-  gap: var(--space-6);
-  align-items: start;
-}
-.week-schedule,
-.week-choices {
-  min-width: 0;
-}
-#week-editor .week-choices .ride-card {
-  grid-template-columns: 1fr;
-  gap: var(--space-2);
-  padding: var(--space-4);
-}
-.week-choices .ride-card[aria-pressed="true"] {
-  border-color: var(--color-border-selected);
-}
-#week-editor h2 {
-  font-size: var(--text-brand);
-  margin-bottom: var(--space-2);
-}
-#week-editor .tool-actions:first-of-type {
-  margin-top: var(--space-2);
-}
-#week-goal {
-  margin-left: var(--space-1);
-}
-.week-options,
-.week-progress {
-  border-top: 1px solid var(--color-border);
-  padding-top: var(--space-4);
-}
-.week-progress {
-  margin-top: var(--space-4);
-}
-#week-strip {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: var(--space-2);
-}
-#week-strip .ride-card {
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto minmax(2.4em, auto) auto var(--space-10) 1fr auto auto;
-  gap: var(--space-2);
-  align-items: start;
-  cursor: auto;
-  background: var(--color-surface-inset);
-}
-#week-strip .ride-card:hover {
-  border-color: var(--color-border-strong);
-}
-#week-strip .ride-card.rest {
-  background: transparent;
-  border-style: dashed;
-  color: var(--color-text-muted);
-}
-#week-strip .ride-card.rest small {
-  color: var(--color-text-muted);
-}
-#week-strip .ride-card[aria-current] {
-  border-color: var(--color-border-selected);
-  background: var(--color-accent-halo);
-}
-#week-strip .ride-card[aria-current] small,
-#week-strip .completed .week-purpose {
-  color: var(--color-accent);
-}
-#week-strip .ride-card .workout-profile {
-  align-self: center;
+#week-panel .tool-content {
   margin: 0;
 }
-.week-purpose {
-  font-size: var(--text-small);
-  color: var(--color-text-muted);
-  line-height: 1.45;
-}
-#week-strip .button {
-  margin-top: var(--space-2);
-}
-.pin-ride {
-  padding-block: var(--space-1);
+#week-panel h2 {
+  font-size: var(--text-subtitle);
 }
 #week-status:empty,
 #week-today:empty {
   display: none;
 }
-@media (min-width: 1101px) and (max-height: 800px) {
-  #week-panel {
-    padding: var(--space-4) var(--space-5);
-  }
-  #week-editor .week-row {
-    gap: var(--space-1) var(--space-2);
-  }
-  #week-days {
-    gap: var(--space-1-5);
-    margin-block: var(--space-3);
-  }
-  #week-editor .week-row select {
-    min-height: var(--space-9);
-  }
-  #week-panel .tool-content {
-    margin-top: var(--space-3);
-  }
-  #week-title {
-    font-size: var(--text-metric);
-  }
-  #week-panel .week-bar:first-child {
-    margin-bottom: 0;
-  }
-  #week-panel .week-bar:first-child button {
-    padding-block: var(--space-2);
-  }
+#week-status:not(:empty) {
+  margin-top: var(--space-3);
+  color: var(--color-text-secondary);
 }
-@media (max-width: 1100px) {
-  #week-editor {
-    grid-template-columns: 1fr;
-  }
-  .ride-cards.week-examples {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-  #week-strip .ride-card {
-    padding: var(--space-2);
-  }
+.week-options {
+  margin-top: var(--space-5);
+  gap: var(--space-5);
+  border-top: 1px solid var(--color-border);
+}
+#week-editor {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: clamp(var(--space-5), 3vw, var(--space-12));
+  align-items: start;
+}
+.week-choices {
+  padding: var(--space-5) var(--space-6) var(--space-3);
+  border-radius: var(--radius-panel);
+  background: var(--color-surface);
+}
+#week-help,
+#suggest-help {
+  font-size: var(--text-compact);
+  margin-block: var(--space-1) var(--space-3);
+}
+.week-examples {
+  display: grid;
+}
+.week-template {
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--color-border);
+  padding: var(--space-3) 0;
+  color: inherit;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  text-align: left;
+  gap: var(--space-1);
+  align-items: baseline;
+}
+.week-template strong,
+.calendar-day strong {
+  font-size: var(--text-brand);
+  letter-spacing: -0.025em;
+  font-weight: var(--weight-medium);
+}
+.week-template small,
+.week-template .ride-detail {
+  font-size: var(--text-compact);
+  color: var(--color-text-muted);
+}
+.week-template .ride-detail {
+  grid-column: 1/-1;
+}
+.week-template[aria-pressed="true"] strong::after {
+  content: " ✓";
+}
+.week-template:is(:hover, :focus-visible, [aria-pressed="true"]) .scheduled::before {
+  background: var(--color-ink);
+}
+.week-strip {
+  display: grid;
+  grid-column: 1/-1;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+  font: var(--text-caption) var(--font-mono);
+  color: var(--color-text-muted);
+}
+.week-strip span {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-1);
+  position: relative;
+  padding-top: var(--space-7);
+}
+.week-strip span::before {
+  content: "";
+  position: absolute;
+  inset: var(--space-6) 0 auto;
+  height: 1px;
+  background: var(--color-border);
+}
+.week-strip .scheduled::before {
+  top: auto;
+  bottom: calc(100% - var(--space-6));
+  height: calc(var(--duration) * var(--space-6));
+  background: var(--color-text-muted);
+}
+.week-strip b {
+  color: var(--color-ink);
+  font-weight: var(--weight-semibold);
+}
+.week-schedule label {
+  font-size: var(--text-compact);
+}
+#week-goal {
+  margin-left: var(--space-1);
+}
+#week-days {
+  margin-bottom: var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+}
+.week-row,
+.calendar-day {
+  border-top: 1px solid var(--color-border);
+  display: grid;
+  gap: var(--space-2);
+  align-items: center;
+}
+.week-row {
+  grid-template-columns: 7.25rem minmax(0, 1.85fr) repeat(2, minmax(6rem, 1fr)) minmax(5rem, 1fr);
+  padding-block: var(--space-2);
+}
+.week-row select {
+  min-height: var(--control-compact);
+  padding-inline: var(--space-2);
+  font-size: var(--text-compact);
+}
+.week-row.rest select {
+  background: transparent;
+  color: var(--color-text-muted);
+  border-color: transparent;
+}
+.week-row.rest select:hover {
+  border-color: var(--color-border-strong);
+}
+.week-row.rest select option {
+  background: var(--color-surface);
+}
+.week-fixed {
+  grid-column: 3/5;
+  font-size: var(--text-compact);
+  color: var(--color-text-secondary);
+}
+.day-profile {
+  grid-column: 5;
+}
+.day-profile .workout-profile {
+  height: var(--space-6);
+  gap: var(--space-hairline);
+}
+:is(.week-row, .calendar-day) time {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text-muted);
+  font: var(--text-caption) var(--font-mono);
+  letter-spacing: 0.035em;
+}
+:is(.week-row, .calendar-day) time span {
+  font: var(--weight-medium) var(--text-subtitle) var(--font-body);
+  letter-spacing: -0.04em;
+}
+:is(.week-row, .calendar-day) time b {
+  color: var(--color-accent);
+  font-weight: var(--weight-medium);
+}
+.week-schedule .button.primary {
+  min-width: 9rem;
+}
+#week-strip {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  border-block: 1px solid var(--color-border-strong);
+}
+.calendar-day {
+  position: relative;
+  gap: var(--space-2);
+  border-top: 0;
+  align-items: start;
+  padding: var(--space-4);
+}
+.calendar-day + .calendar-day {
+  border-left: 1px solid var(--color-border);
+}
+.calendar-day time {
+  margin-bottom: var(--space-3);
+}
+.calendar-day time span {
+  color: var(--color-text);
+  font-size: var(--text-metric);
+}
+.calendar-day.rest,
+.calendar-day.rest time span {
+  color: var(--color-text-muted);
+}
+.calendar-day.rest strong {
+  font-size: var(--text-body);
+}
+.calendar-day[aria-current] {
+  background: var(--color-accent-subtle);
+  box-shadow: inset 0 var(--space-half) var(--color-accent);
+}
+.calendar-day[aria-current] time span,
+.completed .week-purpose {
+  color: var(--color-accent);
+}
+.calendar-day .workout-profile {
+  grid-area: auto;
+  height: var(--space-10);
+  gap: var(--space-hairline);
+  align-self: center;
+  overflow: hidden;
+}
+.calendar-day .ride-detail {
+  color: var(--color-text-secondary);
+  font: var(--text-small) var(--font-mono);
+}
+.week-purpose {
+  font-size: var(--text-compact);
+  color: var(--color-text-muted);
+  line-height: 1.4;
+}
+.calendar-day .button {
+  min-height: var(--control-compact);
+  margin-top: var(--space-2);
+}
+.calendar-day .pin-ride {
+  padding-block: var(--space-1);
+  min-height: var(--space-8);
+}
+/* Extend the primary action across its day while keeping independent controls above it. */
+.calendar-day:not(:has(.view-day)) .load-day::after,
+.calendar-day .view-day::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+.calendar-day .pin-ride,
+.calendar-day:has(.view-day) .load-day {
+  position: relative;
+  z-index: 2;
+}
+.calendar-day:not(.rest):is(:hover, :focus-within) {
+  background: var(--color-surface);
+}
+.calendar-day .load-day:hover:not(:disabled),
+.calendar-day :is(.view-day, .load-day):active:not(:disabled) {
+  filter: none;
+  transform: none;
+}
+.calendar-day:has(:focus-visible) {
+  outline: var(--focus-width) solid var(--color-accent);
+  outline-offset: calc(-1 * var(--focus-width));
+}
+.calendar-day:not(.rest):hover .load-day.subtle {
+  background: var(--color-surface-hover);
+}
+.calendar-day:has(.view-day):hover .load-day.subtle:not(:hover) {
+  background: var(--color-surface-raised);
+}
+.week-progress {
+  padding-top: var(--space-4);
+}
+#week-progress {
+  font-size: var(--text-body);
+  font-weight: var(--weight-medium);
+  border-bottom: var(--space-half) solid var(--color-border-strong);
+}
+#week-progress::after {
+  content: "";
+  display: block;
+  margin-top: var(--space-2);
+  margin-bottom: calc(-1 * var(--space-half));
+  height: var(--space-half);
+  background: var(--color-accent);
+  transform-origin: left;
+  transform: scaleX(var(--completion));
+}
+#week-cue {
+  margin-right: auto;
 }
 @media (min-width: 1001px) {
-  #week-strip:has(.pin-ride) .ride-card {
-    grid-template-rows: auto minmax(2.4em, auto) auto var(--space-10) 1fr auto var(--control-height);
+  .calendar-day {
+    grid-row: span 7;
+    grid-template-rows: subgrid;
+  }
+  #week-strip {
+    grid-template-rows: auto auto auto var(--space-12) minmax(var(--space-12), auto) auto auto;
+    row-gap: var(--space-2);
+  }
+  .calendar-day .load-day {
+    grid-row: 6;
+  }
+  .calendar-day .pin-ride {
+    grid-row: 7;
+  }
+  #week-strip:not(:has(.load-day)) {
+    grid-template-rows: auto auto;
+  }
+  #week-strip:not(:has(.load-day)) .calendar-day {
+    grid-row: span 2;
+  }
+}
+@media (max-width: 1200px) {
+  .week-row {
+    grid-template-columns: 7rem minmax(0, 1.5fr) repeat(2, minmax(6rem, 1fr)) 5rem;
+  }
+  .calendar-day {
+    padding: var(--space-2);
+  }
+  .calendar-day time {
+    gap: var(--space-1);
+  }
+  .week-choices {
+    padding-inline: var(--space-4);
+  }
+  .week-strip span {
+    justify-content: center;
+    letter-spacing: -0.03em;
+    gap: var(--space-half);
+  }
+}
+@media (min-width: 1001px) and (max-width: 1100px) {
+  .week-row {
+    grid-template-columns: 7rem minmax(0, 1fr) repeat(2, 6rem);
+  }
+  .day-profile {
+    display: none;
+  }
+}
+@media (max-width: 1000px) {
+  #week-editor {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .week-examples {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--space-6);
+  }
+  .week-choices {
+    padding: var(--space-4);
   }
 }
 @media (max-width: 1000px) {
   #week-strip {
     grid-template-columns: minmax(0, 1fr);
   }
-  #week-strip .ride-card {
-    grid-template-columns: 12ch 1.5fr 1fr 1fr auto;
-    grid-template-rows: auto auto;
+  .calendar-day {
+    grid-template-columns: 7.5rem minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) auto;
+    grid-template-rows: auto;
     align-items: center;
     gap: var(--space-1) var(--space-3);
     padding: var(--space-3);
   }
-  #week-strip .ride-detail,
-  #week-strip .workout-profile {
-    grid-area: auto;
+  .calendar-day + .calendar-day {
+    border-left: 0;
+    border-top: 1px solid var(--color-border);
   }
-  #week-strip .button {
-    grid-area: 1 / 5;
+  .calendar-day time,
+  .calendar-day .button {
     margin: 0;
   }
-  #week-strip .week-purpose {
+  .calendar-day .button {
+    grid-area: 1/5;
+  }
+  .calendar-day .week-purpose {
     grid-column: 2/5;
   }
-  #week-strip .pin-ride {
+  .calendar-day .pin-ride {
     grid-column: 5;
   }
 }
-@media (max-width: 820px) {
-  .ride-cards.week-examples {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+@media (max-width: 760px) {
+  .week-row {
+    grid-template-columns: 7rem minmax(0, 1fr) 6rem 6rem;
   }
-}
-@media (max-width: 620px) {
-  #week-today:not(:empty) {
-    display: block;
-    margin-top: var(--space-1);
+  .day-profile {
+    display: none;
   }
-  #week-today:not(:empty)::before {
-    content: none;
-  }
-  #week-strip .ride-card {
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-rows: auto;
-  }
-  #week-strip .workout-profile {
-    grid-column: 1;
-  }
-  #week-strip .button {
-    grid-area: 1 / 2 / 4;
-  }
-  #week-strip .week-purpose {
-    grid-column: 1 / -1;
-  }
-  #week-strip .pin-ride {
-    grid-column: 2;
-  }
-  .ride-cards.week-examples {
+  .week-examples {
     grid-template-columns: minmax(0, 1fr);
   }
-  .week-schedule .tool-actions > * {
-    max-width: 100%;
+  .week-links,
+  .week-options {
+    gap: var(--space-3);
+  }
+  .calendar-day {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .calendar-day .workout-profile {
+    grid-column: 1;
+    height: var(--space-6);
+  }
+  .calendar-day .button {
+    grid-area: 1/2/4;
+  }
+  .calendar-day .week-purpose {
+    grid-column: 1/-1;
+  }
+  .calendar-day .pin-ride {
+    grid-column: 2;
   }
 }
-#week-strip .ride-card:focus-within {
-  border-color: var(--color-accent);
+@media (max-width: 590px) {
+  .week-strip span {
+    flex-direction: column;
+    align-items: center;
+  }
+  .week-template .ride-detail {
+    font-size: var(--text-small);
+  }
+  .week-schedule .tool-actions {
+    gap: var(--space-2);
+  }
+  .week-links .text-button {
+    font-size: var(--text-small);
+  }
+  .calendar-day.rest {
+    grid-template-columns: 7rem 1fr;
+  }
+
+  .week-row {
+    grid-template-columns: 6rem repeat(2, minmax(0, 1fr));
+  }
+  .week-row time {
+    flex-wrap: wrap;
+    gap: var(--space-1);
+  }
+  .week-row time b {
+    flex-basis: 100%;
+  }
+  .week-row select:first-of-type,
+  .week-fixed {
+    grid-column: 2/-1;
+  }
+  .week-row select:nth-of-type(2) {
+    grid-column: 2;
+  }
+  .calendar-heading {
+    margin-block: var(--space-4);
+  }
+  .week-nav {
+    width: 100%;
+  }
+  .week-nav .button {
+    flex: 1;
+  }
+}
+@media (min-width: 1001px) and (max-height: 835px) {
+  .calendar-heading {
+    margin-block: var(--space-3);
+  }
+  #week-title {
+    font-size: var(--text-display);
+  }
+  .week-row {
+    padding-block: var(--space-1);
+  }
+  .week-template {
+    padding-block: var(--space-2);
+  }
+  .week-choices {
+    padding-block: var(--space-4) var(--space-2);
+  }
+  .week-options {
+    margin-top: var(--space-3);
+  }
 }
 @media (prefers-reduced-motion: no-preference) {
-  #week-strip .workout-profile,
-  .week-strip b {
-    transform-origin: bottom;
+  #week-progress::after {
+    transition: transform var(--motion-standard) var(--ease-standard);
+  }
+  .week-strip span::before,
+  .calendar-day {
+    transition: background-color var(--motion-fast);
+  }
+  #week-panel .day-profile .profile-block {
     animation: week-rise var(--motion-standard) var(--ease-standard);
+    transform-origin: bottom;
   }
 }
 @keyframes week-rise {

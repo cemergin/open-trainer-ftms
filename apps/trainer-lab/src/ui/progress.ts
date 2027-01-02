@@ -19,20 +19,22 @@ function tile(label: string, action?: () => void): HTMLElement {
   return button;
 }
 function draw(data: Progress, links?: Links): void {
-  const peak = Math.max(1, ...data.weeks.map((w) => w.seconds));
-  const peakWatts = Math.max(1, ...data.weeks.map((w) => w.best));
+  byId("progress-data").hidden = !data.count;
   text(
     "progress-totals",
     data.count
-      ? String(data.count) +
+      ? "All time · " +
+          String(data.count) +
           (data.count === 1 ? " ride" : " rides") +
           " · " +
           trainingTime(data.seconds) +
           " · " +
           data.distance.toFixed(1) +
           " km est."
-      : "Finish a trainer ride to start tracking your progress.",
+      : "Your first trainer ride starts your log.",
   );
+  const peak = Math.max(1, ...data.weeks.map((w) => w.seconds));
+  const peakWatts = Math.max(1, ...data.weeks.map((w) => w.best));
   const power = byId("progress-metric", HTMLSelectElement).value === "power";
   byId("progress-bars").replaceChildren(
     ...data.weeks.map((w) => {
@@ -128,8 +130,10 @@ export function mountProgress(navigate?: Links): void {
     const id = ++generation;
     const progress = new Progress();
     const records = trainerLog();
-    draw(progress, links);
-    byId("progress-metric").onchange = () => draw(progress, links);
+    byId("progress-data").hidden = true;
+    byId("badges").replaceChildren();
+    text("progress-totals", "");
+    byId("progress-metric").onchange = null;
     dialog.showModal();
     text("progress-status", "Reading saved rides…");
     try {
@@ -139,9 +143,12 @@ export function mountProgress(navigate?: Links): void {
       }
       if (id !== generation || !dialog.open) return;
       draw(progress, links);
+      byId("progress-metric").onchange = () => draw(progress, links);
       text(
         "progress-status",
-        "Select a week to open its log, or a record or badge to see the ride. Best power uses continuous trainer data from one source.",
+        progress.count
+          ? "Choose a week for its log, or a record or badge for the ride. Power records require continuous data from one source."
+          : "Ride with a trainer to see weekly totals and power records here. Demo rides stay in Past rides.",
       );
     } catch {
       if (id === generation)

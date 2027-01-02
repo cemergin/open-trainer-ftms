@@ -1,7 +1,7 @@
 #progress-totals {
-  color: var(--color-accent);
+  color: var(--color-text);
   font-size: var(--text-brand);
-  font-weight: var(--weight-bold);
+  font-weight: var(--weight-medium);
   margin: var(--space-3) 0 var(--space-5);
 }
 #progress-bars {
@@ -98,5 +98,37 @@
 }
 :is(#badges, #progress-bars, #power-records) button:hover {
   background: var(--color-surface-hover);
-  outline: 1px solid var(--color-cyan);
+  outline: 1px solid var(--color-border-strong);
+}
+#progress-status {
+  margin-top: var(--space-4);
+  line-height: 1.5;
+}
+#progress h3 {
+  font-size: var(--text-action);
+  margin-block: var(--space-3);
+}
+#progress :is(#power-records, #badges) strong {
+  font-weight: var(--weight-medium);
+}
+#progress:has(#progress-data[hidden]) #badges {
+  grid-template-columns: 1fr;
+  gap: 0;
+}
+#progress:has(#progress-data[hidden]) #badges > div {
+  display: grid;
+  grid-template-columns: 1fr 1.5fr;
+  align-items: center;
+  gap: var(--space-2);
+  padding-inline: 0;
+  background: none;
+  border-radius: 0;
+  border-top: 1px solid var(--color-border);
+}
+#progress:has(#progress-data[hidden]) #badges small {
+  display: none;
+}
+#progress:has(#progress-data[hidden]) #badges strong {
+  font-size: var(--text-body);
+  color: var(--color-text);
 }

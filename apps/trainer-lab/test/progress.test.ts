@@ -95,5 +95,11 @@ it("loads recorded data only on opening Progress and switches the weekly metric"
     expect(links.ride).toHaveBeenLastCalledWith(record.startedAt);
   }
   expect(links.ride).toHaveBeenCalledTimes(2);
+  expect(byId("progress-data").hidden).toBe(false);
+  localStorage.clear();
+  byId("progress-week").click();
+  await vi.waitFor(() => expect(byId("progress-status").textContent).toContain("Demo rides"));
+  expect(byId("progress-data").hidden).toBe(true);
+  expect(byId("badges").querySelectorAll("button")).toHaveLength(0);
   localStorage.clear();
 });

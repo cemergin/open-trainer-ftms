@@ -12,12 +12,6 @@ p {
   margin: 0;
 }
 
-h2 {
-  font-size: var(--text-heading);
-  font-weight: var(--weight-medium);
-  letter-spacing: -0.8px;
-}
-
 .shell {
   width: min(1280px, calc(100% - 80px));
   margin: auto;
@@ -760,11 +754,6 @@ body.riding .connection-bar {
   font-size: var(--text-small);
   color: var(--color-text-secondary);
 }
-.history-panel {
-  padding: var(--space-6) 0;
-  margin-top: var(--space-5);
-  border-top: 1px solid var(--color-border);
-}
 .history-heading,
 .history-detail {
   display: flex;
@@ -782,13 +771,13 @@ body.riding .connection-bar {
 }
 .ride-history {
   display: grid;
-  gap: var(--space-2);
   margin-top: var(--space-5);
 }
 .history-row {
-  padding: 0 var(--space-4);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-control);
+  padding: 0 var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+.history-row:is([open], :has(> summary:hover)) {
   background: var(--color-surface-inset);
 }
 #history-count {
@@ -812,7 +801,7 @@ body.riding .connection-bar {
   font-size: var(--text-body);
 }
 .history-row strong {
-  font-size: var(--text-small);
+  font-size: var(--text-body);
   font-weight: var(--weight-medium);
 }
 .history-row small {
@@ -823,7 +812,7 @@ body.riding .connection-bar {
 }
 .history-row .history-metric {
   color: var(--color-text-secondary);
-  font-size: var(--text-small);
+  font-size: var(--text-compact);
 }
 .settings-row label small {
   display: block;

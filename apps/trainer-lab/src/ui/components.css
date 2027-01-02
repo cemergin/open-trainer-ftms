@@ -285,7 +285,7 @@ fieldset {
   cursor: pointer;
 }
 .ride-card strong {
-  font-weight: var(--weight-bold);
+  font-weight: var(--weight-semibold);
   font-size: var(--text-action);
 }
 .ride-card small {

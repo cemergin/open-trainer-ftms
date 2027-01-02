@@ -31,7 +31,7 @@ These are editable indoor examples. They assume the listed sessions are your rid
 
 ## Schedule and ride
 
-1. Open [Weekly plan](https://opentrainer.me/#plan). Use the arrows to choose a Monday–Sunday week. Choose a template and adjust the days. **Suggest rides for my days** changes flexible rides while keeping rest days, durations, Spice and fixed sessions.
+1. Open [Weekly plan](https://opentrainer.me/#plan). Use the arrows to choose a Monday–Sunday week. Compare daily minutes in the templates. Pick one and adjust the dated rows. Each workout profile updates as you edit. **Suggest rides** changes flexible rides while keeping rest days, durations, Spice and fixed sessions.
 2. Choose **Save week** to keep the dated schedule in this browser. Switch weeks to work on several drafts. Save each draft before reloading or closing the tab. **Edit week** opens a copy and **Discard changes** restores the saved version.
 3. **Repeat weekly** applies that schedule from the following Monday until another repeat setting takes effect. Individually saved weeks take priority. **Stop repeating** leaves the current week in place. Earlier repeating templates still work.
 4. Choose **Load ride** on any workout or **Load today** in setup. Flexible rides keep your base power. Check your targets before pressing **Start**.
@@ -48,7 +48,7 @@ If you load Sunday’s workout and finish it on Tuesday, Sunday gets the complet
 
 **Export week** saves the schedule without dates, recordings or personal watt targets. **Import week** opens a draft for the week you’re viewing. Save ride backups separately.
 
-**Suggest rides for my days** changes only flexible rides. It preserves duration, Spice and rest days. For climbing or bursts, it adds one effort only if there is no demanding fixed session on the calendar. You can still edit any day manually. The planner has no information about outdoor training, sleep or fatigue.
+**Suggest rides** changes only flexible rides. It preserves duration, Spice and rest days. For climbing or bursts, it adds one effort only if there is no demanding fixed session on the calendar. You can still edit any day manually. The planner has no information about outdoor training, sleep or fatigue.
 
 ## Read the workout
 

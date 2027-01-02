@@ -45,7 +45,7 @@ export function renderRideHistory(
   if (!records.length) {
     const empty = document.createElement("p");
     empty.className = "history-note";
-    empty.textContent = "Your first ride starts the collection. Every minute counts.";
+    empty.textContent = "Finished rides and saved partial rides appear here on this device.";
     container.append(empty);
     return;
   }
@@ -87,7 +87,7 @@ export function renderRideHistory(
       const repeat = document.createElement("button");
       repeat.className = "button subtle";
       repeat.textContent = "Ride again";
-      repeat.title = "Preview this workout at its original intensity";
+      repeat.title = "Load this workout at its original intensity";
       repeat.onclick = () => rideAgain(record);
       buttons.append(repeat);
     }

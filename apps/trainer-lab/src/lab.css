@@ -42,11 +42,9 @@ p {
 
 h1 {
   font-size: var(--text-stat);
-  font-stretch: 108%;
-  font-weight: var(--weight-heavy);
+  font-weight: var(--weight-medium);
   line-height: 1.1;
-  letter-spacing: -1.5px;
-  transform: skewX(-8deg);
+  letter-spacing: -0.04em;
 }
 
 h1 span {
@@ -55,22 +53,8 @@ h1 span {
 
 h2 {
   font-size: var(--text-subtitle);
-  font-weight: var(--weight-semibold);
-  letter-spacing: -0.7px;
 }
 
-.finish-line {
-  flex: 1;
-  height: 6px;
-  background: linear-gradient(
-    to right,
-    var(--color-accent) 0 12%,
-    var(--color-ribbon) 12% 17%,
-    var(--color-lilac) 17% 22%,
-    var(--color-border) 22%
-  );
-  transform: skew(-19deg);
-}
 .lab-toolbar {
   display: flex;
   align-items: center;
@@ -94,7 +78,7 @@ h2 {
   text-decoration: none;
   color: var(--color-text-secondary);
   font-size: var(--text-compact);
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-medium);
 }
 .lab-toolbar a:hover,
 .lab-toolbar a:focus-visible {
@@ -596,9 +580,6 @@ footer > span {
   }
   .lab-shell {
     width: calc(100% - 28px);
-  }
-  .finish-line {
-    display: none;
   }
   .lab-header {
     gap: var(--space-3);

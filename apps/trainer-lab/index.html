@@ -990,35 +990,37 @@
           </p>
         </details>
       </main>
-      <main id="week-panel" class="panel tool-panel" hidden aria-labelledby="week-title">
-        <div class="week-bar">
+      <main id="week-panel" class="tool-panel" hidden aria-labelledby="week-title">
+        <div class="week-bar week-links">
           <button id="back-to-ride" class="text-button">← Back to ride</button>
-          <span class="eyebrow" id="week-source">Weekly plan</span>
+          <button class="text-button" id="progress-week" aria-haspopup="dialog">
+            Progress &amp; records
+          </button>
+          <button class="text-button" id="open-program" aria-haspopup="dialog">
+            4-week program
+          </button>
         </div>
-        <div class="week-bar">
+        <header class="week-bar calendar-heading">
           <div>
-            <div class="eyebrow" id="week-label"></div>
+            <div class="eyebrow"><span id="week-label"></span><span id="week-source"></span></div>
             <h1 id="week-title" aria-live="polite" tabindex="-1">Weekly plan</h1>
-            <span id="week-total"></span> <span id="week-today"></span>
+            <div class="week-summary">
+              <span id="week-total"></span><span id="week-today"></span>
+            </div>
           </div>
           <nav class="week-nav" aria-label="Change week">
-            <button class="text-button" id="progress-week" aria-haspopup="dialog">
-              Progress &amp; records
-            </button>
-            <button class="button subtle" id="open-program" aria-haspopup="dialog">
-              4-week program
-            </button>
             <button id="week-prev" class="icon-button" aria-label="Previous week">←</button>
             <button id="week-current" class="button subtle">This week</button>
             <button id="week-next" class="icon-button" aria-label="Next week">→</button>
           </nav>
-        </div>
+        </header>
         <div class="tool-content">
           <div id="week-agenda" hidden>
             <div id="week-strip" role="group" aria-label="Scheduled workouts"></div>
             <div class="week-bar week-progress">
               <strong id="week-progress"></strong>
               <p id="week-cue"></p>
+              <button id="week-edit" class="button subtle" hidden>Edit week</button>
             </div>
           </div>
           <div class="week-bar suggestion" id="adapt-week" hidden>
@@ -1026,30 +1028,34 @@
             <button class="button subtle" id="adapt-apply">Edit next week</button>
           </div>
           <div id="week-editor">
-            <div class="week-choices">
+            <section class="week-choices paper">
               <h2>Start from a template</h2>
               <p id="week-help"></p>
-            </div>
-            <div class="week-schedule">
-              <h2>Schedule your rides</h2>
-              <div class="tool-actions">
-                <label
-                  >Goal
-                  <select id="week-goal"></select
-                ></label>
-                <button class="button subtle" id="week-draft">Suggest rides for my days</button>
+            </section>
+            <section class="week-schedule">
+              <div class="week-bar">
+                <h2>Ride schedule</h2>
+                <div class="tool-actions">
+                  <label
+                    >Goal
+                    <select id="week-goal"></select
+                  ></label>
+                  <button class="button subtle" id="week-draft" aria-describedby="suggest-help">
+                    Suggest rides
+                  </button>
+                </div>
               </div>
-              <p>
-                Suggestions keep fixed sessions, duration, Spice and rest days. With a hard session
-                planned, the rest stay steady or easy.
+              <p id="suggest-help">
+                Suggestions keep your rest days, fixed sessions, duration and Spice.
               </p>
               <div id="week-days"></div>
               <div class="tool-actions">
                 <button class="button primary" id="week-save">Save week</button>
-                <button class="button subtle" id="week-cancel">Discard changes</button>
+                <button class="text-button" id="week-cancel">Discard changes</button>
               </div>
-            </div>
+            </section>
           </div>
+          <p id="week-status" role="status"></p>
           <section id="week-log" hidden aria-labelledby="log-heading">
             <div class="week-bar">
               <h2 id="log-heading">Workout log</h2>
@@ -1058,7 +1064,6 @@
             <div id="log-rows"></div>
           </section>
           <div class="tool-actions week-options">
-            <button id="week-edit" class="button subtle" hidden>Edit week</button>
             <button id="week-repeat" class="text-button" hidden>Repeat weekly</button>
             <button id="week-export" class="text-button">Export week</button>
             <button id="week-import" class="text-button">Import week</button>
@@ -1067,7 +1072,6 @@
               >Example week</a
             >
           </div>
-          <p id="week-status" role="status"></p>
         </div>
       </main>
       <footer>
@@ -1141,16 +1145,18 @@
         <button type="submit" class="icon-button" aria-label="Close progress">×</button>
       </form>
       <p id="progress-totals"></p>
-      <div class="week-bar">
-        <h3>Last 8 weeks</h3>
-        <select id="progress-metric" aria-label="Weekly metric">
-          <option value="time">Minutes ridden</option>
-          <option value="power">Best 5 min power</option>
-        </select>
+      <div id="progress-data" hidden>
+        <div class="week-bar">
+          <h3>Last 8 weeks</h3>
+          <select id="progress-metric" aria-label="Weekly metric">
+            <option value="time">Minutes ridden</option>
+            <option value="power">Best 5 min power</option>
+          </select>
+        </div>
+        <div id="progress-bars"></div>
+        <h3>Personal bests</h3>
+        <div id="power-records"></div>
       </div>
-      <div id="progress-bars"></div>
-      <h3>Personal bests</h3>
-      <div id="power-records"></div>
       <h3>Arcade badges</h3>
       <div id="badges"></div>
       <p id="progress-status" role="status"></p>
@@ -1167,8 +1173,8 @@
       <fieldset id="program-days"><legend>Ride days · choose 2–4</legend></fieldset>
       <div id="program-weeks"></div>
       <p class="muted">
-        The last week is lighter. Keep your usual power setting and review each ride before
-        starting. Saved weeks and drafts stay in place. These dates take priority over repeats.
+        Week four is lighter. Review your power targets before riding. Saved weeks and drafts stay
+        in place. Scheduled weeks take priority over repeats.
       </p>
       <p id="program-notice" role="status"></p>
       <button type="button" class="button primary" id="program-save">Schedule program</button>

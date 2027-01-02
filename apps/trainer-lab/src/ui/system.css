@@ -17,6 +17,14 @@
 body {
   margin: 0;
 }
+h2 {
+  font: var(--weight-medium) var(--text-heading)/1.15 var(--font-body);
+  letter-spacing: -0.035em;
+}
+h3 {
+  font-weight: var(--weight-medium);
+  letter-spacing: -0.015em;
+}
 [hidden] {
   display: none !important;
 }

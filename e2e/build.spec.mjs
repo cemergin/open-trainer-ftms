@@ -311,9 +311,10 @@ test("workout log uses the chosen ride's score without duplicating training or c
   await expect(id("adapt-copy")).toContainText("8/10");
   await page.reload();
   await expect(completed).toHaveText(score);
-  await id("week-strip")
-    .getByRole("button", { name: /View recording · TUE/ })
-    .click();
+  await expect(id("week-strip").getByRole("button", { name: /Ride again · TUE/ })).toBeVisible();
+  const scoreBox = await completed.boundingBox();
+  await page.mouse.click(scoreBox.x + scoreBox.width / 2, scoreBox.y + scoreBox.height / 2);
+  await expect(page.locator("#week-panel")).toBeHidden();
   const row = page.locator('.history-row[data-started-at="' + steady.startedAt + '"]');
   await expect(row).toHaveAttribute("open", "");
   await expect(row.locator(".history-links .ride-score")).toHaveText(score);
@@ -325,4 +326,15 @@ test("workout log uses the chosen ride's score without duplicating training or c
   await expect(choice.locator(".ride-score")).toHaveText(score);
   await picker.getByRole("button", { name: "Cancel completion" }).click();
   await expect(button).toBeFocused();
+});
+
+test("progress shows first-ride guidance until the rider has trainer data", async ({ page }) => {
+  await page.goto("./#plan");
+  await page.locator("#progress-week").click();
+  const dialog = page.locator("#progress");
+  await expect(dialog).toContainText("Demo rides stay in Past rides");
+  await expect(dialog.locator("#progress-bars")).toBeHidden();
+  await expect(dialog.locator("#power-records")).toBeHidden();
+  await expect(dialog.locator("#badges strong")).toHaveCount(4);
+  await checkDialog(page, "progress");
 });

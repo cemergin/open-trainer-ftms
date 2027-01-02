@@ -357,40 +357,6 @@
   margin-block: var(--space-2);
 }
 
-#week-days {
-  display: grid;
-  gap: var(--space-2);
-  margin-block: var(--space-4);
-}
-.week-row {
-  display: grid;
-  align-items: center;
-  grid-template-columns: 4ch minmax(12ch, 2fr) repeat(2, minmax(10ch, 1fr));
-  gap: var(--space-2);
-}
-.week-row.rest select:first-of-type {
-  color: var(--color-text-muted);
-  background: var(--color-surface-inset);
-}
-.week-row strong {
-  font: var(--text-compact) var(--font-mono);
-  color: var(--color-cyan);
-}
-#week-panel .tool-actions {
-  margin-block: var(--space-3);
-}
-#week-today {
-  color: var(--color-cyan);
-}
-@media (max-width: 700px) {
-  .week-row {
-    grid-template-columns: 4ch 1fr 1fr;
-  }
-  .week-row :nth-child(4),
-  .week-row .week-fixed {
-    grid-column: 2;
-  }
-}
 .settings-grid {
   display: grid;
   gap: var(--space-6);

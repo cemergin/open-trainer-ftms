@@ -27,7 +27,7 @@ import {
 } from "../training-week";
 import { byId, text } from "./dom";
 import { localDay, thisMonday, shiftDate, shortDate, slotKey, pinnedRide } from "../week-calendar";
-import { rideLabel, showAgenda } from "./week-agenda";
+import { dayProfile, dayStamp, rideLabel, showAgenda } from "./week-agenda";
 import "./week-examples.css";
 
 const flexible = WORKOUT_OPTIONS.filter((item) => item.id !== "free");
@@ -38,9 +38,21 @@ function weekTotal(plan: TrainingWeek): string {
   return `${rides.length} ${rides.length === 1 ? "ride" : "rides"} · ${total} min`;
 }
 
+function markTemplate(plan: TrainingWeek): void {
+  const chosen = weekExamples.find((example) => example.name === plan.name);
+  const match =
+    chosen &&
+    plan.days.every((day) => {
+      const entry = chosen.rides[day.day];
+      return day.type === "ride" ? entry?.[0] === day.preset : !entry;
+    });
+  for (const card of document.querySelectorAll<HTMLElement>("[data-example]"))
+    card.setAttribute("aria-pressed", String(!!match && card.dataset.example === plan.name));
+}
+
 function exampleCards(load: (week: TrainingWeek) => void): HTMLElement {
   const gallery = document.createElement("div");
-  gallery.className = "ride-cards week-examples";
+  gallery.className = "week-examples";
   gallery.setAttribute("role", "group");
   gallery.setAttribute("aria-label", "Indoor training weeks");
   for (const example of weekExamples) {
@@ -48,7 +60,7 @@ function exampleCards(load: (week: TrainingWeek) => void): HTMLElement {
     const button = document.createElement("button");
     button.type = "button";
     button.dataset.example = plan.name;
-    button.className = "button subtle ride-card";
+    button.className = "week-template";
     const title = document.createElement("strong");
     title.textContent = plan.name;
     const total = document.createElement("small");
@@ -65,7 +77,10 @@ function exampleCards(load: (week: TrainingWeek) => void): HTMLElement {
       cell.append(day, time);
       const riding = slot.type === "ride";
       time.textContent = riding ? String(slot.minutes) : "–";
-      if (riding) cell.className = "scheduled";
+      if (riding) {
+        cell.className = "scheduled";
+        cell.style.setProperty("--duration", String(slot.minutes / 60));
+      }
       const session = riding && isSessionId(slot.preset) ? sessionById(slot.preset) : null;
       cell.title = session ? `${day} · ${session.name} · ${session.minutes} min` : `${day} · Rest`;
       strip.append(cell);
@@ -101,13 +116,18 @@ function workoutGroup(
   return group;
 }
 
-function dayRow(day: Day, update: (next: Day) => void): HTMLElement {
+function dayRow(day: Day, date: string, today: boolean, update: (next: Day) => void): HTMLElement {
   const row = document.createElement("div");
   row.className = "week-row";
-  const label = document.createElement("strong");
-  label.textContent = day.day.toUpperCase();
+  const label = dayStamp(day, date, today);
+  label.id = "schedule-" + day.day;
+  const graph = document.createElement("span");
+  graph.className = "day-profile";
+  graph.setAttribute("aria-hidden", "true");
   const rest = day.type === "rest";
   const preset = select(day.day + " workout", [["rest", "Rest"]], "rest");
+  row.setAttribute("role", "group");
+  row.setAttribute("aria-labelledby", label.id);
   preset.append(workoutGroup("Fixed sessions", SESSIONS), workoutGroup("Flexible rides", flexible));
   if (!rest) preset.value = day.preset;
   const time = select(
@@ -135,20 +155,23 @@ function dayRow(day: Day, update: (next: Day) => void): HTMLElement {
       referenceWatts: "auto",
     };
   }
-  function showControls(): void {
+  function showControls(selection: Day): void {
     const resting = preset.value === "rest";
     const session = isSessionId(preset.value) ? sessionById(preset.value) : null;
     time.hidden = spice.hidden = resting || !!session;
     fixed.hidden = !session;
     if (session) fixed.textContent = `${session.minutes} min · ${session.set}`;
     row.classList.toggle("rest", resting);
+    graph.replaceChildren();
+    if (selection.type === "ride") graph.append(dayProfile(selection));
   }
-  showControls();
+  showControls(day);
   row.onchange = () => {
-    showControls();
-    update(read());
+    const next = read();
+    showControls(next);
+    update(next);
   };
-  row.append(label, preset, time, spice, fixed);
+  row.append(label, preset, time, spice, fixed, graph);
   return row;
 }
 
@@ -206,6 +229,7 @@ export function mountWeek(
     },
   );
   function summarize(): void {
+    if (state !== "saved") markTemplate(plan);
     text(
       "week-title",
       shortDate(monday) +
@@ -227,11 +251,11 @@ export function mountWeek(
           : "Today · " + rideLabel(plan.days[today])
         : state === "draft"
           ? plan.name
-          : "Plan your week",
+          : "",
     );
     text(
       "week-source",
-      state !== "saved" ? "Weekly plan" : repeating ? "Repeats weekly" : "Saved on this device",
+      state !== "saved" ? "Not saved" : repeating ? "Repeats weekly" : "Saved on this device",
     );
     byId("week-cancel").hidden = state === "example";
     byId("week-current", HTMLButtonElement).disabled = monday === current;
@@ -306,20 +330,19 @@ export function mountWeek(
     text(
       "week-help",
       saved
-        ? "Choosing a template replaces the draft. Save to update this week."
-        : "Numbers show minutes. A dash means rest.",
+        ? "Choose a template to replace the draft. Save to keep it."
+        : "Bar height shows minutes. A dash means rest.",
     );
     text("week-cancel", saved ? "Discard changes" : "Reset draft");
-    for (const card of document.querySelectorAll<HTMLElement>("[data-example]"))
-      card.setAttribute("aria-pressed", String(plan.name === card.dataset.example));
+
     goal.value = plan.goal;
     byId("week-days").replaceChildren(
       ...plan.days.map((day, i) =>
-        dayRow(day, (next) => {
+        dayRow(day, shiftDate(monday, i), i === today, (next) => {
           plan.days[i] = next;
           state = "draft";
           summarize();
-          status("Draft changed. Save week to keep it on this device.");
+          status("");
         }),
       ),
     );
@@ -353,11 +376,7 @@ export function mountWeek(
     if (current !== monday) navigate(current);
     setup(day, current);
   };
-  byId("week-help").after(
-    exampleCards((week) =>
-      edit(week, week.name + " loaded as a draft. Edit your days, then save the week."),
-    ),
-  );
+  byId("week-help").after(exampleCards((week) => edit(week, "")));
   byId("week-edit").onclick = () => {
     if (!saved) return;
     edit(structuredClone(saved), "");
@@ -410,8 +429,7 @@ export function mountWeek(
     state = "saved";
     navigate(monday);
     byId("week-title").focus({ preventScroll: true });
-    byId("week-panel").scrollIntoView({ block: "nearest" });
-    status("Week saved on this device.");
+    byId("week-panel").scrollIntoView({ block: "start" });
   };
   byId("week-export").onclick = () =>
     downloadText(JSON.stringify(plan, null, 2), "open-trainer-week.json", "application/json");
