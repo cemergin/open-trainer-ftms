@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { captureCoaching } from "./coaching.mjs";
 
 // Exercise the Web Bluetooth path through the FTMS parser and the real ride UI.
 // No browser chooser or physical trainer is involved.
@@ -193,15 +194,7 @@ test("105 W stays steady through split messages and single zeros, then expires o
 test("Speak intervals previews the next effort before the countdown and target switch", async ({
   page,
 }) => {
-  await page.addInitScript(() => {
-    globalThis.spoken = [];
-    Object.defineProperty(globalThis, "speechSynthesis", {
-      value: {
-        speak: (utterance) => globalThis.spoken.push(utterance.text),
-        cancel: () => {},
-      },
-    });
-  });
+  await captureCoaching(page);
   await page.clock.install({ time: new Date("2026-01-01T00:00:00Z") });
   await page.clock.pauseAt(new Date("2026-01-01T00:00:30Z"));
   await page.emulateMedia({ reducedMotion: "reduce" });

@@ -33,7 +33,7 @@ npm run build
 npm run test:e2e
 ```
 
-The browser suite serves the built app on port 4197 at the Pages subpath by default or at the root with `OPENTRAINER_DOMAIN=opentrainer.me`. Each test uses an isolated browser context and simulator data. Rebuild after editing the app. On failure, inspect the screenshot and open a trace with `npx playwright show-trace path/to/trace.zip`. CI retains browser failure artifacts and coverage reports for seven days. Physical trainer evidence still requires the [hardware validation procedure](./HARDWARE_VALIDATION.md).
+The browser suite serves the built app on port 4197 at the Pages subpath by default or at the root with `OPENTRAINER_DOMAIN=opentrainer.me`. Each test uses an isolated browser context and simulator data. Chromium runs muted. When testing spoken cues, call `await captureCoaching(page)` from `e2e/coaching.mjs` before navigation. Assert on `globalThis.spoken` so the computer’s voice stays silent. Rebuild after editing the app. On failure, inspect the screenshot and open a trace with `npx playwright show-trace path/to/trace.zip`. CI retains browser failure artifacts and coverage reports for seven days. Physical trainer evidence still requires the [hardware validation procedure](./HARDWARE_VALIDATION.md).
 
 ## Where to make changes
 

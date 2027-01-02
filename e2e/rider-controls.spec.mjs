@@ -1,8 +1,10 @@
 import { expect, test } from "@playwright/test";
+import { captureCoaching } from "./coaching.mjs";
 
 test("coaching follows the rider while Space, P, D and Escape retain their jobs", async ({
   page,
 }) => {
+  await captureCoaching(page);
   await page.goto("./");
   const audio = page.locator("#audio-cues");
   const speech = page.locator("#spoken-cues");
@@ -13,6 +15,7 @@ test("coaching follows the rider while Space, P, D and Escape retain their jobs"
   await page.locator("#connect-simulator").click();
   await page.locator("#start").click();
   await expect(state).toContainText("RIDING");
+  await expect.poll(() => page.evaluate(() => globalThis.spoken.length)).toBeGreaterThan(0);
   await expect(page.locator("#focus-left")).toContainText("Step");
   await expect(page.locator("#focus-total")).toContainText("Ride");
   await page.locator("#menu-toggle").click();
